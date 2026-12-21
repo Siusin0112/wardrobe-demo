@@ -1,0 +1,45 @@
+<style>
+#gate{position:fixed;inset:0;z-index:9999;overflow:auto;background:var(--bg);display:grid;place-items:center;padding:28px}
+#gate[hidden],body.locked>:not(#gate){display:none!important}
+#gate form{width:min(100%,340px);padding:32px 0}
+#gate svg{color:var(--accent);width:64px}
+#gate h1{font:500 32px var(--serif);margin:16px 0 6px}
+#gate p{font-size:14px;color:var(--sub);margin:0 0 30px}
+#gate label{display:block;font-size:13px;margin:16px 0 6px}
+#gate input{font-size:16px;display:block;width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+#gate input:focus{outline:2px solid var(--accent)}
+#gate button{width:100%;padding:14px;border-radius:12px}
+#gate button[type=submit]{background:var(--accent);color:white;font-size:16px}
+#gate button[type=button]{font-size:14px;color:var(--accent);margin-top:8px}
+#gate output{display:block;min-height:38px;color:var(--warn);font-size:13px;padding:8px 0}
+#account{display:flex;align-items:center;gap:10px;font-size:12px;background:#e7ebdf;color:#394b36;padding:8px 16px}
+#account b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#account button{font-size:12px;padding:5px;color:inherit}
+#sync.problem{color:#983324;font-weight:600}
+</style>
+<div id="gate">
+<form id="auth">
+<svg viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M25 10a7 7 0 1 1 10 6q-3 1-3 5L4 35q-4 4 2 5h52q6-1 2-5L32 21"/></svg>
+<h1>我的衣橱</h1><p>登录后，在手机和电脑上查看同一个衣橱。</p>
+<label for="username">用户名</label>
+<input id="username" autocomplete="username" required pattern="[A-Za-z0-9_\-]{3,40}" placeholder="3–40 位字母、数字、_ 或 -" maxlength="40">
+<label for="password">密码</label>
+<input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="至少 8 位">
+<output id="feedback" role="alert"></output>
+<button type="submit" disabled>登录</button>
+<button type="button" id="switchMode">还没有账号？注册</button>
+</form></div>
+<style>
+body.studio{height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#f6f6ef,#d8dcd2)}
+.device{position:fixed;top:50%;left:50%;width:430px;height:902px;border-radius:78px;background:linear-gradient(110deg,#787c76,#d5d9d2 12%,#676d66 32%,#abafa7 72%,#646862);box-shadow:0 32px 68px -18px #20271960,0 6px 16px #25292130,inset 0 0 0 1px #565952,inset 0 0 0 3px #ffffff61}
+.device:before{content:"";position:absolute;inset:5px;background:#101110;border-radius:73px}
+.device i{position:absolute;left:-3px;top:182px;width:3px;height:35px;background:#686c65;border-radius:3px 0 0 3px}
+.device i:nth-child(2){top:251px;height:66px;box-shadow:0 82px #686c65}
+.device i:nth-child(3){left:auto;right:-3px;top:311px;height:104px;transform:rotate(180deg)}
+.glass{position:absolute;inset:14px;border-radius:64px;overflow:hidden;background:var(--bg)}
+.glass iframe{display:block;width:402px;height:796px;border:0;background:var(--bg)}
+.phone-status{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 35px 0 52px;font:600 16px -apple-system,Arial,sans-serif;color:#101410}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:22px;background:#060606}
+.island:after{content:"";position:absolute;right:12px;top:12px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#242942,#0c1017 56%,#151722)}
+.home-line{width:134px;height:5px;border-radius:6px;background:#141414;margin:7px auto}
+</style>

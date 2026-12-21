@@ -1,4 +1,5 @@
 <script>
+const cloudMode = typeof refreshCloud === "function";
 const BASE_ITEMS = __ITEMS__;
 const LS_NEW = 'wardrobe_new_v1';
 const NEW_ITEMS = lsGet(LS_NEW, []);
@@ -75,9 +76,10 @@ function subNames(k){
 const RETIRED = '已淘汰';
 function isRet(it){ return it.st===RETIRED; }
 function catCount(c){
-  if(c==='全部') return ITEMS.filter(x=>!isRet(x)).length;
-  if(c===RETIRED) return ITEMS.filter(isRet).length;
-  return ITEMS.filter(x=>!isRet(x) && catOf(x)===c).length;
+  const visible=cloudMode?ITEMS.filter(x=>!x.del):ITEMS;
+  if(c==='全部') return visible.filter(x=>!isRet(x)).length;
+  if(c===RETIRED) return visible.filter(isRet).length;
+  return visible.filter(x=>!isRet(x) && catOf(x)===c).length;
 }
 function orderedSubNames(k){
   const base = subNames(k); const o = SUBORD[k] || [];
@@ -184,7 +186,7 @@ function renderWardrobe(){
     `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${c}"><span class="rn">${c}</span><span class="rc">${catCount(c)}</span></button>`).join('');
   const subs = (S.cat==='全部' || S.cat===RETIRED) ? [] : subList(S.cat);
   const sgRow = `<div class="sgchips">${[{k:'全部',t:'全部季节'},{k:'冬',t:'冬天'},{k:'春秋',t:'春秋'},{k:'夏',t:'夏天'},{k:'未标',t:'没标季节'}].map(o=>{
-      const n = ITEMS.filter(x=>x.st!=='已淘汰' && catOf(x)!=='' && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,o.k)).length;
+      const n = ITEMS.filter(x=>(!cloudMode||!x.del) && x.st!=='已淘汰' && catOf(x)!=='' && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,o.k)).length;
       return `<button class="sgchip${((S.wsg||'全部')===o.k)?' on':''}" data-act="wsg" data-k="${o.k}">${o.t} ${n}</button>`;
     }).join('')}</div>`;
   const subHTML = (S.cat==='全部' || S.cat===RETIRED) ? sgRow :
@@ -283,7 +285,8 @@ let WALL = [];
 function filtered(){
   let list = ITEMS.slice();
   if(S.sort==='untag') list = list.filter(x=>!x.s && !x.f);
-  if(S.sort==='del') list = list.filter(x=>x.del);
+  if(cloudMode) list=list.filter(x=>!x.del);
+  else if(S.sort==='del') list = list.filter(x=>x.del);
   if(S.cat===RETIRED) list = list.filter(isRet);
   else if(S.cat!=='全部') list = list.filter(x=>!isRet(x) && catOf(x)===S.cat);
   else list = list.filter(x=>!isRet(x));
@@ -1569,7 +1572,7 @@ function openItem(rid, edit){
     <div class="moreops">
       ${it.del?`<button data-act="undel" data-r="${it.i}">恢复在库</button>`:`<button data-act="askdel" data-r="${it.i}" style="color:#A45A4A">从衣橱删除</button>`}
     </div>
-    ${S.askDel===it.i?`<div class="sh-sec" style="margin-top:12px"><span class="st">确定从衣橱里删掉这件？</span><p style="color:#8E9187">只在本页隐藏，表格里的记录不动，随时可以恢复。</p>
+    ${S.askDel===it.i?`<div class="sh-sec" style="margin-top:12px"><span class="st">确定从衣橱里删掉这件？</span><p style="color:#8E9187">${cloudMode?'所有设备都会隐藏这件单品，可在回收站恢复。':'只在本页隐藏，表格里的记录不动，随时可以恢复。'}</p>
        <div class="sh-actions"><button class="btn ghost" data-act="canceldel" data-r="${it.i}">算了</button><button class="btn" data-act="delitem" data-r="${it.i}">确认删除</button></div></div>`:''}
     <div style="height:6px"></div>`);
   if(keepSc) sheet.scrollTop = keepSc;
@@ -3155,10 +3158,10 @@ function renderMe(){
       <div class="rhead">明细</div>
       ${dead.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.fa||'—')} · ${money(x.p)}</span></div></div>`).join('')}`;
     })())}
-    ${fold('sync','待同步', pend+' 条', `
+    ${cloudMode?'':fold('sync','待同步', pend+' 条', `
       <div class="pend"><div class="ph-row"><div><b>${pend?`未写回表格 ${pend} 条`:'没有待同步的内容，表里已是最新'}</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">${pend?'点生成文本发给我写回表格；已经写过就点清空':'表里已是最新，历史缓存已自动忽略'}</span></div>
       <div style="display:flex;gap:8px"><button class="mini ghost" data-act="dump">导出</button>${pend?'<button class="mini ghost" data-act="pclear">清空本机</button>':''}</div></div></div>`)}
-    ${fold('backup','备份 / 恢复', (NEW_ITEMS.length+LOCAL_CK.length+Object.keys(ANNOT).length)+' 条本机记录', `
+    ${cloudMode?'':fold('backup','备份 / 恢复', (NEW_ITEMS.length+LOCAL_CK.length+Object.keys(ANNOT).length)+' 条本机记录', `
       <div class="pend"><div class="ph-row"><div><b>本机备份</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">换手机或清缓存前先存一份</span></div>
       <button class="mini" data-act="bkdump">导出备份</button></div></div>
       <div class="pend" style="margin-top:8px"><div class="ph-row"><div><b>从备份恢复</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">粘贴之前存的那段文本</span></div>
@@ -3793,6 +3796,13 @@ document.addEventListener('click', e=>{
 S.fselS = ''; S.fselF = ''; S.fselSes = [];
 S.spendYear = (()=>{ const ys=[...new Set(ITEMS.filter(x=>x.dt).map(x=>x.dt.slice(0,4)))]; const ty=String(new Date().getFullYear()); return ys.includes(ty)?ty:'ALL'; })();
 setTab('wardrobe');
+if(cloudMode){
+  document.getElementById('trash').onclick=()=>{
+    const rows=ITEMS.filter(x=>x.del).map(x=>`<button class="btn ghost" data-act="item" data-r="${esc(x.i)}">${esc(x.n)}</button>`);
+    openSheet('<h2>回收站</h2><p>选择单品后，可在详情底部恢复。</p>'+(rows.join('')||'<p>回收站为空</p>'));
+  };
+  document.addEventListener('input',e=>{if(e.target.id==='imq') filterMerge(e.target.value);});
+}
 /* ---------- 单品详情：关联照片 ---------- */
 function relatedPics(it){
   const out = [];
@@ -3848,7 +3858,7 @@ function openLibPlan(li){
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
 /* ===== 演示数据：第一次打开时给打卡页灌 3 天排期，方便看到完整效果 ===== */
-if(!localStorage.getItem('wardrobe_plan_v1')){
+if(BASE_ITEMS.length && !localStorage.getItem('wardrobe_plan_v1')){
   try{
     var _day = function(n){
       var t = new Date(); t.setDate(t.getDate()+n);
