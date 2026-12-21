@@ -7,3 +7,5 @@
 !migrations/**
 **/__pycache__/
 !cloud.html
+!media.py
+!sync_store.py

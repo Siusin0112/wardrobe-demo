@@ -14,7 +14,7 @@ body = (
 )
 body = body.replace("__ITEMS__", "[]").replace("__CHECKS__", "[]")
 body = body.replace("location.reload();", "refreshCloud();")
-script = (src / "cloud.js").read_text()
+script = (src / "sync.js").read_text() + "\n" + (src / "cloud.js").read_text()
 html = (
     head
     + "<script>\nfunction launch(localStorage,refreshCloud){\n"

@@ -10,8 +10,14 @@ async function request(path, body, method='POST') {
   return res.status===204 ? null : res.json();
 }
 
+function passwordRules(){
+  byId('password').minLength=registering?8:1;
+  byId('password').placeholder=registering?'至少 8 位':'输入密码';
+}
+passwordRules();
 byId('switchMode').onclick = () => {
   registering = !registering;
+  passwordRules();
   submit.textContent = registering ? '注册并登录' : '登录';
   byId('password').autocomplete = registering ? 'new-password' : 'current-password';
   byId('switchMode').textContent = registering ? '已有账号？登录' : '还没有账号？注册';
@@ -37,6 +43,8 @@ form.onsubmit = async event => {
 function connect({uid,username,revision,state}) {
   let dirty=false, saving=null, conflict=false, timer, ready=false;
   const sync=byId('sync');
+  const upload=uploader(uid);
+  let previous,behind=false;
   byId('who').textContent=username;
   function message(text,problem=false){
     sync.textContent=text;
@@ -59,15 +67,24 @@ function connect({uid,username,revision,state}) {
   };
   async function save(){
     while(dirty && !conflict){
+      if(behind){conflict=true;message('版本冲突 · 查看',true);return false;}
       dirty=false;
       try{
-        const result=await request('wardrobe',{uid,revision,state},'PUT');
-        revision=result.revision;
-        message('已同步');
+        const next=pack(state);
+        const patch=differences(previous,next);
+        if(patch){
+          // Copy only changed records; the live UI may still hold data URLs.
+          const payload=await upload(structuredClone(patch));
+          const result=await request('wardrobe/sync',{uid,revision,...payload},'PATCH');
+          if(result.behind) behind=true;
+          revision=result.revision;
+        }
+        previous=next;
+        message(behind?'有更新 · 刷新':'已同步',behind);
       }catch(code){
         dirty=true;
         conflict=code===409;
-        message(({401:'登录已过期',409:'版本冲突 · 查看',413:'超过容量上限'})[code]||'未同步 · 重试',true);
+        message(({401:'登录已过期',409:'版本冲突 · 查看',413:'超过容量上限',422:'图片或数据无效'})[code]||'未同步 · 重试',true);
         return false;
       }
     }
@@ -90,7 +107,7 @@ function connect({uid,username,revision,state}) {
   };
   byId('logout').onclick=async()=>{
     if(!await flush() && !confirm('仍有未同步的修改，退出将丢弃这些修改。继续？')) return;
-    try{ await request('auth/logout',{}); dirty=false;location.reload(); }
+    try{ await request('auth/logout',{}); forgetCache(); dirty=false;location.reload(); }
     catch{alert('退出失败，请检查连接');}
   };
   window.addEventListener('beforeunload',e=>{
@@ -102,7 +119,7 @@ function connect({uid,username,revision,state}) {
   async function check(){
     if(document.hidden||dirty||saving) return;
     try{
-      const current=await request('wardrobe?version_only=true');
+      const current=await request('wardrobe/sync?version_only=true');
       if(dirty||saving) return;
       if(current.uid!==uid) return location.reload();
       if(current.revision>revision) message('有更新 · 刷新',true);
@@ -113,6 +130,7 @@ function connect({uid,username,revision,state}) {
   byId('gate').hidden=true;
   document.body.classList.remove('locked');
   launch(storage,refresh);
+  previous=pack(state);
   ready=true;
   message('已同步');
 }
@@ -138,7 +156,8 @@ function desktopPreview(){
 
 if(window===window.top && matchMedia('(min-width: 700px) and (pointer: fine)').matches){
   desktopPreview();
-}else request('wardrobe').then(connect).catch(code=>{
+}else loadCloud().then(connect).catch(code=>{
+  forgetCache();
   if(code!==401) byId('feedback').textContent='衣橱加载失败，请刷新重试';
   submit.disabled=false;
 });

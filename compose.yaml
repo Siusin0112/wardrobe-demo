@@ -20,7 +20,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://wardrobe:${POSTGRES_PASSWORD}@db:5432/wardrobe
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - wardrobe_images:/app/private-images
     ports:
       - "127.0.0.1:8000:8000"
 volumes:
   wardrobe_data:
+  wardrobe_images:

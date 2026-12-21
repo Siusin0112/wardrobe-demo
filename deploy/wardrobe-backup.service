@@ -1,0 +1,9 @@
+[Unit]
+Description=Wardrobe test database and private media backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/wardrobe-test/p0/backup.sh
+TimeoutStartSec=1h

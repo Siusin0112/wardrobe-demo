@@ -24,6 +24,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 alembic upgrade head
+python sync_store.py
 uvicorn main:app --reload
 ```
 
@@ -37,7 +38,7 @@ uvicorn main:app --reload
 4. GET /api/items 使用 limit 和 offset 翻页。对 /api/items/{item_id} 使用 GET、PATCH、DELETE 查看、局部修改或永久删除自己的单品。
 5. POST /api/auth/logout 注销会话。GET /api/health 检查数据库连接和用户表。
 
-开发阶段仅供本机使用。登录版使用同源 /api。公网部署前需配置 HTTPS、代理转发原始 Host 和协议、COOKIE_SECURE=true、注册及登录限流和数据库备份。暂未提供独立图片存储和旧数据导入。
+开发阶段仅供本机使用。登录版使用同源 /api。公网部署前需配置 HTTPS、代理转发原始 Host 和协议、COOKIE_SECURE=true、注册及登录限流和数据库备份。旧版浏览器本地数据不会自动上传。
 
 ## 测试和数据库变更
 
@@ -53,6 +54,15 @@ alembic check
 
 ## 同步协议
 
-登录版使用 GET /api/wardrobe 读取当前账号的状态，PUT 提交 uid、revision 和 state。state 保存本应用各存储键的序列化值，含内嵌图片，总计最多 10 MB。写入通过版本条件更新，账号切换或版本不符返回 409。每 15 秒检查版本号，有更新时由用户刷新。网络失败时待提交内容仅保留在当前页面。回收站保留图片，仍占用容量。原先的 /api/items 独立接口不读写此快照。
+登录版按账号和原单品编号写入 garments，独立保存名称、分类、删除状态、版本和扩展字段。打卡、排期等按模块存入 sections。旧 /api/items 接口仍使用独立的 items 表，登录版只读写下列同步接口。
+
+- GET /api/wardrobe/sync 首次返回完整数据，后续通过 uid 和 since 请求变更。浏览器使用 sessionStorage 保存已验证的读取结果。每 15 秒检查更新，有变更时点击同步状态刷新。退出时清除缓存。
+- PATCH /api/wardrobe/sync 按变更单品和模块上传，单次最多 4 MB。同一条记录并发写入会返回 409。不同单品可独立写入，收到 behind 时刷新获取对方的更改。未上传的编辑仅在当前页面保留。
+- POST /api/wardrobe/images?uid=账号编号 接收不超过 6 MiB、1600 万像素的 JPEG、PNG 或 WebP 二进制。服务端压缩为最长边 1920 像素的 WebP，生成最长边 320 像素的缩略图，按用户去重，容量 200 MiB。GET /api/wardrobe/images/{key} 需要所有者会话，缩略图使用 ?thumb=true。回收站和未引用的文件暂时继续占用容量。
+- Docker 使用 wardrobe_images 卷，本地默认 backend/private-images，可通过 MEDIA_DIR 指定。不得将图片目录公开为静态资源。反向代理放行 /api/wardrobe/*。旧快照接口返回 409，旧页面需刷新。
+
+## 迁移与备份
+
+部署前备份并停止旧版写入。容器自动运行 Alembic 和 sync_store.py。迁移只处理未迁移的快照，保留原始 wardrobes 表供核对。开放写入前可运行 `docker exec -i wardrobe-test-api-1 python - < deploy/verify_migration.py`。上线后不要切回旧快照写入。参见 [备份与恢复](../deploy/README.md)。
 
 HTTPS 测试部署需配置 COOKIE_SECURE=true 以及与浏览器地址完全匹配的 PUBLIC_ORIGIN（无尾部斜线），限制入口请求体大小。当前注册和登录共享每进程每分钟 60 次的测试限额。
