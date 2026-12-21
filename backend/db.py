@@ -1,6 +1,7 @@
 import os
 
 from sqlalchemy import (
+    JSON,
     Column,
     Date,
     ForeignKey,
@@ -41,4 +42,13 @@ items = Table(
     Column("color", String(60)),
     Column("price", Numeric(12, 2)),
     Column("purchase_date", Date),
+)
+
+
+wardrobes = Table(
+    "wardrobes",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("revision", Integer, nullable=False),
+    Column("state", JSON, nullable=False),
 )

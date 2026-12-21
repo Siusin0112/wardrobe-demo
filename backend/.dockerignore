@@ -6,3 +6,4 @@
 !migrations/
 !migrations/**
 **/__pycache__/
+!cloud.html

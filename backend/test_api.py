@@ -71,3 +71,19 @@ def test_items(client):
     assert client.get(path).status_code == 404
     assert client.patch(path, json={"name": "other"}).status_code == 404
     assert client.delete(path).status_code == 404
+
+
+def test_cloud(client):
+    account(client)
+    doc = client.get("/api/wardrobe").json()
+    doc["state"] = {"wardrobe_new_v1": '[{"n":"白衬衫"}]'}
+    put = lambda: client.put("/api/wardrobe", json=doc)
+    assert put().json() == {"revision": 1}
+    assert put().status_code == 409
+    doc["revision"] = 1
+    assert put().json() == {"revision": 2}
+    assert put().status_code == 409
+    assert client.get("/api/wardrobe").json()["state"] == doc["state"]
+    account(client)
+    assert client.get("/api/wardrobe").json()["state"] == {}
+    assert put().status_code == 409
