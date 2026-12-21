@@ -901,7 +901,12 @@ let DEL = lsGet(LS_DEL, []);
 const LS_SE = 'wardrobe_se_v1';
 const SEO = lsGet(LS_SE, {});
 function saveSEO(){ try{ lsSet(LS_SE, SEO); }catch(e){} }
-const ITEMS = NEW_ITEMS.concat(BASE_ITEMS);
+const allItems = NEW_ITEMS.concat(BASE_ITEMS);
+const ITEMS = allItems.slice();
+// Keep archived records available for history and recovery, not for new outfits.
+function updateInventory(){
+  if(cloudMode) ITEMS.splice(0,ITEMS.length,...allItems.filter(x=>!x.del));
+}
 ITEMS.forEach(x=>{ x.kc = x.k; x.k = normCat(x.k); if(SEO[x.i]) x.se = SEO[x.i]; if(DEL.indexOf(x.i)>=0) x.del=1; });
 window.ITEMS = ITEMS;
 
@@ -959,10 +964,9 @@ function subNames(k){
 const RETIRED = '已淘汰';
 function isRet(it){ return it.st===RETIRED; }
 function catCount(c){
-  const visible=cloudMode?ITEMS.filter(x=>!x.del):ITEMS;
-  if(c==='全部') return visible.filter(x=>!isRet(x)).length;
-  if(c===RETIRED) return visible.filter(isRet).length;
-  return visible.filter(x=>!isRet(x) && catOf(x)===c).length;
+  if(c==='全部') return ITEMS.filter(x=>!isRet(x)).length;
+  if(c===RETIRED) return ITEMS.filter(isRet).length;
+  return ITEMS.filter(x=>!isRet(x) && catOf(x)===c).length;
 }
 function orderedSubNames(k){
   const base = subNames(k); const o = SUBORD[k] || [];
@@ -975,7 +979,7 @@ function orderedSubNames(k){
   });
 }
 function subList(c){
-  const base = c==='全部' ? ITEMS.filter(x=>!isRet(x)) : ITEMS.filter(x=>catOf(x)===c);
+  const base = ITEMS.filter(x=>!isRet(x) && (c==='全部'||catOf(x)===c));
   const order = orderedSubNames(c);
   const cnt = {};
   base.forEach(x=>{ const s=subOf(x); cnt[s]=(cnt[s]||0)+1; });
@@ -1046,7 +1050,7 @@ function pic(it, cls){
   if(it.img) return `<img class="${cls}" src="${esc(it.img)}${cls==='pic' && it.img.startsWith('/api/wardrobe/images/')?'?thumb=true':''}" alt="${esc(it.c)}" onerror="this.style.opacity=0">`;
   return `<div class="${cls} ph"><span>${esc(it.c)}</span></div>`;
 }
-function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
+function itemById(rid){ return allItems.find(x=>x.i===rid); }
 function allChecks(){ return SEED_CHECKS.concat(LOCAL_CK); }
 function checkOn(date){ return allChecks().filter(c=>c.d===date); }
 
@@ -1065,15 +1069,21 @@ document.getElementById('tabbar').innerHTML = TABS.map(t=>
 /* ---------- 衣橱 ---------- */
 function renderWardrobe(){
   const el = document.getElementById('v-wardrobe');
-  const rail = ['全部'].concat(L1.filter(c=>catCount(c))).concat(catCount(RETIRED)?[RETIRED]:[]).map(c=>
-    `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${c}"><span class="rn">${c}</span><span class="rc">${catCount(c)}</span></button>`).join('');
+  document.getElementById('tbSub').textContent=catCount('全部')+' 件在库';
+  if(S.cat!=='全部' && !catCount(S.cat)){ S.cat='全部'; S.sub='全部'; }
+  const categories=[...new Set([...L1,...ITEMS.map(catOf)])].filter(c=>c && c!==RETIRED && c!=='全部');
+  const rail = ['全部'].concat(categories.filter(c=>catCount(c))).concat(catCount(RETIRED)?[RETIRED]:[]).map(c=>
+    `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${esc(c)}"><span class="rn">${esc(c)}</span><span class="rc">${catCount(c)}</span></button>`).join('');
   const subs = (S.cat==='全部' || S.cat===RETIRED) ? [] : subList(S.cat);
+  if(!subs.some(o=>o.s===S.sub)) S.sub='全部';
+  const categoryItems=ITEMS.filter(x=>S.cat===RETIRED?isRet(x):!isRet(x)&&(S.cat==='全部'||catOf(x)===S.cat));
+  const seasonItems=S.sub==='全部'?categoryItems:categoryItems.filter(x=>subOf(x)===S.sub);
   const sgRow = `<div class="sgchips">${[{k:'全部',t:'全部季节'},{k:'冬',t:'冬天'},{k:'春秋',t:'春秋'},{k:'夏',t:'夏天'},{k:'未标',t:'没标季节'}].map(o=>{
-      const n = ITEMS.filter(x=>(!cloudMode||!x.del) && x.st!=='已淘汰' && catOf(x)!=='' && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,o.k)).length;
+      const n = seasonItems.filter(x=>sgMatch(x,o.k)).length;
       return `<button class="sgchip${((S.wsg||'全部')===o.k)?' on':''}" data-act="wsg" data-k="${o.k}">${o.t} ${n}</button>`;
     }).join('')}</div>`;
   const subHTML = (S.cat==='全部' || S.cat===RETIRED) ? sgRow :
-    sgRow + `<div class="subchips" id="subChips">${[{s:'全部',n:ITEMS.filter(x=>catOf(x)===S.cat).length}].concat(subs).map(o=>
+    sgRow + `<div class="subchips" id="subChips">${[{s:'全部',n:categoryItems.length}].concat(subs).map(o=>
       `<button class="subchip${o.s===S.sub?' on':''}" data-act="sub" data-s="${o.s}">${o.s} ${o.n}</button>`).join('')}</div>`;
   el.innerHTML = `
     <div class="wtop">
@@ -1168,8 +1178,7 @@ let WALL = [];
 function filtered(){
   let list = ITEMS.slice();
   if(S.sort==='untag') list = list.filter(x=>!x.s && !x.f);
-  if(cloudMode) list=list.filter(x=>!x.del);
-  else if(S.sort==='del') list = list.filter(x=>x.del);
+  if(!cloudMode && S.sort==='del') list = list.filter(x=>x.del);
   if(S.cat===RETIRED) list = list.filter(isRet);
   else if(S.cat!=='全部') list = list.filter(x=>!isRet(x) && catOf(x)===S.cat);
   else list = list.filter(x=>!isRet(x));
@@ -1222,7 +1231,11 @@ function renderWGrid(){
 }
 function appendGrid(){
   const g = document.getElementById('wGrid'); if(!g) return;
-  if(!WALL.length){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">没有找到，换个词试试</div>`; S.rend=0; return; }
+  if(!WALL.length){
+    const msg=!ITEMS.length?'衣橱还是空的，点右上角 ＋ 添加第一件单品。':'没有符合条件的单品。';
+    g.innerHTML=`<div class="empty" style="grid-column:1/-1">${msg}${ITEMS.length?'<br><button class="mini ghost" data-act="resetFilters">清除筛选</button>':''}</div>`;
+    S.rend=0; return;
+  }
   if(S.rend == null) S.rend = 0;
   if(S.rend >= WALL.length) return;
   g.insertAdjacentHTML('beforeend', WALL.slice(S.rend, S.limit).map(cardHTML).join(''));
@@ -2171,58 +2184,81 @@ function sceneVoice(btn){
 /* ---------- 录入单品 ---------- */
 function openAdd(){
   S.addCat = S.addCat || 'T恤';
-  S.addPh = S.addPh || ''; S.addName=''; S.addCl=''; S.addB=''; S.addP=''; S.addD=todayStr(); S.addNo='';
-  renderAdd();
+  S.addPh = ''; S.addName=''; S.addCl=''; S.addB=''; S.addP=''; S.addD=todayStr(); S.addNo='';
+  renderAdd(); sheet.scrollTop=0;
 }
 function renderAdd(){
   const cats = CATS.filter(c=>c!=='全部');
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
-    <div class="sec-title" style="margin-top:2px"><span class="t">录入单品</span><span class="m">图 / 字 / 话都能填</span></div>
+    <div class="sec-title" style="margin-top:2px"><span class="t">录入单品</span><span class="m"><button class="mini ghost" data-act="close">取消</button></span></div>
     <div class="addph">
-      <label class="phslot">${S.addPh?`<img src="${S.addPh}" alt=""><button class="phx" data-act="addphclear">×</button>`:`<span>＋<em>加图片</em></span>`}
+      <label class="phslot">${S.addPh?`<img src="${S.addPh}" alt=""><button class="phx" type="button" data-act="addphclear">×</button>`:`<span>＋<em>加图片</em></span>`}
         <input type="file" accept="image/*" id="addPhFile"></label>
     </div>
     <input class="fld" id="addName" placeholder="名称（必填，比如 深绿长风衣）" value="${esc(S.addName)}">
     <div class="sec-title"><span class="t">品类</span><span class="m">单选</span></div>
     <div class="chips" style="padding:0 0 4px">${cats.map(c=>`<button class="chip${S.addCat===c?' on':''}" data-act="addcat" data-c="${c}"><span>${c}</span></button>`).join('')}</div>
     <div class="frow"><input class="fld" id="addCl" placeholder="颜色" value="${esc(S.addCl)}"><input class="fld" id="addB" placeholder="品牌" value="${esc(S.addB)}"></div>
-    <div class="frow"><input class="fld" id="addP" placeholder="实付价" inputmode="decimal" value="${esc(S.addP)}"><input class="fld" id="addD" type="date" value="${esc(S.addD||todayStr())}"></div>
+    <div class="frow"><input class="fld" id="addP" placeholder="实付价" aria-label="实付价" inputmode="decimal" value="${esc(S.addP)}"><input class="fld" id="addD" aria-label="购买日期" type="date" value="${esc(S.addD)}"></div>
     <div class="sec-title"><span class="t">一句备注</span><span class="m">可留空 · 也可以说</span></div>
     <textarea id="addNo" placeholder="为什么买、什么场合穿、手感如何">${esc(S.addNo)}</textarea>
     <button class="vbtn" data-act="voice" data-t="addNo" data-label="语音记一句"><span class="vdot"></span>语音记一句</button>
     <div style="height:14px"></div>
     <button class="btn" data-act="addsave">存进衣橱</button>
-    <div class="hint" style="margin-top:10px">先存在这台手机上，之后一起同步进飞书表。</div>
+    <div class="hint" style="margin-top:10px">${cloudMode?'保存后请等顶部显示「已同步」。':'保存在当前浏览器，记得定期备份。'}</div>
     <div style="height:6px"></div></div>`;
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
   const bind = (id,k)=>{ const n=document.getElementById(id); if(n) n.addEventListener('input', e=>{ S[k]=e.target.value; }); };
   bind('addName','addName'); bind('addCl','addCl'); bind('addB','addB'); bind('addP','addP'); bind('addD','addD'); bind('addNo','addNo');
   const f = document.getElementById('addPhFile');
-  if(f) f.addEventListener('change', e=>{
-    const file = e.target.files && e.target.files[0]; if(!file) return;
-    const fr = new FileReader();
-    fr.onload = ev=>{ const im=new Image(); im.onload=()=>{
-      const w=Math.min(900,im.width), h=Math.round(im.height*w/im.width);
-      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-      cv.getContext('2d').drawImage(im,0,0,w,h);
-      S.addPh = cv.toDataURL('image/jpeg',0.68); renderAdd();
-    }; im.src=ev.target.result; };
-    fr.readAsDataURL(file);
+  f.addEventListener('change', async ()=>{
+    const file=f.files[0]; if(!file) return;
+    const save=sheet.querySelector('[data-act=addsave]');
+    const url=URL.createObjectURL(file);
+    save.disabled=true; save.textContent='处理图片中…'; f.disabled=true;
+    try{
+      const im=new Image(); im.src=url; await im.decode();
+      if(!f.isConnected || !sheet.classList.contains('on')) return;
+      const scale=Math.min(1,(cloudMode?1600:900)/Math.max(im.naturalWidth,im.naturalHeight));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(im.naturalWidth*scale));
+      cv.height=Math.max(1,Math.round(im.naturalHeight*scale));
+      const ctx=cv.getContext('2d');
+      ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.drawImage(im,0,0,cv.width,cv.height);
+      S.addPh=cv.toDataURL('image/jpeg',cloudMode?0.82:0.68);
+      renderAdd();
+    }catch{
+      if(f.isConnected && sheet.classList.contains('on')) toast('无法读取图片，请换一张 JPG 或 PNG 图片');
+    }finally{
+      URL.revokeObjectURL(url);
+      f.disabled=false; f.value=''; save.disabled=false; save.textContent='存进衣橱';
+    }
   });
+}
+function fieldError(el,message){
+  el.focus(); el.scrollIntoView({block:'center'}); toast(message,3000);
 }
 function saveNew(){
   const n = (S.addName||'').trim();
-  if(!n){ alert('名字还是要填一个的'); return; }
+  if(!n) return fieldError(document.getElementById('addName'),'请填写单品名称');
+  const price=(S.addP||'').trim();
+  if(price && !/^\d{1,10}(?:\.\d{1,2})?$/.test(price)) return fieldError(document.getElementById('addP'),'价格须为非负数，最多两位小数');
+  const date=document.getElementById('addD');
+  if(!date.validity.valid) return fieldError(date,'请填写有效日期');
   const it = { i:'local_'+Date.now()+(cloudMode?'_'+crypto.randomUUID():''), n:n, c:S.addCat, k:S.addCat,
     cl:(S.addCl||'').trim(), b:(S.addB||'').trim(),
-    p:S.addP?Number(S.addP):null, dt:S.addD||todayStr(),
+    p:price?Number(price):null, dt:S.addD,
     no:(S.addNo||'').trim(), img:S.addPh||'', st:'在库', w:0, sg:[], se:[], m:[], f:'', s:'' };
-  NEW_ITEMS.unshift(it); ITEMS.unshift(it);
+
   // ITEMS also contains derived fields. Do not resubmit them when adding one garment.
-  lsSet(LS_NEW, cloudMode ? [it,...lsGet(LS_NEW,[])] : NEW_ITEMS);
+  if(!lsSet(LS_NEW,[it,...(cloudMode?lsGet(LS_NEW,[]):NEW_ITEMS)])){
+    toast('保存失败，请先备份或释放浏览器空间'); return;
+  }
+  NEW_ITEMS.unshift(it); allItems.unshift(it); ITEMS.unshift(it);
   S.addPh=''; S.addName=''; S.addCl=''; S.addB=''; S.addP=''; S.addNo='';
-  S.sort='new'; S.cat='全部'; S.q='';
-  closeSheet(); setTab('wardrobe'); renderWardrobe();
+  S.sort='new'; S.cat='全部'; S.q=''; S.wsg='全部'; S.sub='全部';
+  closeSheet(); setTab('wardrobe');
   setTimeout(()=>{ if(!S.q && S.cat==='全部') window.scrollTo({top:0}); },60);
 }
 
@@ -2230,7 +2266,13 @@ function saveNew(){
 const mask = document.getElementById('mask');
 const sheet = document.getElementById('sheet');
 function openSheet(html){ sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">${html}</div>`; mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden'; sheet.scrollTop = 0; }
-function closeSheet(){ mask.classList.remove('on'); sheet.classList.remove('on'); document.body.style.overflow=''; }
+function closeSheet(){
+  const wasItem=sheet.querySelector('.sh-name,.nm-edit');
+  mask.classList.remove('on'); sheet.classList.remove('on'); document.body.style.overflow='';
+  S.askDel=null; S.nameEdit=null; S.curItem=null;
+  if(wasItem) refreshTab();
+  return !!wasItem;
+}
 mask.addEventListener('click', closeSheet);
 
 
@@ -2589,21 +2631,25 @@ function openDateFix(){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
 function saveDates(){
-  let n = 0;
-  ITEMS.filter(x=>!x.dt).forEach(x=>{
-    const el = document.getElementById('dt_'+x.i); if(!el) return;
-    let v = (el.value||'').trim().replace(/[.\/]/g,'-').replace(/\s/g,'');
-    if(!v) return;
-    let m = v.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
-    if(m){ v = m[1]+'-'+pad(m[2])+'-'+pad(m[3]); }
-    else { const m2 = v.match(/^(20\d{2})-(\d{1,2})$/); if(m2){ v = m2[1]+'-'+pad(m2[2]); }
-      else { const m3 = v.match(/^(20\d{2})(\d{2})(\d{2})$/); if(m3){ v = m3[1]+'-'+m3[2]+'-'+m3[3]; }
-        else { const m4 = v.match(/^(20\d{2})$/); if(!m4) return; } } }
-    DATEOV[x.i] = v; x.dt = v; n++;
-  });
-  lsSet(LS_DT, DATEOV);
-  closeSheet(); renderWardrobe(); refreshTab();
-  if(n) alert('已补 '+n+' 件的购买日期');
+  const pending=[];
+  for(const x of ITEMS.filter(it=>!it.dt)){
+    const el=document.getElementById('dt_'+x.i);
+    if(!el || !el.value.trim()) continue;
+    const raw=el.value.trim().replace(/[.\/]/g,'-').replace(/^(20\d{2})(\d{2})(\d{2})$/,'$1-$2-$3');
+    const m=/^(20\d{2})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(raw);
+    const month=m && Number(m[2]??1), day=m && Number(m[3]??1);
+    if(!m || month<1 || month>12 || day<1 || day>new Date(+m[1],month,0).getDate()){
+      return fieldError(el,'日期无效，请检查年月日');
+    }
+    pending.push([x,m[1]+(m[2]?'-'+pad(month):'')+(m[3]?'-'+pad(day):'')]);
+  }
+  const next={...DATEOV};
+  for(const [it,date] of pending) next[it.i]=date;
+  if(pending.length && !lsSet(LS_DT,next)) return toast('日期保存失败，请重试');
+  DATEOV=next;
+  for(const [it,date] of pending) it.dt=date;
+  closeSheet(); refreshTab();
+  if(pending.length) toast('已补 '+pending.length+' 件的购买日期');
 }
 
 function openAnnot(){
@@ -3202,7 +3248,7 @@ function openInspMerge(i){
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div class="sec-title" style="margin-top:2px"><span class="t">并进同一套</span><span class="m">${ps.length} 张图会一起并过去</span></div>
     <div class="ishtext" style="color:#8A8C82;font-size:12px">同一次出街的中景／特写／全身，选一条已有的并进去，以后就按一套算。</div>
-    <input id="imq" placeholder="搜标题里的字，比如「围巾」" oninput="filterMerge(this.value)" style="margin:10px 2px 6px;width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DFD6C8;border-radius:10px;background:#FBF8F3;font-size:13px;color:#4A463E;-webkit-appearance:none;outline:none">
+    <input id="imq" placeholder="搜标题里的字，比如「围巾」" style="margin:10px 2px 6px;width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DFD6C8;border-radius:10px;background:#FBF8F3;font-size:13px;color:#4A463E;-webkit-appearance:none;outline:none">
     ${others.length?`<div class="wlist">${others.map(t=>{
       const o=t.o, op=inspPhs(o);
       return `<div class="wrow" data-act="inspmergego" data-q="${esc((o.t||'').slice(0,60))}" data-f="${i}" data-t="${t.idx}">
@@ -3902,11 +3948,12 @@ function renderMe(){
   const el = document.getElementById('v-me');
   const {years, bars} = spendBars();
   const max = Math.max(1, ...bars.map(b=>b.amount));
-  const sum = bars.reduce((s,b)=>s+b.amount,0);
-  const cnt = bars.reduce((s,b)=>s+b.count,0);
   const inYear = S.spendYear==='ALL'
     ? ITEMS.filter(x=>x.dt)
     : ITEMS.filter(x=>x.dt && x.dt.slice(0,4)===S.spendYear);
+  const sum=inYear.reduce((total,it)=>total+(it.p||0),0);
+  const cnt=inYear.length;
+  const partial=S.spendYear==='ALL'?0:inYear.filter(it=>it.dt.length===4).length;
   const noDate = ITEMS.length - ITEMS.filter(x=>x.dt).length;
   const list = monthItems();
   const q = quadCount();
@@ -3953,11 +4000,12 @@ function renderMe(){
         ? `<div class="mheads"><b>${S.spendYear} 年 ${S.spendSel} 月</b><span>${list.length} 件 · ¥${Math.round(list.reduce((s,x)=>s+(x.p||0),0)).toLocaleString('zh-CN')}</span></div>
            <div class="olist">${list.map(x=>`<div class="orow" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="ot"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.dt.slice(5))}</span></div><span class="op">${money(x.p)}</span>${x.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>`
         : `<div class="hint">点上面任意一个月的柱子，看那个月买了什么。</div>`)}
-    ${noDate?`<div class="hint">另有 ${noDate} 件没填购买日期，没算进年份里。</div>`:''}
+    ${partial?`<div class="hint">其中 ${partial} 件只记了年份，计入全年总额，不分配到月份。</div>`: ''}
+    ${noDate?`<div class="hint">另有 ${noDate} 件没填购买日期，没算进年份里。 <button class="mini ghost" data-act="datefix">补日期</button></div>`:''}
 
     <div class="sec-title"><span class="t">衣柜结构</span><span class="m">季节 × 品类</span></div>
     ${closetStructHTML()}
-    <div class="sec-title"><span class="t">风格分析</span><span class="m">在库 ${ITEMS.length} 件</span></div>
+    <div class="sec-title"><span class="t">风格分析</span><span class="m">在库 ${ITEMS.filter(x=>!isRet(x)).length} 件</span></div>
     <div class="foldtitle">最近常穿 · 近 3 个月</div>
     ${wearCats.length?`<div class="chips wchips" style="padding:0 0 10px">${wearCats.map(c=>
       `<button class="chip${wearCat===c?' on':''}" data-act="wcat" data-c="${esc(c)}"><span>${esc(c)} ${byCat[c].length}</span></button>`).join('')}</div>
@@ -4050,7 +4098,7 @@ function renderMe(){
       <button class="mini" data-act="bkdump">导出备份</button></div></div>
       <div class="pend" style="margin-top:8px"><div class="ph-row"><div><b>从备份恢复</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">粘贴之前存的那段文本</span></div>
       <button class="mini" data-act="bkrestore">恢复</button></div></div>`)}
-    <div class="note">数据来自飞书多维表格「衣橱账本」，共 ${ITEMS.length} 条。页面是本地副本：浏览和标注即时生效，要落到表里得把记录同步回去。</div>
+    <div class="note">${cloudMode?'修改会自动同步到当前账号。其他设备有更新时，点顶部同步提示刷新。':'数据保存在当前浏览器，换设备前请导出完整备份。'}</div>
     <div style="height:8px"></div>`;
 }
 
@@ -4161,13 +4209,13 @@ function bkDo(){
 function refreshTab(){
   if(S.tab==='cal') renderCal();
   else if(S.tab==='me') renderMe();
-  else if(S.tab==='wardrobe') renderWGrid();
+  else if(S.tab==='wardrobe') renderWardrobe();
 }
 function setTab(k){
   S.tab = k;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+k));
-  const t = {wardrobe:['衣橱',ITEMS.length+' 件在库'], cal:['打卡','提前排好，早上不用想'], look:['搭配','从库里凑一套'], me:['我','账本与诊断']}[k];
+  const t = {wardrobe:['衣橱',catCount('全部')+' 件在库'], cal:['打卡','提前排好，早上不用想'], look:['搭配','从库里凑一套'], me:['我','账本与诊断']}[k];
   document.getElementById('tbTitle').textContent = t[0];
   document.getElementById('tbSub').textContent = t[1];
   document.getElementById('tbRight').textContent = '';
@@ -4262,15 +4310,15 @@ document.addEventListener('click', e=>{
   else if(a==='delitem'){
     const r = el.dataset.r; const it = itemById(r); if(!it) return;
     if(DEL.indexOf(r)<0) DEL.push(r); lsSet(LS_DEL, DEL);
-    it.del = 1; S.askDel = null;
+    it.del = 1; S.askDel = null; updateInventory();
     openItem(r); refreshTab();
   }
   else if(a==='undel'){
     const r = el.dataset.r; const it = itemById(r); if(!it) return;
     const ix = DEL.indexOf(r); if(ix>=0) DEL.splice(ix,1); lsSet(LS_DEL, DEL);
-    delete it.del; openItem(r); refreshTab();
+    delete it.del; updateInventory(); openItem(r); refreshTab();
   }
-  else if(a==='close'){ closeSheet(); refreshTab(); }
+  else if(a==='close'){ if(!closeSheet()) refreshTab(); }
   else if(a==='setsg'){
     const r=el.dataset.r, v=el.dataset.v; const it=itemById(r); if(!it) return;
     const cur=sgArr(it).slice(); const i=cur.indexOf(v);
@@ -4371,8 +4419,11 @@ document.addEventListener('click', e=>{
   else if(a==='dvoice'){ decideVoice(el); }
   else if(a==='dphclear'){ S.dPh=''; renderDecide(); }
   else if(a==='additem'){ openAdd(); }
-  else if(a==='addcat'){ S.addCat = el.dataset.c; renderAdd(); }
-  else if(a==='addphclear'){ S.addPh=''; renderAdd(); }
+  else if(a==='addcat'){
+    S.addCat = el.dataset.c;
+    sheet.querySelectorAll('[data-act=addcat]').forEach(b=>b.classList.toggle('on',b===el));
+  }
+  else if(a==='addphclear'){ e.preventDefault(); S.addPh=''; renderAdd(); }
   else if(a==='addsave'){ saveNew(); }
   else if(a==='scene'){ S.scene = el.dataset.s; document.querySelectorAll('.sheet .chip').forEach(c=>c.classList.toggle('on', c.dataset.s===S.scene)); }
   else if(a==='save') saveCheck();
@@ -4428,6 +4479,7 @@ document.addEventListener('click', e=>{
   else if(a==='backitem'){ openItem(el.dataset.r); }
   else if(a==='picall'){ const it=itemById(el.dataset.r); const rel=relatedPics(it); openSheet('<div class="sec-title" style="margin-top:2px"><span class="t">全部照片</span><span class="m">'+rel.length+' 张</span></div><div class="relgrid all">'+rel.map(r=>'<div class="relcard" data-act="picview" data-s="'+r.src+'" data-i="'+r.idx+'"><img src="'+r.ph+'" alt=""><span>'+r.kind+(r.cap?' · '+esc(r.cap):'')+'</span></div>').join('')+'</div><div style="height:10px"></div><button class="btn ghost" data-act="backitem" data-r="'+el.dataset.r+'">返回</button>'); }
   else if(a==='savelook'){ const i=+el.dataset.n, lk=(S.looks||[])[i]; if(!lk) return; const ids=lk.map(p=>p.i); const key=ids.slice().sort().join(','); if(LOOKS.some(l=>(l.ids||[]).slice().sort().join(',')===key)){ el.textContent='穿搭库里已有'; return; } const an=itemById(S.anchor)||{}; LOOKS.push({t:todayStr().slice(5)+' 为 '+((an.c)||'这件')+' 搭的', ids:ids, sty:styleOfItem(an), src:'手搭'}); saveLooks(); el.textContent='已存入 ✓'; }
+  else if(a==='resetFilters'){ S.q=''; S.cat=S.sub=S.wsg='全部'; renderWardrobe(); }
   else if(a==='wsg'){ S.wsg = el.dataset.k; renderWardrobe(); }
   else if(a==='stcell'){
     const k = el.dataset.c+'|'+el.dataset.s;
@@ -4677,16 +4729,17 @@ document.addEventListener('click', e=>{
   else if(a==='copydump') copyTextBox('dumpBox', el);
 });
 
+updateInventory();
 S.fselS = ''; S.fselF = ''; S.fselSes = [];
 S.spendYear = (()=>{ const ys=[...new Set(ITEMS.filter(x=>x.dt).map(x=>x.dt.slice(0,4)))]; const ty=String(new Date().getFullYear()); return ys.includes(ty)?ty:'ALL'; })();
 setTab('wardrobe');
 if(cloudMode){
   document.getElementById('trash').onclick=()=>{
-    const rows=ITEMS.filter(x=>x.del).map(x=>`<button class="btn ghost" data-act="item" data-r="${esc(x.i)}">${esc(x.n)}</button>`);
+    const rows=allItems.filter(x=>x.del).map(x=>`<button class="btn ghost" data-act="item" data-r="${esc(x.i)}">${esc(x.n)}</button>`);
     openSheet('<h2>回收站</h2><p>选择单品后，可在详情底部恢复。</p>'+(rows.join('')||'<p>回收站为空</p>'));
   };
-  document.addEventListener('input',e=>{if(e.target.id==='imq') filterMerge(e.target.value);});
 }
+document.addEventListener('input',e=>{if(e.target.id==='imq') filterMerge(e.target.value);});
 /* ---------- 单品详情：关联照片 ---------- */
 function relatedPics(it){
   const out = [];

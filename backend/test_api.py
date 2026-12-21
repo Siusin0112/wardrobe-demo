@@ -101,6 +101,7 @@ def test_delta(client):
 
 def test_photos(client, tmp_path, monkeypatch):
     from io import BytesIO
+
     from PIL import Image
 
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
@@ -124,6 +125,7 @@ def test_photos(client, tmp_path, monkeypatch):
 
 def test_migration_is_repeatable(client, monkeypatch):
     import json
+
     import sync_store
 
     account(client)
@@ -153,3 +155,192 @@ def test_migration_is_repeatable(client, monkeypatch):
     assert result["garments"]["demo_1"]["annot"]["n"] == "新名"
     assert result["garments"]["demo_1"]["deleted"]
     assert result["sections"]["wardrobe_checks_v2"] == state["wardrobe_checks_v2"]
+
+
+@pytest.fixture(autouse=True)
+def clean_limits(monkeypatch):
+    import main
+
+    main.auth_requests.clear()
+    main.failures.clear()
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+
+
+def test_records(client):
+    account(client)
+    path = "/api/wardrobe/sync"
+    uid = client.get(path).json()["uid"]
+    ck = "wardrobe_checks_v2"
+    plan = "wardrobe_plan_v1"
+    look = "wardrobe_looks_v1"
+    first = {"d": "2026-12-01", "ids": ["g1", "g2"]}
+
+    def patch(rev, **kw):
+        return client.patch(path, json=dict(uid=uid, revision=rev, **kw))
+
+    assert (
+        patch(
+            0,
+            sections={
+                ck: [first],
+                plan: {"2026-12-01": first},
+                look: [first],
+                "wardrobe_wish_v1": [],
+                "wardrobe_insp_v1": [],
+            },
+        ).status_code
+        == 200
+    )
+    a = client.get(path + "?protocol=2").json()
+    key = next(iter(a["records"][ck]))
+    assert patch(1, records={ck: {key: {**first, "fe": "new"}}}).status_code == 200
+    assert patch(
+        1, records={ck: {"new": {"d": "2026-12-02"}}, plan: {"2026-12-02": first}}
+    ).json() == {"revision": 3, "behind": True}
+    assert (
+        patch(1, records={plan: {"2026-12-03": first}, ck: {key: None}}).status_code
+        == 409
+    )
+    assert patch(1, sections={ck: []}).status_code == 409
+    assert len(client.get(path).json()["sections"][ck]) == 2
+    assert patch(3, records={ck: {key: None}}).status_code == 200
+    delta = client.get(f"{path}?protocol=2&since=3&uid={uid}").json()
+    assert delta["records"] == {ck: {key: None}}
+    assert patch(3, records={ck: {key: first}}).status_code == 409
+    assert client.get(path).json()["sections"][ck] == [{"d": "2026-12-02"}]
+    import main
+
+    with main.engine.connect() as conn:
+        assert (
+            len(
+                conn.execute(
+                    db.outfit_items.select().where(db.outfit_items.c.user_id == uid)
+                ).all()
+            )
+            == 2
+        )
+        assert not conn.execute(
+            db.checkin_items.select().where(db.checkin_items.c.user_id == uid)
+        ).all()
+        assert (
+            len(conn.execute(db.plans.select().where(db.plans.c.user_id == uid)).all())
+            == 2
+        )
+    account(client)
+    assert client.get(path + "?protocol=2").json()["records"] == {}
+
+
+def test_security(client, monkeypatch, tmp_path):
+    import io
+    import json
+    import zipfile
+
+    from PIL import Image
+
+    monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "photos"))
+    account(client)
+    user = client.get("/api/users/me").json()
+    uid = user["id"]
+    proof = {"password": "test-only-secret"}
+    auth = dict(username=user["username"], **proof)
+
+    def post(path, body):
+        return client.post("/api/auth/" + path, json=body)
+
+    with TestClient(app, base_url="https://testserver") as other:
+        mobile = other.post("/api/auth/mobile", json=auth).json()
+        other.headers.update({"Authorization": "Bearer " + mobile["access_token"]})
+        assert other.get("/api/users/me").json() == user
+        devices = client.get("/api/auth/account").json()["devices"]
+        assert len(devices) == 2
+        key = next(d["id"] for d in devices if not d["current"])
+        assert post("devices/" + key, {}).status_code == 204
+        assert other.get("/api/users/me").status_code == 401
+    assert (
+        post(
+            "password", {"password": "wrong", "new_password": "changed-pass"}
+        ).status_code
+        == 403
+    )
+    code = post("recovery", proof).json()["code"]
+    reset = dict(code=code, username=user["username"], new_password="changed-pass")
+    assert post("reset", reset).status_code == 204
+    assert post("reset", reset).status_code == 400
+    assert client.get("/api/users/me").status_code == 401
+    assert post("login", auth).status_code == 401
+    assert post("login", dict(auth, password="changed-pass")).status_code == 200
+    assert (
+        post(
+            "password", {"password": "changed-pass", "new_password": auth["password"]}
+        ).status_code
+        == 204
+    )
+    assert post("login", auth).status_code == 200
+    image = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(image, "PNG")
+    avatar = (
+        client.post(f"/api/wardrobe/images?uid={uid}", content=image.getvalue())
+        .json()["url"]
+        .split("/")[-1]
+    )
+    assert post("profile", {"nickname": "测试", "avatar": avatar}).status_code == 204
+    data = zipfile.ZipFile(io.BytesIO(post("export", proof).content))
+    assert json.loads(data.read("wardrobe.json"))["nickname"] == "测试"
+    assert data.read("images/" + avatar + ".webp")
+    assert post("delete", {**auth, "password": "bad"}).status_code == 403
+    assert post("delete", auth).status_code == 204
+    assert not (tmp_path / "photos" / str(uid)).exists()
+    assert post("login", auth).status_code == 401
+
+
+def test_email(client, monkeypatch):
+    sent = []
+    monkeypatch.setenv("SMTP_HOST", "smtp.invalid")
+    monkeypatch.setenv("SMTP_FROM", "noreply@example.org")
+    monkeypatch.setattr(
+        "accounts.deliver", lambda email, code: sent.append((email, code))
+    )
+    account(client)
+    name = client.get("/api/users/me").json()["username"]
+    assert (
+        client.post(
+            "/api/auth/email",
+            json={
+                "email": "user-" + name + "@example.org",
+                "password": "test-only-secret",
+            },
+        ).status_code
+        == 204
+    )
+    assert client.post("/api/auth/verify", json={"code": sent[0][1]}).status_code == 204
+    assert client.post("/api/auth/verify", json={"code": sent[0][1]}).status_code == 400
+    assert client.post("/api/auth/forgot", json={"username": name}).status_code == 204
+    assert (
+        client.post(
+            "/api/auth/reset",
+            json={"username": name, "code": sent[1][1], "new_password": "another-pass"},
+        ).status_code
+        == 204
+    )
+    assert client.get("/api/users/me").status_code == 401
+
+
+def test_replay_and_rate_limit(client):
+    account(client)
+    path = "/api/wardrobe/sync"
+    uid = client.get(path).json()["uid"]
+    change = dict(
+        uid=uid,
+        revision=0,
+        mutation=secrets.token_hex(16),
+        records={"wardrobe_insp_v1": {"abc": {"t": "new"}}},
+    )
+    assert client.patch(path, json=change).json()["revision"] == 1
+    assert client.patch(path, json=change).json()["revision"] == 1
+    assert client.patch(path, json=dict(change, revision=1)).status_code == 409
+    assert client.get(path).json()["sections"]["wardrobe_insp_v1"] == [{"t": "new"}]
+    invalid = dict(username=secrets.token_hex(8), password="wrong")
+    for _ in range(8):
+        assert client.post("/api/auth/login", json=invalid).status_code == 401
+    assert client.post("/api/auth/login", json=invalid).status_code == 429
+    account(client)

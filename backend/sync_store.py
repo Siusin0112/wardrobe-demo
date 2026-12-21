@@ -42,6 +42,8 @@ def save_row(db, uid, table, key, payload, revision, base):
 
 
 def migrate():
+    from business import split
+
     with engine.begin() as db:
         for row in db.execute(select(wardrobes)).all():
             uid = row.user_id
@@ -75,6 +77,8 @@ def migrate():
                 save_row(db, uid, sections, key, value, rev, 0)
             db.execute(insert(sync_heads).values(user_id=uid, revision=rev))
             print("Migrated", uid, len(items), "items")
+
+        split(db)
 
 
 if __name__ == "__main__":
