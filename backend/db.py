@@ -87,3 +87,81 @@ photos = Table(
     Column("size", Integer, nullable=False),
     Column("mime", String(32), nullable=False),
 )
+
+
+# The revision is retained on deletion so old devices cannot revive deleted rows.
+def collection(name):
+    return Table(
+        name,
+        metadata,
+        Column("user_id", ForeignKey("users.id"), primary_key=True),
+        Column("key", String(128), primary_key=True),
+        Column("revision", Integer, nullable=False),
+        Column("position", Integer, nullable=False),
+        Column("payload", JSON, nullable=False),
+        Column("deleted", Integer, nullable=False),
+        Column("day", String(10)),
+    )
+
+
+checkins, outfits, plans, wishlist, inspirations, user_settings = [
+    collection(name)
+    for name in (
+        "checkins",
+        "outfits",
+        "plans",
+        "wishlist",
+        "inspirations",
+        "user_settings",
+    )
+]
+
+
+def membership(parent):
+    from sqlalchemy import ForeignKeyConstraint
+
+    return Table(
+        parent.name.rstrip("s") + "_items",
+        metadata,
+        Column("user_id", Integer, primary_key=True),
+        Column("key", String(128), primary_key=True),
+        Column("position", Integer, primary_key=True),
+        Column("garment", String(128), nullable=False),
+        ForeignKeyConstraint(
+            ["user_id", "key"], [parent.c.user_id, parent.c.key], ondelete="CASCADE"
+        ),
+    )
+
+
+checkin_items = membership(checkins)
+outfit_items = membership(outfits)
+profiles = Table(
+    "profiles",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("nickname", String(40)),
+    Column("avatar", String(64)),
+    Column("email", String(254), unique=True),
+    Column("recovery", String(64)),
+)
+challenges = Table(
+    "challenges",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("purpose", String(12), primary_key=True),
+    Column("email", String(254), nullable=False),
+    Column("digest", String(64), nullable=False),
+    Column("expires", Integer, nullable=False),
+    Column("attempts", Integer, nullable=False),
+)
+sessions.append_column(Column("device", String(140)))
+sessions.append_column(Column("created", Integer))
+
+receipts = Table(
+    "sync_receipts",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(64), primary_key=True),
+    Column("fingerprint", String(64), nullable=False),
+    Column("revision", Integer, nullable=False),
+)

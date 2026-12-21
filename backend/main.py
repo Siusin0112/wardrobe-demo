@@ -2,10 +2,12 @@ import hashlib
 import os
 import re
 import secrets
+import sys
 import time
 from collections import deque
 from datetime import date
 from decimal import Decimal
+from threading import Lock
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -17,8 +19,10 @@ from sqlalchemy import delete, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
+import accounts
+import business
 import media
-from db import engine, garments, items, photos, sections, sessions, sync_heads, users
+from db import engine, garments, items, photos, receipts, sessions, sync_heads, users
 from sync_store import FIELDS, lock, save_row, version
 
 RESERVED = {"wardrobe_" + f + "_v1" for f in FIELDS + ["del", "new"]}
@@ -38,6 +42,17 @@ async def invalid(request, exc):
 
 
 auth_requests = deque()
+failures = deque(maxlen=4096)
+attempt_lock = Lock()
+dummy_hash = hasher.hash(secrets.token_urlsafe(32))
+
+
+def check_limit(name, now):
+    with attempt_lock:
+        while failures and failures[0][0] < now - 300:
+            failures.popleft()
+        if sum(user == name for _, user in failures) >= 8:
+            raise HTTPException(429, "Try later", headers={"Retry-After": "300"})
 
 
 @app.middleware("http")
@@ -49,13 +64,21 @@ async def check_origin(request: Request, call_next):
             and origin != os.getenv("PUBLIC_ORIGIN", str(request.base_url).rstrip("/"))
         ) or request.headers.get("sec-fetch-site") == "cross-site":
             return JSONResponse({"detail": "Forbidden origin"}, 403)
-    if request.url.path in ("/api/auth/register", "/api/auth/login"):
+    if (
+        request.url.path.startswith("/api/auth/")
+        and request.url.path != "/api/auth/logout"
+        and request.method == "POST"
+    ):
         now = time.monotonic()
-        while auth_requests and auth_requests[0] < now - 60:
+        while auth_requests and auth_requests[0][0] < now - 60:
             auth_requests.popleft()
-        if len(auth_requests) >= 60:
+        host = request.client.host if request.client else "unknown"
+        if (
+            len(auth_requests) >= 600
+            or sum(client == host for _, client in auth_requests) >= 60
+        ):
             return JSONResponse({"detail": "Try later"}, 429)
-        auth_requests.append(now)
+        auth_requests.append((now, host))
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -94,7 +117,10 @@ def digest(token):
 
 
 def session_id(request: Request):
-    return digest(request.cookies.get(COOKIE, ""))
+    bearer = request.headers.get("authorization", "")
+    return digest(
+        bearer[7:] if bearer.startswith("Bearer ") else request.cookies.get(COOKIE, "")
+    )
 
 
 @app.get("/api/health")
@@ -116,22 +142,44 @@ def register(body: Credentials):
     return {"username": name}
 
 
+@app.post("/api/auth/mobile")
 @app.post("/api/auth/login")
 def login(body: LoginCredentials, request: Request, response: Response):
+    name = body.username.lower()
+    check_limit(name, time.monotonic())
     with engine.connect() as db:
         user = db.execute(
             select(users).where(users.c.username == body.username.lower())
         ).first()
     try:
-        if not user or not hasher.verify(
-            user.password_hash, body.password.get_secret_value()
+        if (
+            not hasher.verify(
+                user.password_hash if user else dummy_hash,
+                body.password.get_secret_value(),
+            )
+            or not user
         ):
             raise HTTPException(401, "Invalid credentials")
     except VerifyMismatchError:
+        with attempt_lock:
+            failures.append((time.monotonic(), name))
         raise HTTPException(401, "Invalid credentials") from None
+    with attempt_lock:
+        retained = [attempt for attempt in failures if attempt[1] != name]
+        failures.clear()
+        failures.extend(retained)
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     with engine.begin() as db:
+        if (
+            db.scalar(
+                select(users.c.password_hash)
+                .where(users.c.id == user.id)
+                .with_for_update()
+            )
+            != user.password_hash
+        ):
+            raise HTTPException(401, "Credentials changed")
         db.execute(
             delete(sessions).where(
                 or_(sessions.c.expires <= now, sessions.c.digest == session_id(request))
@@ -139,9 +187,20 @@ def login(body: LoginCredentials, request: Request, response: Response):
         )
         db.execute(
             insert(sessions).values(
-                digest=digest(token), user_id=user.id, expires=now + TTL
+                digest=digest(token),
+                user_id=user.id,
+                expires=now + TTL,
+                created=now,
+                device=request.headers.get("user-agent", "")[:140],
             )
         )
+    if request.url.path == "/api/auth/mobile":
+        return {
+            "id": user.id,
+            "username": user.username,
+            "access_token": token,
+            "expires": now + TTL,
+        }
     response.set_cookie(
         COOKIE,
         token,
@@ -235,9 +294,13 @@ def remove(item_id: int, user=Depends(current)):
 
 
 class Delta(BaseModel):
+    mutation: str | None = Field(None, pattern=r"^[a-zA-Z0-9_-]{16,64}$")
     uid: int
     revision: int = Field(ge=0)
     garments: dict[str, dict] = Field(default_factory=dict, max_length=500)
+    records: dict[str, dict[str, dict | None]] = Field(
+        default_factory=dict, max_length=5
+    )
     sections: dict[str, object] = Field(default_factory=dict, max_length=80)
 
 
@@ -257,6 +320,7 @@ def download(
     since: int = Query(0, ge=0),
     uid: int | None = None,
     version_only: bool = False,
+    protocol: int = Query(1, ge=1, le=2),
 ):
     owner = user["id"]
     with engine.connect() as db:
@@ -268,17 +332,21 @@ def download(
             return result
         reset = uid != owner or since > rev or not since
         result["reset"] = reset
-        for table in (garments, sections):
-            rows = db.execute(
-                select(table.c.key, table.c.payload)
-                .where(
-                    table.c.user_id == owner,
-                    table.c.revision > (0 if reset else since),
-                    table.c.revision <= rev,
-                )
-                .order_by(table.c.revision, table.c.key)
+        result["sections"], changes = business.read(
+            db, owner, 0 if reset else since, protocol == 2
+        )
+        if protocol == 2:
+            result["records"] = changes
+        rows = db.execute(
+            select(garments.c.key, garments.c.payload)
+            .where(
+                garments.c.user_id == owner,
+                garments.c.revision > (0 if reset else since),
+                garments.c.revision <= rev,
             )
-            result[table.name] = {r.key: r.payload for r in rows}
+            .order_by(garments.c.revision, garments.c.key)
+        )
+        result["garments"] = {r.key: r.payload for r in rows}
         return result
 
 
@@ -287,7 +355,7 @@ def upload(body: Delta, user=Depends(current)):
     uid = user["id"]
     if body.uid != uid:
         raise HTTPException(409, "Account changed")
-    if not body.garments and not body.sections:
+    if not body.garments and not body.sections and not body.records:
         raise HTTPException(422, "Empty change")
     data = body.model_dump_json()
     if len(data.encode()) > 4_000_000:
@@ -296,6 +364,21 @@ def upload(body: Delta, user=Depends(current)):
         raise HTTPException(422, "Upload photos separately")
     with engine.begin() as db:
         lock(db, uid)
+        prev = version(db, uid)
+        if body.mutation:
+            receipt = db.execute(
+                select(receipts).where(
+                    receipts.c.user_id == uid, receipts.c.key == body.mutation
+                )
+            ).first()
+            if receipt:
+                if receipt.fingerprint != digest(data):
+                    raise HTTPException(409, "Mutation reused")
+                return {
+                    "revision": receipt.revision,
+                    "behind": prev != receipt.revision
+                    or body.revision + 1 != receipt.revision,
+                }
         # A URL is never proof of ownership, including for thumbnails.
         refs = set(re.findall(r"/api/wardrobe/images/([a-f0-9]{64})", data))
         if refs:
@@ -308,7 +391,6 @@ def upload(body: Delta, user=Depends(current)):
             )
             if owned_keys != refs:
                 raise HTTPException(422, "Photo unavailable")
-        prev = version(db, uid)
         if body.revision > prev:
             raise HTTPException(409, "Stale client")
         for key, record in body.garments.items():
@@ -338,7 +420,25 @@ def upload(body: Delta, user=Depends(current)):
         for key, value in body.sections.items():
             if not re.fullmatch(r"wardrobe_[a-z0-9_]{1,110}", key) or key in RESERVED:
                 raise HTTPException(422, "Invalid section")
-            save_row(db, uid, sections, key, value, prev + 1, body.revision)
+            business.apply(db, uid, key, value, prev + 1, body.revision, True)
+        for name, changes in body.records.items():
+            if name not in business.MODULES or name in body.sections:
+                raise HTTPException(422, "Invalid module")
+            business.apply(db, uid, name, changes, prev + 1, body.revision)
+        if body.mutation:
+            db.execute(
+                insert(receipts).values(
+                    user_id=uid,
+                    key=body.mutation,
+                    revision=prev + 1,
+                    fingerprint=digest(data),
+                )
+            )
+            db.execute(
+                delete(receipts).where(
+                    receipts.c.user_id == uid, receipts.c.revision <= prev - 255
+                )
+            )
         if prev:
             db.execute(
                 update(sync_heads)
@@ -394,3 +494,6 @@ def photo(key: str, thumb: bool = False, user=Depends(current)):
 def home():
 
     return FileResponse("cloud.html")
+
+
+accounts.install(sys.modules[__name__])

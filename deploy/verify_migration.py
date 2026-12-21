@@ -2,14 +2,17 @@
 Run via docker exec -i … python - < deploy/verify_migration.py.
 """
 
-import json
-import hashlib
 import base64
+import hashlib
+import json
 from urllib.parse import unquote_to_bytes
-from sqlalchemy import select, func
-from db import engine, wardrobes, users, sections, garments, photos
-from sync_store import FIELDS
+
+from sqlalchemy import func, select
+
+from business import read
+from db import engine, garments, photos, users, wardrobes
 from media import folder, prefix
+from sync_store import FIELDS
 
 
 def equivalent(value):
@@ -50,10 +53,7 @@ with engine.connect() as db:
                 ).get(key)
         for field in FIELDS:
             source.pop("wardrobe_" + field + "_v1", None)
-        assert source == {
-            r.key: r.payload
-            for r in db.execute(select(sections).where(sections.c.user_id == uid))
-        }
+        assert source == read(db, uid, 0)[0]
         print(
             "verified",
             uid,

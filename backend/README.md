@@ -2,7 +2,7 @@
 
 ## 构建页面
 
-首次启动以及每次修改前端后，在仓库根目录运行 `python3 src/cloud_build.py`。登录版页面由 API 根路径提供，未提交构建产物。桌面预览使用同源 iframe，反向代理须允许 SAMEORIGIN。
+安装 Node.js 22.12+ 和 npm 后，首次启动以及每次修改前端后，在仓库根目录运行 `python3 src/cloud_build.py`。登录版页面由 API 根路径提供，未提交构建产物。桌面预览使用同源 iframe，反向代理须允许 SAMEORIGIN。
 
 ## PostgreSQL 开发环境
 
@@ -54,7 +54,7 @@ alembic check
 
 ## 同步协议
 
-登录版按账号和原单品编号写入 garments，独立保存名称、分类、删除状态、版本和扩展字段。打卡、排期等按模块存入 sections。旧 /api/items 接口仍使用独立的 items 表，登录版只读写下列同步接口。
+登录版按账号和原单品编号写入 garments，独立保存名称、分类、删除状态、版本和扩展字段。打卡、排期、搭配、灵感和心愿单按记录存储。账号接口、同步协议第二版和升级步骤见 [P1 说明](P1.md)。旧 /api/items 接口仍使用独立的 items 表，登录版只读写下列同步接口。
 
 - GET /api/wardrobe/sync 首次返回完整数据，后续通过 uid 和 since 请求变更。浏览器使用 sessionStorage 保存已验证的读取结果。每 15 秒检查更新，有变更时点击同步状态刷新。退出时清除缓存。
 - PATCH /api/wardrobe/sync 按变更单品和模块上传，单次最多 4 MB。同一条记录并发写入会返回 409。不同单品可独立写入，收到 behind 时刷新获取对方的更改。未上传的编辑仅在当前页面保留。
@@ -63,6 +63,6 @@ alembic check
 
 ## 迁移与备份
 
-部署前备份并停止旧版写入。容器自动运行 Alembic 和 sync_store.py。迁移只处理未迁移的快照，保留原始 wardrobes 表供核对。开放写入前可运行 `docker exec -i wardrobe-test-api-1 python - < deploy/verify_migration.py`。上线后不要切回旧快照写入。参见 [备份与恢复](../deploy/README.md)。
+部署前备份并停止旧版写入。容器自动运行 Alembic 和 sync_store.py。f101 迁移旧 sections，sync_store.py 处理未迁移的快照，保留原始 wardrobes 表供核对。开放写入前可运行 `docker exec -i wardrobe-test-api-1 python - < deploy/verify_migration.py`。上线后不要切回旧快照写入。参见 [备份与恢复](../deploy/README.md)。
 
-HTTPS 测试部署需配置 COOKIE_SECURE=true 以及与浏览器地址完全匹配的 PUBLIC_ORIGIN（无尾部斜线），限制入口请求体大小。当前注册和登录共享每进程每分钟 60 次的测试限额。
+HTTPS 测试部署需配置 COOKIE_SECURE=true 以及与浏览器地址完全匹配的 PUBLIC_ORIGIN（无尾部斜线），限制入口请求体大小。认证 POST 在每个进程按来源限流，失败登录另按账号限流。

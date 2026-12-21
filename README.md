@@ -1,6 +1,8 @@
-# Wardrobe · 单文件电子衣橱
+# Wardrobe · 电子衣橱
 
-一个不用后端、不用框架、不装依赖的衣橱管理 App。整个应用就是一个 HTML 文件，双击就能跑，数据存在浏览器 localStorage 里。
+登录同步版使用 [Vue 3 与 TypeScript](frontend/README.md)，通过 [FastAPI](backend/README.md) 同步衣橱和图片。
+
+离线演示版可直接双击打开 `index.html`，数据保存在浏览器 localStorage 中。下文的单文件构建和自定义说明适用于离线版。
 
 | 衣橱 | 打卡 |
 | --- | --- |

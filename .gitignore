@@ -8,3 +8,5 @@ __pycache__/
 *.sqlite3
 backend/cloud.html
 backend/private-images/
+frontend/node_modules/
+frontend/dist/
