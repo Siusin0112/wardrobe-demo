@@ -1,8 +1,9 @@
-from collections import deque
 import hashlib
 import os
+import re
 import secrets
 import time
+from collections import deque
 from datetime import date
 from decimal import Decimal
 
@@ -10,12 +11,17 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy import delete, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 
-from db import engine, items, sessions, users, wardrobes
+import media
+from db import engine, garments, items, photos, sections, sessions, sync_heads, users
+from sync_store import FIELDS, lock, save_row, version
+
+RESERVED = {"wardrobe_" + f + "_v1" for f in FIELDS + ["del", "new"]}
 
 app = FastAPI(title="Wardrobe API")
 hasher = PasswordHasher()
@@ -58,6 +64,10 @@ async def check_origin(request: Request, call_next):
 class Credentials(BaseModel):
     username: str = Field(pattern=r"^[a-zA-Z0-9_-]{3,40}$")
     password: SecretStr = Field(min_length=8, max_length=128)
+
+
+class LoginCredentials(Credentials):
+    password: SecretStr = Field(min_length=1, max_length=128)
 
 
 class Item(BaseModel):
@@ -107,7 +117,7 @@ def register(body: Credentials):
 
 
 @app.post("/api/auth/login")
-def login(body: Credentials, request: Request, response: Response):
+def login(body: LoginCredentials, request: Request, response: Response):
     with engine.connect() as db:
         user = db.execute(
             select(users).where(users.c.username == body.username.lower())
@@ -224,62 +234,163 @@ def remove(item_id: int, user=Depends(current)):
     owned(delete(items).returning(items.c.id), item_id, user)
 
 
-class Snapshot(BaseModel):
+class Delta(BaseModel):
     uid: int
     revision: int = Field(ge=0)
-    state: dict[str, str] = Field(max_length=80)
+    garments: dict[str, dict] = Field(default_factory=dict, max_length=500)
+    sections: dict[str, object] = Field(default_factory=dict, max_length=80)
 
 
 @app.get("/api/wardrobe")
-def read_wardrobe(user=Depends(current), version_only: bool = False):
-    uid = user["id"]
-    fields = [wardrobes.c.revision]
-    if not version_only:
-        fields.append(wardrobes.c.state)
-    with engine.connect() as db:
-        row = (
-            db.execute(select(*fields).where(wardrobes.c.user_id == uid))
-            .mappings()
-            .first()
-        )
-    return {
-        "uid": uid,
-        "username": user["username"],
-        **(row or {"revision": 0, "state": {}}),
-    }
+def old_version(user=Depends(current)):
+    raise HTTPException(409, "Refresh page to upgrade")
 
 
 @app.put("/api/wardrobe")
-def write_wardrobe(body: Snapshot, user=Depends(current)):
-    if user["id"] != body.uid:
-        raise HTTPException(409, "Account changed")
-    if any(not k.startswith("wardrobe_") for k in body.state):
-        raise HTTPException(422, "Unexpected key")
-    if sum(len(v.encode()) for v in body.state.values()) > 10_000_000:
-        raise HTTPException(413, "Snapshot too large")
-    values = dict(revision=body.revision + 1, state=body.state)
-    try:
-        with engine.begin() as db:
-            if body.revision == 0:
-                db.execute(insert(wardrobes).values(user_id=body.uid, **values))
-            else:
-                result = db.execute(
-                    update(wardrobes)
-                    .where(
-                        wardrobes.c.user_id == body.uid,
-                        wardrobes.c.revision == body.revision,
-                    )
-                    .values(**values)
+def old_write(user=Depends(current)):
+    raise HTTPException(409, "Refresh page to upgrade")
+
+
+@app.get("/api/wardrobe/sync")
+def download(
+    user=Depends(current),
+    since: int = Query(0, ge=0),
+    uid: int | None = None,
+    version_only: bool = False,
+):
+    owner = user["id"]
+    with engine.connect() as db:
+        if not version_only:
+            lock(db, owner)
+        rev = version(db, owner)
+        result = dict(uid=owner, username=user["username"], revision=rev)
+        if version_only:
+            return result
+        reset = uid != owner or since > rev or not since
+        result["reset"] = reset
+        for table in (garments, sections):
+            rows = db.execute(
+                select(table.c.key, table.c.payload)
+                .where(
+                    table.c.user_id == owner,
+                    table.c.revision > (0 if reset else since),
+                    table.c.revision <= rev,
                 )
-                if not result.rowcount:
-                    raise HTTPException(409, "Stale revision")
-    except IntegrityError:
-        raise HTTPException(409, "Stale revision") from None
-    return {"revision": body.revision + 1}
+                .order_by(table.c.revision, table.c.key)
+            )
+            result[table.name] = {r.key: r.payload for r in rows}
+        return result
+
+
+@app.patch("/api/wardrobe/sync")
+def upload(body: Delta, user=Depends(current)):
+    uid = user["id"]
+    if body.uid != uid:
+        raise HTTPException(409, "Account changed")
+    if not body.garments and not body.sections:
+        raise HTTPException(422, "Empty change")
+    data = body.model_dump_json()
+    if len(data.encode()) > 4_000_000:
+        raise HTTPException(413, "Change too large")
+    if "data:image/" in data:
+        raise HTTPException(422, "Upload photos separately")
+    with engine.begin() as db:
+        lock(db, uid)
+        # A URL is never proof of ownership, including for thumbnails.
+        refs = set(re.findall(r"/api/wardrobe/images/([a-f0-9]{64})", data))
+        if refs:
+            owned_keys = set(
+                db.scalars(
+                    select(photos.c.key).where(
+                        photos.c.user_id == uid, photos.c.key.in_(refs)
+                    )
+                )
+            )
+            if owned_keys != refs:
+                raise HTTPException(422, "Photo unavailable")
+        prev = version(db, uid)
+        if body.revision > prev:
+            raise HTTPException(409, "Stale client")
+        for key, record in body.garments.items():
+            it = record.get("item")
+            if (
+                not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", key)
+                or key in ("__proto__", "constructor", "prototype")
+                or not isinstance(it, dict)
+                or it.get("i") != key
+                or not isinstance(it.get("n"), str)
+                or not it["n"].strip()
+                or any(
+                    not isinstance(record.get(k, {}), dict) for k in ("cat", "annot")
+                )
+                or any(
+                    not isinstance(v, str)
+                    for v in (
+                        it.get("k", ""),
+                        record.get("annot", {}).get("n", ""),
+                        record.get("annot", {}).get("k", ""),
+                        record.get("cat", {}).get("k", ""),
+                    )
+                )
+            ):
+                raise HTTPException(422, "Invalid garment")
+            save_row(db, uid, garments, key, record, prev + 1, body.revision)
+        for key, value in body.sections.items():
+            if not re.fullmatch(r"wardrobe_[a-z0-9_]{1,110}", key) or key in RESERVED:
+                raise HTTPException(422, "Invalid section")
+            save_row(db, uid, sections, key, value, prev + 1, body.revision)
+        if prev:
+            db.execute(
+                update(sync_heads)
+                .where(sync_heads.c.user_id == uid)
+                .values(revision=prev + 1)
+            )
+        else:
+            db.execute(insert(sync_heads).values(user_id=uid, revision=1))
+    return {"revision": prev + 1, "behind": prev != body.revision}
+
+
+@app.post("/api/wardrobe/images", status_code=201)
+async def upload_photo(uid: int, request: Request, user=Depends(current)):
+    if uid != user["id"]:
+        raise HTTPException(409, "Account changed")
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 6 * 1024**2:
+            raise HTTPException(413, "Image too large")
+        raw.extend(chunk)
+
+    def persist():
+        with engine.begin() as db:
+            lock(db, uid)
+            return {"url": media.store(db, uid, bytes(raw))}
+
+    return await run_in_threadpool(persist)
+
+
+@app.get("/api/wardrobe/images/{key}")
+def photo(key: str, thumb: bool = False, user=Depends(current)):
+    uid = user["id"]
+    with engine.connect() as db:
+        mime = db.scalar(
+            select(photos.c.mime).where(photos.c.user_id == uid, photos.c.key == key)
+        )
+    if not mime or not re.fullmatch("[0-9a-f]{64}", key):
+        raise HTTPException(404, "Photo not found")
+    path = media.folder(uid) / (key + (".thumb" if thumb else ""))
+    if not path.is_file():
+        raise HTTPException(404, "Photo not found")
+    return FileResponse(
+        path,
+        media_type=mime,
+        headers={
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @app.get("/", include_in_schema=False)
 def home():
-    from fastapi.responses import FileResponse
 
     return FileResponse("cloud.html")

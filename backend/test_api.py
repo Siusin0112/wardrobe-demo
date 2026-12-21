@@ -73,17 +73,83 @@ def test_items(client):
     assert client.delete(path).status_code == 404
 
 
-def test_cloud(client):
+def test_delta(client):
     account(client)
-    doc = client.get("/api/wardrobe").json()
-    doc["state"] = {"wardrobe_new_v1": '[{"n":"白衬衫"}]'}
-    put = lambda: client.put("/api/wardrobe", json=doc)
-    assert put().json() == {"revision": 1}
-    assert put().status_code == 409
-    doc["revision"] = 1
-    assert put().json() == {"revision": 2}
-    assert put().status_code == 409
-    assert client.get("/api/wardrobe").json()["state"] == doc["state"]
+    path = "/api/wardrobe/sync"
+    uid = client.get(path).json()["uid"]
+
+    def patch(key, rev):
+        return client.patch(
+            path,
+            json={
+                "uid": uid,
+                "revision": rev,
+                "garments": {key: {"item": {"i": key, "n": "白衬衫"}}},
+            },
+        )
+
+    assert patch("one", 0).status_code == 200
+    assert patch("two", 0).json() == {"revision": 2, "behind": True}
+    assert patch("two", 1).status_code == 409
+    assert patch("one", 1).status_code == 200
+    assert list(client.get(f"{path}?since=2&uid={uid}").json()["garments"]) == ["one"]
+    assert client.put("/api/wardrobe", json={}).status_code == 409
     account(client)
-    assert client.get("/api/wardrobe").json()["state"] == {}
-    assert put().status_code == 409
+    assert client.get(f"{path}?since=2&uid={uid}").json()["garments"] == {}
+    assert patch("one", 3).status_code == 409
+
+
+def test_photos(client, tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+
+    monkeypatch.setenv("MEDIA_DIR", str(tmp_path))
+    account(client)
+    uid = client.get("/api/users/me").json()["id"]
+    path = "/api/wardrobe/images?uid=" + str(uid)
+    raw = BytesIO()
+    Image.new("RGB", (2200, 1200), "blue").save(raw, "JPEG")
+    assert client.post(path, content=b"not a photo").status_code == 422
+    url = client.post(path, content=raw.getvalue()).json()["url"]
+    assert client.post(path, content=raw.getvalue()).json()["url"] == url
+    for suffix, width in [("", 1920), ("?thumb=true", 320)]:
+        photo = Image.open(BytesIO(client.get(url + suffix).content))
+        assert photo.width == width and photo.format == "WEBP"
+    account(client)
+    assert client.get(url).status_code == 404
+    assert client.get(url + "?thumb=true").status_code == 404
+    client.post("/api/auth/logout")
+    assert client.get(url).status_code == 401
+
+
+def test_migration_is_repeatable(client, monkeypatch):
+    import json
+    import sync_store
+
+    account(client)
+    uid = client.get("/api/users/me").json()["id"]
+    import main
+
+    engine = main.engine
+    monkeypatch.setattr(sync_store, "engine", engine)
+    state = {
+        "wardrobe_new_v1": [{"i": "demo_1", "n": "旧名", "k": "外套"}],
+        "wardrobe_annot_v1": {"demo_1": {"n": "新名"}},
+        "wardrobe_del_v1": ["demo_1"],
+        "wardrobe_checks_v2": [{"ids": ["demo_1"]}],
+    }
+    with engine.begin() as conn:
+        conn.execute(
+            db.wardrobes.insert().values(
+                user_id=uid,
+                revision=4,
+                state={k: json.dumps(v) for k, v in state.items()},
+            )
+        )
+    sync_store.migrate()
+    sync_store.migrate()
+    result = client.get("/api/wardrobe/sync").json()
+    assert result["revision"] == 4
+    assert result["garments"]["demo_1"]["annot"]["n"] == "新名"
+    assert result["garments"]["demo_1"]["deleted"]
+    assert result["sections"]["wardrobe_checks_v2"] == state["wardrobe_checks_v2"]

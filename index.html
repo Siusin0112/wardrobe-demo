@@ -1043,7 +1043,7 @@ function pendState(){
 }
 
 function pic(it, cls){
-  if(it.img) return `<img class="${cls}" src="${it.img}" alt="${esc(it.c)}" onerror="this.style.opacity=0">`;
+  if(it.img) return `<img class="${cls}" src="${esc(it.img)}${cls==='pic' && it.img.startsWith('/api/wardrobe/images/')?'?thumb=true':''}" alt="${esc(it.c)}" onerror="this.style.opacity=0">`;
   return `<div class="${cls} ph"><span>${esc(it.c)}</span></div>`;
 }
 function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
@@ -2213,12 +2213,13 @@ function renderAdd(){
 function saveNew(){
   const n = (S.addName||'').trim();
   if(!n){ alert('名字还是要填一个的'); return; }
-  const it = { i:'local_'+Date.now(), n:n, c:S.addCat, k:S.addCat,
+  const it = { i:'local_'+Date.now()+(cloudMode?'_'+crypto.randomUUID():''), n:n, c:S.addCat, k:S.addCat,
     cl:(S.addCl||'').trim(), b:(S.addB||'').trim(),
     p:S.addP?Number(S.addP):null, dt:S.addD||todayStr(),
     no:(S.addNo||'').trim(), img:S.addPh||'', st:'在库', w:0, sg:[], se:[], m:[], f:'', s:'' };
   NEW_ITEMS.unshift(it); ITEMS.unshift(it);
-  try{ lsSet(LS_NEW, NEW_ITEMS); }catch(e){}
+  // ITEMS also contains derived fields. Do not resubmit them when adding one garment.
+  lsSet(LS_NEW, cloudMode ? [it,...lsGet(LS_NEW,[])] : NEW_ITEMS);
   S.addPh=''; S.addName=''; S.addCl=''; S.addB=''; S.addP=''; S.addNo='';
   S.sort='new'; S.cat='全部'; S.q='';
   closeSheet(); setTab('wardrobe'); renderWardrobe();
@@ -2884,7 +2885,7 @@ SEED_PACKS.forEach(([v,arr])=>arr.forEach(x=>{
 }));
 function picFix(u){
   if(!u || typeof u !== 'string') return '';
-  if(/^data:image\//.test(u)) return u;
+  if(u.startsWith('/api/wardrobe/images/') || /^data:image\//.test(u)) return u;
   const t = String(u).split('?')[0].replace(/\/+$/,'').split('/').pop();
   return TOKPH[t] || '';
 }
@@ -2908,7 +2909,7 @@ INSP.forEach(x=>{
 })();
 /* 坏图清洗：ph/phs 不是合法图片串（被截断、写了一半、外链失效留下的脏值）一律置空，走占位 */
 INSP.forEach(x=>{
-  const ok = u => typeof u === 'string' && u.length > 200 && /^(data:image\/|https?:)/.test(u);
+  const ok = u => typeof u === 'string' && (u.startsWith('/api/wardrobe/images/') || (u.length > 200 && /^(data:image\/|https?:)/.test(u)));
   if(x.ph && !ok(x.ph)) x.ph = '';
   if(Array.isArray(x.phs)) x.phs = x.phs.filter(ok);
   if(!x.ph && x.phs && x.phs.length) x.ph = x.phs[0];
@@ -3379,7 +3380,7 @@ if(SEED_WISH_V!=='v2'){
   SEED_WISH.forEach(w=>{ if(w.ph && w._tk) M[w._tk]=w.ph; (w.inss||[]).forEach(l=>{ if(l._tk && l.ph) M[l._tk]=l.ph; }); });
   const fx = u => {
     if(!u || typeof u !== 'string') return '';
-    if(/^data:image\//.test(u)) return u;
+    if(u.startsWith('/api/wardrobe/images/') || /^data:image\//.test(u)) return u;
     return M[String(u).split('?')[0].split('/').pop()] || '';
   };
   let ch = false;

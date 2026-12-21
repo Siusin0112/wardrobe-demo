@@ -52,3 +52,38 @@ wardrobes = Table(
     Column("revision", Integer, nullable=False),
     Column("state", JSON, nullable=False),
 )
+
+# Independent rows keep the original browser IDs referenced by check-ins.
+garments = Table(
+    "garments",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(128), primary_key=True),
+    Column("name", String, nullable=False),
+    Column("category", String, nullable=False),
+    Column("deleted", Integer, nullable=False),
+    Column("revision", Integer, nullable=False),
+    Column("payload", JSON, nullable=False),
+)
+sections = Table(
+    "sections",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(128), primary_key=True),
+    Column("revision", Integer, nullable=False),
+    Column("payload", JSON, nullable=False),
+)
+sync_heads = Table(
+    "sync_heads",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("revision", Integer, nullable=False),
+)
+photos = Table(
+    "photos",
+    metadata,
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(64), primary_key=True),
+    Column("size", Integer, nullable=False),
+    Column("mime", String(32), nullable=False),
+)
