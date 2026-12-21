@@ -4062,6 +4062,31 @@ function saveCheck(){
   const dd = document.getElementById('dayDetail');
   if(dd) window.scrollTo({top: dd.offsetTop - 74, behavior:'smooth'});
 }
+async function copyTextBox(id, button){
+  const box = document.getElementById(id);
+  button.textContent = '复制';
+  if(!box || !box.value){ alert('没有可复制的内容'); return; }
+  const text = box.value;
+  let copied = false;
+  button.disabled = true;
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  }catch(e){ /* 浏览器可能禁止访问剪贴板，尝试选中文本复制 */ }
+  finally{ button.disabled = false; }
+  if(!box.isConnected || box.value !== text) return;
+  if(!copied){
+    box.focus();
+    box.select();
+    try{ copied = document.execCommand('copy'); }catch(e){ copied = false; }
+  }
+  if(!copied){ alert('自动复制失败，请手动复制已选中的文本'); return; }
+  if(id === 'dumpBox') alert('已复制，粘贴到豆包发给我就行');
+  else button.textContent = '已复制';
+}
+
 function dumpPending(){
   const txt = JSON.stringify({checks:LOCAL_CK.slice(), annot:ANNOT, dates:DATEOV, items:NEW_ITEMS.slice(), rev:REV, looks:LOOKS, plan:PLAN, cat:CATOVR, sg:SGOVR, seo:SEO, tags:TAGS, sdef:SUBDEF, sord:SUBORD, second:SECOND}, null, 1);
   openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">把这段发给我</span><span class="m">会写回衣橱账本</span></div>
@@ -4637,10 +4662,7 @@ document.addEventListener('click', e=>{
   else if(a==='bkdump'){ bkDump(el.dataset.v); }
   else if(a==='bkrestore'){ bkRestore(); }
   else if(a==='bkdo'){ bkDo(); }
-  else if(a==='bkcopy'){
-    const t=document.getElementById('bkBox'); if(t){ t.select(); try{ document.execCommand('copy'); }catch(e){} }
-    const b=document.querySelector('[data-act=bkcopy]'); if(b){ b.textContent='已复制'; }
-  }
+  else if(a==='bkcopy') copyTextBox('bkBox', el);
   else if(a==='pclear'){
     if(confirm('清空手机本地的标注/打卡缓存？表格里的数据不受影响，清完以表格为准。')){
       [LS_AN,LS_DT,LS_CK,LS_NEW,LS_DEL].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
@@ -4648,10 +4670,7 @@ document.addEventListener('click', e=>{
     }
   }
   else if(a==='dump') dumpPending();
-  else if(a==='copydump'){
-    const box = document.getElementById('dumpBox'); box.select(); document.execCommand('copy');
-    alert('已复制，粘贴到豆包发给我就行');
-  }
+  else if(a==='copydump') copyTextBox('dumpBox', el);
 });
 
 S.fselS = ''; S.fselF = ''; S.fselSes = [];
