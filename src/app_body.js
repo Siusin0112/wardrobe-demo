@@ -640,7 +640,7 @@ function renderPlan(){
     + Array.from({length:Math.max(0,MAXSLOT-selList.length)}).map(()=>'<div class="ps" data-act="planpick"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI3MiI+PHJlY3QgeD0iMC41IiB5PSIwLjUiIHdpZHRoPSI1NSIgaGVpZ2h0PSI3MSIgcng9IjEyIiBmaWxsPSIjRkNGQ0ZDIiBzdHJva2U9IiNENkQ2RDYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNSIvPjxwYXRoIGQ9Ik0yOCAyOXYxNE0yMSAzNmgxNCIgc3Ryb2tlPSIjQkVCRUJFIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+"><span>&nbsp;</span></div>').join('')
     +'</div>'
     +'<p class="why">'+esc(planWhy(selList,d))+'</p>'
-    +'<p class="hint">长按一件会浮起来，点右上角 × 拿走；\u21bb 换这一件，\uff0b 从衣柜加</p>'
+    +'<p class="hint">长按一件浮起来，拖到底部红色区域松手就拿走；\u21bb 换这一件，\uff0b 从衣柜加</p>'
     +'</div>';
 
   /* 下方三套：点一下整组换进待选区 */
@@ -671,24 +671,77 @@ function renderPlan(){
   document.querySelectorAll('.ps[data-i]').forEach(bindLift);
 }
 /* 长按浮起：松手不算点，抬起后点右上角 × 才拿走 */
+/* 长按浮起 → 可以拖着走 → 拖到底部红区松手就是拿走 */
+let LIFT = null;
+function trashEl(){
+  let t = document.getElementById('trashZone');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'trashZone'; t.className = 'trash';
+    t.innerHTML = '<div class="tbox"><div class="tcircle"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div><div class="tlabel">松手拿走</div></div>';
+    document.body.appendChild(t);
+  }
+  return t;
+}
+function inTrashZone(y){ return y > window.innerHeight - 180; }
 function bindLift(el){
-  let t=null;
-  const off=()=>{ if(t) clearTimeout(t); t=null; el.classList.remove('pressing'); };
+  let t = null;
+  const off = ()=>{ if(t){ clearTimeout(t); t = null; } el.classList.remove('pressing'); };
   el.addEventListener('pointerdown', e=>{
-    if(e.target.closest('.rm')) return;
+    if(e.target.closest('.rm')) return;          /* 点叉叉不算长按 */
+    if(LIFT) return;
     el.classList.add('pressing');
-    t=setTimeout(()=>{ el.classList.remove('pressing'); el.classList.add('lift'); },460);
+    t = setTimeout(()=>{
+      t = null;
+      el.classList.remove('pressing');
+      el.classList.add('lift');
+      LIFT = {el, id:el.dataset.i, x:e.clientX, y:e.clientY, moved:false, hot:false};
+      trashEl().classList.add('on');
+      try{ if(navigator.vibrate) navigator.vibrate(10); }catch(_){}
+    }, 420);
   });
-  el.addEventListener('pointerup', ()=>{
+  el.addEventListener('pointerup', e=>{
     off();
-    if(el.classList.contains('lift')){
-      el.dataset.fresh='1';
-      setTimeout(()=>{ if(el.dataset.fresh) delete el.dataset.fresh; }, 420);
-    }
+    /* 是否吞掉这一次 click，统一由 endLift 决定 */
   });
   el.addEventListener('pointercancel', off);
-  el.addEventListener('pointerleave', off);
+  el.addEventListener('pointerleave', ()=>{ off(); });
+  /* 拖的时候别让页面跟着滚 */
+  el.addEventListener('touchmove', e=>{ if(LIFT && LIFT.el === el) e.preventDefault(); }, {passive:false});
 }
+document.addEventListener('pointermove', e=>{
+  if(!LIFT) return;
+  const dx = e.clientX - LIFT.x, dy = e.clientY - LIFT.y;
+  if(Math.abs(dx) + Math.abs(dy) > 6) LIFT.moved = true;
+  const el = LIFT.el;
+  el.classList.add('dragging');
+  el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.12)';
+  LIFT.hot = inTrashZone(e.clientY);
+  const tz = trashEl();
+  tz.classList.toggle('hot', LIFT.hot);
+}, {passive:true});
+function endLift(){
+  if(!LIFT) return;
+  const cur = LIFT; LIFT = null;
+  const el = cur.el, tz = trashEl();
+  el.classList.remove('dragging');
+  tz.classList.remove('on', 'hot');
+  if(cur.hot){                                   /* 扔进红区 → 拿走 */
+    el.style.transition = 'transform .2s ease, opacity .2s ease';
+    el.style.transform = 'translate(0,64px) scale(.55)';
+    el.style.opacity = '0';
+    setTimeout(()=>{ planRemove(cur.id, true); }, 180);
+  }else{                                         /* 没扔进去 → 弹回原格 */
+    el.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+    el.style.transform = '';
+    setTimeout(()=>{ el.style.transition = ''; }, 260);
+    /* 松手后保住浮起状态：吞掉紧随其后的那次 click */
+    el.dataset.fresh = '1';
+    setTimeout(()=>{ if(el.dataset.fresh === '1') delete el.dataset.fresh; }, 420);
+  }
+}
+document.addEventListener('pointerup', ()=>{ if(LIFT) endLift(); }, {passive:true});
+document.addEventListener('pointercancel', ()=>{ if(LIFT) endLift(); });
 /* 待选区里换一件：只动这一格，其他不动 */
 function planSwapSel(id){
   const list=(S.planSel||[]).map(itemById).filter(Boolean);
@@ -700,11 +753,11 @@ function planSwapSel(id){
   renderPlan();
 }
 /* 从待选区拿走一件 */
-function planRemove(id){
+function planRemove(id, quiet){
   const k=String(id);
   S.planSel=(S.planSel||[]).filter(r=>String(r)!==k);
   if(S.planMine) S.planMine=(S.planMine||[]).filter(r=>String(r)!==k);
-  renderPlan(); toast('已拿走');
+  renderPlan(); if(!quiet) toast('已拿走');
 }
 function planSwap(style){
   const cur = S.planCand[style]||[];
@@ -3794,8 +3847,9 @@ function setTab(k){
 function a2key(el){ return el.dataset.k; }
 document.addEventListener('click', e=>{
   const lifted = document.querySelector('.ps.lift');
-  if(lifted && lifted.dataset.fresh==='1'){ delete lifted.dataset.fresh; return; }
-  if(lifted && !e.target.closest('.rm')) lifted.classList.remove('lift');
+  const onRm = !!e.target.closest('.rm');       /* 点叉叉：任何时候都放行 */
+  if(lifted && lifted.dataset.fresh==='1' && !onRm){ delete lifted.dataset.fresh; return; }
+  if(lifted && !onRm) lifted.classList.remove('lift');
   const el = e.target.closest('[data-act]'); if(!el) return;
   const a = el.dataset.act;
   if(a==='tab') setTab(el.dataset.k);

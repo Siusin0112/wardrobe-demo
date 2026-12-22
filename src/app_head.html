@@ -9,6 +9,7 @@
 <title>衣橱</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
 <style>
+img{-webkit-touch-callout:none;-webkit-user-drag:none}
 :root{
   --bg:#F0F0F0; --surface:#FFFFFF; --ink:#1A1A1A; --sub:#6D6D6D; --line:#E2E2E2;
   --accent:#1A1A1A; --gold:#8A8A8A; --warn:#8A5A46; --soft:#EAEAEA;
@@ -742,23 +743,34 @@ textarea::placeholder{color:#ADB0A6}
 .pstage .ptop b{font-size:14px;font-weight:600;letter-spacing:.02em}
 .pstage .ptop span{font-size:11px;color:#8A8A8A}
 .pgrid{display:flex;gap:7px;align-items:flex-start}
-.ps{position:relative;flex:0 0 calc((100% - 35px)/6);transition:transform .18s ease}
-.ps img{width:100%;aspect-ratio:56/72;object-fit:cover;border-radius:12px;background:#EAEAEA;display:block}
+.ps{position:relative;flex:0 0 calc((100% - 35px)/6);transition:transform .18s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ps img{width:100%;aspect-ratio:56/72;object-fit:cover;border-radius:12px;background:#EAEAEA;display:block;pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none}
 .ps span{display:block;font-size:9px;color:#6D6D6D;text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps .sw{position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid #DDD;display:flex;align-items:center;justify-content:center;font-size:10px;color:#7E8177;font-style:normal;line-height:1;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.07)}
-.ps .rm{position:absolute;top:-6px;left:-6px;width:19px;height:19px;border-radius:50%;background:#8A5A46;color:#fff;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:400;line-height:1;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.ps .rm{position:absolute;top:-9px;left:-9px;width:24px;height:24px;border-radius:50%;background:#8A5A46;color:#fff;display:none;align-items:center;justify-content:center;font-size:15px;font-weight:400;line-height:1;z-index:7;box-shadow:0 2px 6px rgba(0,0,0,.22)}
 .ps.pressing img{transform:scale(.95)}
 .ps.lift{transform:translateY(-7px) scale(1.08);z-index:6}
 .ps.lift img{box-shadow:0 12px 24px -10px rgba(0,0,0,.4);outline:1.5px solid rgba(138,90,70,.4)}
 .ps.lift .rm{display:flex;animation:pops .18s ease}
 .ps.lift .sw{opacity:0;pointer-events:none}
-.ps .sw{position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid #DDD;display:flex;align-items:center;justify-content:center;font-size:10px;color:#7E8177;font-style:normal;line-height:1;z-index:3;box-shadow:0 1px 2px rgba(0,0,0,.07)}
-.ps .rm{position:absolute;top:-6px;left:-6px;width:19px;height:19px;border-radius:50%;background:#8A5A46;color:#fff;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:400;line-height:1;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.22)}
-.ps.pressing img{transform:scale(.95)}
-.ps.lift{transform:translateY(-7px) scale(1.08);z-index:6}
-.ps.lift img{box-shadow:0 12px 24px -10px rgba(0,0,0,.4);outline:1.5px solid rgba(138,90,70,.4)}
-.ps.lift .rm{display:flex;animation:pops .18s ease}
-.ps.lift .sw{opacity:0;pointer-events:none}
+.ps.lift{touch-action:none}
+.ps.dragging{transition:none!important;z-index:80;cursor:grabbing}
+.ps.dragging img{box-shadow:0 18px 34px -12px rgba(0,0,0,.45);outline:1.5px solid rgba(138,90,70,.5)}
+/* 拖到底部：从下往上淡出的红区，松手即拿走 */
+.trash{position:fixed;left:0;right:0;bottom:0;height:270px;z-index:60;pointer-events:none;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:118px;opacity:0;transform:translateY(14px);
+  transition:opacity .18s ease,transform .18s ease;
+  background:linear-gradient(to top,rgba(184,62,50,.14),rgba(184,62,50,.05) 52%,rgba(184,62,50,0))}
+.trash.on{opacity:1;transform:none}
+.trash .tbox{display:flex;flex-direction:column;align-items:center;gap:7px;color:#A9453A;transition:transform .16s ease}
+.trash .tcircle{width:56px;height:56px;border-radius:50%;border:1.5px dashed rgba(192,57,43,.45);background:rgba(255,255,255,.72);
+  display:flex;align-items:center;justify-content:center;transition:all .16s ease}
+.trash .tcircle svg{width:24px;height:24px;stroke:#B05A50;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .16s ease}
+.trash .tlabel{font-size:11px;color:#A9453A;letter-spacing:.04em;background:rgba(255,255,255,.94);padding:3px 11px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.trash.hot .tbox{transform:scale(1.1)}
+.trash.hot .tcircle{background:#C0392B;border-color:#C0392B;border-style:solid}
+.trash.hot .tcircle svg{stroke:#fff}
+.trash.hot .tlabel{color:#C0392B;font-weight:600;background:#fff}
 @keyframes pops{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
 .pstage .why{font-size:10.5px;color:#5A5A5A;line-height:1.6;margin:11px 0 0}
 .pstage .hint{font-size:10px;color:#9A9A9A;line-height:1.6;margin:5px 0 0}
