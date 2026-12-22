@@ -713,8 +713,9 @@ function bindLift(el){
   let t = null;
   const off = ()=>{ if(t){ clearTimeout(t); t = null; } el.classList.remove('pressing'); };
   el.addEventListener('pointerdown', e=>{
-    if(e.target.closest('.rm')) return;          /* 点叉叉不算长按 */
+    if(e.target.closest('.rm, .sw')) return;     /* 点叉叉 / 换一件都不算长按 */
     if(LIFT) return;
+    el._tap = {x:e.clientX, y:e.clientY, t:Date.now()};
     el.classList.add('pressing');
     t = setTimeout(()=>{
       t = null;
@@ -728,6 +729,13 @@ function bindLift(el){
   el.addEventListener('pointerup', e=>{
     off();
     /* 是否吞掉这一次 click，统一由 endLift 决定 */
+    const tp = el._tap; el._tap = null;
+    if(!tp || LIFT) return;                                   /* 已经浮起来了，这是拖拽收尾 */
+    if(e.target.closest('.rm, .sw')) return;
+    if(el.dataset.fresh === '1') return;
+    if(Date.now() - tp.t > 400) return;
+    if(Math.abs(e.clientX-tp.x) + Math.abs(e.clientY-tp.y) > 8) return;
+    peekItem(el.dataset.i);                                   /* 短按：看一眼这是哪件 */
   });
   el.addEventListener('pointercancel', off);
   el.addEventListener('pointerleave', ()=>{ off(); });
@@ -767,6 +775,43 @@ function endLift(){
 }
 document.addEventListener('pointerup', ()=>{ if(LIFT) endLift(); }, {passive:true});
 document.addEventListener('pointercancel', ()=>{ if(LIFT) endLift(); });
+/* 这件最近穿没穿、穿了几次 */
+function wearStat(id){
+  const k = String(id), ym = todayStr().slice(0,7);
+  let last = '', cnt = 0;
+  allChecks().forEach(c=>{
+    const d = c.d || c.date || '';
+    if(!d) return;
+    if((c.ids||[]).map(String).indexOf(k) < 0) return;
+    if(!last || d > last) last = d;
+    if(d.slice(0,7) === ym) cnt++;
+  });
+  return {last:last, cnt:cnt};
+}
+/* 短按一张卡片：弹轻卡，只为确认这是哪件 */
+function peekItem(id){
+  const it = itemById(id); if(!it) return;
+  const st = wearStat(id);
+  const gap = st.last ? dayGap(todayStr(), st.last) : -1;
+  const when = gap < 0 ? '还没穿过' : (gap === 0 ? '今天刚穿' : gap + ' 天前穿过');
+  const old = document.getElementById('peekMask'); if(old) old.remove();
+  const m = document.createElement('div');
+  m.id = 'peekMask'; m.className = 'peekmask on';
+  m.innerHTML = '<div class="peekcard">'
+    +(it.img?'<img src="'+it.img+'" alt="">':'')
+    +'<div class="pk-n">'+esc(it.n||'')+'</div>'
+    +'<div class="pk-sub">'+esc(it.c||'')+' · '+esc(it.b||'品牌未记')+'</div>'
+    +'<div class="pk-tags"><span>'+esc(it.k||'')+'</span><span>'+esc(it.cl||'')+'</span>'
+      +((it.se||[]).map(t=>'<span>'+esc(t)+'</span>').join(''))+'</div>'
+    +'<div class="pk-wear">'+when+(st.cnt?' · 这月第 '+st.cnt+' 次':'')+'</div>'
+    +'<div class="pk-b"><button data-pk="close">关闭</button><button class="pri" data-pk="detail">打开详情</button></div>'
+    +'</div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', ev=>{
+    if(ev.target.closest('[data-pk=detail]')){ m.remove(); openItem(it.i); return; }
+    if(ev.target === m || ev.target.closest('[data-pk=close]')) m.remove();
+  });
+}
 /* 待选区里换一件：只动这一格，其他不动 */
 function planSwapSel(id){
   const list=(S.planSel||[]).map(itemById).filter(Boolean);
