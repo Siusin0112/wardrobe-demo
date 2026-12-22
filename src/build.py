@@ -70,8 +70,9 @@ body = open(os.path.join(SRC, 'app_body.js'), encoding='utf-8').read()
 items_j = json.dumps(ITEMS, ensure_ascii=False)
 checks_j = json.dumps(CHECKS, ensure_ascii=False)
 
+# demo 不带种子包，SEED 给空对象，逻辑照常走
 html = (head.replace('__ITEMS__', items_j).replace('__CHECKS__', checks_j)
-        + body.replace('__ITEMS__', items_j).replace('__CHECKS__', checks_j))
+        + body.replace('__ITEMS__', items_j).replace('__CHECKS__', checks_j).replace('__SEED__', '{}'))
 
 out = os.path.join(ROOT, 'index.html')
 with open(out, 'w', encoding='utf-8') as f:

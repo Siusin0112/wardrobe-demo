@@ -1,21 +1,22 @@
 <script>
 const BASE_ITEMS = __ITEMS__;
+const SEED = __SEED__;
 const LS_NEW = 'wardrobe_new_v1';
-const NEW_ITEMS = lsGet(LS_NEW, []);
+const NEW_ITEMS = lsGet(LS_NEW, (SEED&&SEED.items)||[]);
 const LS_DEL = 'wardrobe_del_v1';
 const LS_CAT = 'wardrobe_cat_v1';
-const CATOVR = lsGet(LS_CAT, {});
+const CATOVR = lsGet(LS_CAT, (SEED&&SEED.cat)||{});
 const LS_SUBDEF = 'wardrobe_subdef_v1';
-const SUBDEF = lsGet(LS_SUBDEF, {});
+const SUBDEF = lsGet(LS_SUBDEF, (SEED&&SEED.sdef)||{});
 const LS_SUBORD = 'wardrobe_subord_v1';
-const SUBORD = lsGet(LS_SUBORD, {});
+const SUBORD = lsGet(LS_SUBORD, (SEED&&SEED.sord)||{});
 const LS_SECOND = 'wardrobe_second_v1';
-const SECOND = lsGet(LS_SECOND, {});
+const SECOND = lsGet(LS_SECOND, (SEED&&SEED.second)||{});
 function arr(v){ return Array.isArray(v) ? v : (v ? [v] : []); }
 function secondOf(rid){ return ((itemById(rid)||{}).s2||[]).concat(SECOND[rid]||[]); }
 let DEL = lsGet(LS_DEL, []);
 const LS_SE = 'wardrobe_se_v1';
-const SEO = lsGet(LS_SE, {});
+const SEO = lsGet(LS_SE, (SEED&&SEED.seo)||{});
 function saveSEO(){ try{ lsSet(LS_SE, SEO); }catch(e){} }
 const ITEMS = NEW_ITEMS.concat(BASE_ITEMS);
 ITEMS.forEach(x=>{ x.kc = x.k; x.k = normCat(x.k); if(SEO[x.i]) x.se = SEO[x.i]; if(DEL.indexOf(x.i)>=0) x.del=1; });
@@ -31,7 +32,7 @@ const DEFAULT_TAGS = {
   scenes: [],
   alias: {}
 };
-let TAGS = Object.assign({}, DEFAULT_TAGS, lsGet(LS_TAGS, {}));
+let TAGS = Object.assign({}, DEFAULT_TAGS, (SEED&&SEED.tags)||{}, lsGet(LS_TAGS, {}));
 TAGS.cats   = (Array.isArray(TAGS.cats) && TAGS.cats.length) ? TAGS.cats : DEFAULT_TAGS.cats.slice();
 TAGS.styles = (Array.isArray(TAGS.styles) && TAGS.styles.length) ? TAGS.styles : DEFAULT_TAGS.styles.slice();
 TAGS.scenes = Array.isArray(TAGS.scenes) ? TAGS.scenes : [];
@@ -73,7 +74,7 @@ function subNames(k){
   return (SUBRULES[k]||[]).map(r=>r[0]).concat(SUBDEF[k]||[], ['其他']).filter((v,i,a)=>a.indexOf(v)===i);
 }
 const RETIRED = '已淘汰';
-function isRet(it){ return it.st===RETIRED; }
+function isRet(it){ return it.st===RETIRED || !!it.del; }
 function catCount(c){
   if(c==='全部') return ITEMS.filter(x=>!isRet(x)).length;
   if(c===RETIRED) return ITEMS.filter(isRet).length;
@@ -102,10 +103,10 @@ const LS_AN = 'wardrobe_annot_v1';
 const LS_DT = 'wardrobe_dates_v1';
 const WD = ['一','二','三','四','五','六','日'];
 
-const S = { tab:'wardrobe', cat:'全部', sub:'全部', sort:'wear', q:'', picked:[], scene:'通勤', feel:'', inspSg:[], inspSty:'', inspSty2:'',
+const S = { tab:'wardrobe', cat:'全部', sub:'全部', sort:'def', sortView:'cat', mxYear:null, mxCell:null, stSeason:'冬', q:'', picked:[], scene:'通勤', feel:'', inspSg:[], inspSty:'', inspSty2:'',
   recDate:'', pickerCat:'全部', pickerSel:[], pickerBack:'record', limit:30, nameEdit:null, rend:0,
   lsub:'look', lookMode:'scene', anchor:null, anchorWhy:'', anchorTags:[], spendYear:null, spendSel:null, open:{},  inspText:'', inspIds:[], inspPh:'', inspPhs:[], inspRep:-1, inspSc:'通勤', iSg:'全部', iSty:'全部', iLink:false, lSty:[], lSg:'', lEv:'', lFlags:{}, wE:null, wCat:'', wCl:'', wMt:'', wUrl:'', wPrice:'', wTimes:'', wWhy:'', dCat:'针织', dName:'', dPrice:'', dTimes:'', dPh:'', decResult:null,
-  ym:{y:new Date().getFullYear(), m:new Date().getMonth()+1}, sel:'', fselSes:[] };
+  ym:{y:new Date().getFullYear(), m:new Date().getMonth()+1}, sel:'', fselSes:[], incShoes:false };
 
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function money(n){ if(n==null||n==='') return '—'; const v=Number(n); return '¥'+v.toLocaleString('zh-CN',{maximumFractionDigits:v<100?2:0}); }
@@ -123,16 +124,16 @@ function toast(msg, ms){
   TOAST_T = setTimeout(()=>{ el.classList.remove('on'); }, ms||2200);
 }
 /* 任何图片加载失败：换成米色占位卡，不再露破图问号 */
-const IMG_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#F2EDE6"/><text x="120" y="154" font-size="12" fill="#B7A794" text-anchor="middle" font-family="sans-serif">图片没加载出来</text><text x="120" y="176" font-size="11" fill="#CFC2B1" text-anchor="middle" font-family="sans-serif">重新传一张就好</text></svg>');
+const IMG_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320"><rect width="240" height="320" fill="#F2EDE6"/><text x="120" y="154" font-size="12" fill="#AAAAAA" text-anchor="middle" font-family="sans-serif">图片没加载出来</text><text x="120" y="176" font-size="11" fill="#C4C4C4" text-anchor="middle" font-family="sans-serif">重新传一张就好</text></svg>');
 document.addEventListener('error', e=>{
   const t = e.target;
   if(t && t.tagName === 'IMG' && !t.dataset.fb){ t.dataset.fb = '1'; t.src = IMG_FALLBACK; }
 }, true);
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 
-let ANNOT = lsGet(LS_AN, {});
-let DATEOV = lsGet(LS_DT, {});
-let LOCAL_CK = lsGet(LS_CK, []);
+let ANNOT = lsGet(LS_AN, (SEED&&SEED.annot)||{});
+let DATEOV = lsGet(LS_DT, (SEED&&SEED.dates)||{});
+let LOCAL_CK = lsGet(LS_CK, (SEED&&SEED.checks)||[]);
 const LS_OOTD = 'wardrobe_ootd_v1';
 let STARS = lsGet(LS_OOTD, {});
 function ckKey(c){ return (c.d||'')+'|'+((c.ids||[]).slice().sort().join(',')); }
@@ -170,8 +171,9 @@ const TABS = [
   {k:'wardrobe', n:'衣橱', p:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'},
   {k:'cal', n:'日历', p:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>'},
   {k:'look', n:'搭配', p:'<path d="M12 3l2.2 4.5 5 .7-3.6 3.5.85 5-4.45-2.35-4.45 2.35.85-5-3.6-3.5 5-.7z"/>'},
-  {k:'me', n:'我', p:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/>'}
+  {k:'me', n:'分析', p:'<path d="M3.5 3.5v17h17"/><path d="M7.5 15.5l3.7-4.6 3 2.9 5.3-6.6"/>'}
 ];
+document.body.insertAdjacentHTML('beforeend','<button class="fab" id="fab" data-act="additem" aria-label="录入单品">＋</button>');
 document.getElementById('tabbar').innerHTML = TABS.map(t=>
   `<button class="tab${t.k===S.tab?' on':''}" data-act="tab" data-k="${t.k}">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${t.p}</svg>
@@ -183,12 +185,8 @@ function renderWardrobe(){
   const rail = ['全部'].concat(L1.filter(c=>catCount(c))).concat(catCount(RETIRED)?[RETIRED]:[]).map(c=>
     `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${c}"><span class="rn">${c}</span><span class="rc">${catCount(c)}</span></button>`).join('');
   const subs = (S.cat==='全部' || S.cat===RETIRED) ? [] : subList(S.cat);
-  const sgRow = `<div class="sgchips">${[{k:'全部',t:'全部季节'},{k:'冬',t:'冬天'},{k:'春秋',t:'春秋'},{k:'夏',t:'夏天'},{k:'未标',t:'没标季节'}].map(o=>{
-      const n = ITEMS.filter(x=>x.st!=='已淘汰' && catOf(x)!=='' && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,o.k)).length;
-      return `<button class="sgchip${((S.wsg||'全部')===o.k)?' on':''}" data-act="wsg" data-k="${o.k}">${o.t} ${n}</button>`;
-    }).join('')}</div>`;
-  const subHTML = (S.cat==='全部' || S.cat===RETIRED) ? sgRow :
-    sgRow + `<div class="subchips" id="subChips">${[{s:'全部',n:ITEMS.filter(x=>catOf(x)===S.cat).length}].concat(subs).map(o=>
+  const subHTML = (S.cat==='全部' || S.cat===RETIRED) ? '' :
+    `<div class="subchips" id="subChips">${[{s:'全部',n:ITEMS.filter(x=>catOf(x)===S.cat).length}].concat(subs).map(o=>
       `<button class="subchip${o.s===S.sub?' on':''}" data-act="sub" data-s="${o.s}">${o.s} ${o.n}</button>`).join('')}</div>`;
   el.innerHTML = `
     <div class="wtop">
@@ -196,7 +194,8 @@ function renderWardrobe(){
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/></svg>
         <input id="q" placeholder="搜名字、品牌或编号" value="${esc(S.q)}">
       </div>
-      <button class="additem" data-act="additem" aria-label="录入单品">＋</button>
+      <button class="sortb" data-act="filteropen" aria-label="筛选">筛选${(S.wsg&&S.wsg!=='全部')?'<b class="fdot"></b>':''}</button>
+      <button class="sortb" data-act="sortopen" aria-label="排序"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>排序</button>
     </div>
     <div class="wbrowse">
       <aside class="rail">${rail}</aside>
@@ -291,9 +290,12 @@ function filtered(){
   if(S.wsg && S.wsg!=='全部') list = list.filter(x=>sgMatch(x, S.wsg));
   if(S.q){ const q=S.q.toLowerCase(); list = list.filter(x=>(x.n+x.b+x.c).toLowerCase().includes(q)); }
   if(S.sort==='untag') list.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
+  if(!S.sort || S.sort==='def') list.sort((a,b)=>(L1.indexOf(catOf(a))-L1.indexOf(catOf(b))) || (b.dt||'').localeCompare(a.dt||''));
   if(S.sort==='wear') list.sort((a,b)=>b.w-a.w || (b.p||0)-(a.p||0));
+  if(S.sort==='cost') list.sort((a,b)=>{ const ca=a.w>0?(a.p||0)/a.w:1e9, cb=b.w>0?(b.p||0)/b.w:1e9; return ca-cb; });
   if(S.sort==='new') list.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
   if(S.sort==='price') list.sort((a,b)=>(b.p||0)-(a.p||0));
+  if((S.sortView||'cat')==='color') list.sort((a,b)=>String(a.cl||'~').localeCompare(String(b.cl||'~')));
   list.sort((a,b)=>(a.st==='闲置'?1:0)-(b.st==='闲置'?1:0));
   return list;
 }
@@ -376,8 +378,8 @@ window.addEventListener('scroll', ()=>{
 
 /* ================= 排期（提前安排下一周） ================= */
 const LS_PLAN = 'wardrobe_plan_v1', LS_LOOKS = 'wardrobe_looks_v1';
-let PLAN = lsGet(LS_PLAN, {});
-let LOOKS = lsGet(LS_LOOKS, []);
+let PLAN = lsGet(LS_PLAN, (SEED&&SEED.plan)||{});
+let LOOKS = lsGet(LS_LOOKS, (SEED&&SEED.looks)||[]);
 const PSTY = [
   {k:'优雅知性', tags:['通勤','正式'], hint:'日常常穿 · 最稳'},
   {k:'复古文艺', tags:['文艺','法式','复古'], hint:''},
@@ -413,14 +415,10 @@ function coldOf(ds){
   if(w) return (w.max<=16 || w.min<=9);
   return planSgOf(ds)==='冬';
 }
-/* 天气取自 open-meteo，免费无需 key。换成你所在城市只要改这三行 */
-const WX_CITY = '上海';
-const WX_LAT = 31.2304, WX_LON = 121.4737, WX_TZ = 'Asia%2FShanghai';
 function loadWx(){
   if(WX.ready||WX.loading||WX.err) return;
   WX.loading = true;
-  const u = 'https://api.open-meteo.com/v1/forecast?latitude='+WX_LAT+'&longitude='+WX_LON
-    +'&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&timezone='+WX_TZ+'&forecast_days=8';
+  const u = 'https://api.open-meteo.com/v1/forecast?latitude=31.2304&longitude=121.4737&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max&timezone=Asia%2FShanghai&forecast_days=8';
   fetch(u,{cache:'no-store'}).then(r=>r.json()).then(j=>{
     const d = (j && j.daily) || {};
     (d.time||[]).forEach((t,i)=>{
@@ -434,7 +432,8 @@ function afterWx(){
   if(S.planDate && sheet.classList.contains('on')) renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12';
+const APP_VER = 'demo · 2026-12-22';
+const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
 let PLAN_MEM = null;
@@ -531,6 +530,7 @@ function planAround(anchor, style, extraEx, rare){
   return out;
 }
 function planWhy(list, ds){
+  if(!list || !list.length) return '这套还空着，点＋从自己的衣柜里挑。';
   const w = WX.byDate[ds];
   const coat = list.find(x=>x.k==='外套');
   const up = list.find(x=>['T恤','衬衫','针织','吊带'].includes(x.k));
@@ -577,7 +577,7 @@ function todayCardHTML(){
   const ck = checkOn(d);
   if(!ids.length){
     return '<div class="pcard"><div class="ph"><b>今天还没安排</b><em>'+Number(d.slice(5,7))+' 月 '+Number(d.slice(8))+' 日 · 周'+wdOf(d)+'</em></div>'
-      +'<p style="margin:0;font-size:11.5px;color:#8C8577;line-height:1.7">早上不想现想，就先排一套；不合适再换。</p>'
+      +'<p style="margin:0;font-size:11.5px;color:#7A7A7A;line-height:1.7">早上不想现想，就先排一套；不合适再换。</p>'
       +'<div class="pbtns"><button class="main" data-act="planopen" data-d="'+d+'">安排今天</button></div></div>';
   }
   const list = ids.map(r=>itemById(r)).filter(Boolean);
@@ -611,7 +611,7 @@ function renderPlan(){
   PLAN_MEM = null;
   const w = WX.byDate[d];
   if(!S.planCand) S.planCand = {};
-  if(!S.planSeen) S.planSeen = {};
+  if(!S.planSel) S.planSel = [];
   const allUsed = [];
   PSTY.forEach(conf=>{
     if(!S.planCand[conf.k]) S.planCand[conf.k] = planBuild(conf.k, allUsed.slice(), false);
@@ -621,45 +621,46 @@ function renderPlan(){
   const wxHTML = '<div class="pwx"><div class="big">'+(w? w.min+'<i>° / '+w.max+'°</i>' : '—°')+'</div>'
     +'<div class="m">'+(w ? (WX_CITY+' · '+wxText(w.code)+' · 风 '+w.wind+' km/h') : (WX.err?'没取到天气，按季节估':'正在取天气…'))+'</div></div>';
 
-  const selNow = (S.planSel||[]).slice();
+  const MAXSLOT = 6;
+  const selList = (S.planSel||[]).map(r=>itemById(r)).filter(Boolean);
   const sameSet = arr => {
-    const a = (arr||[]).map(x=>x.i).slice().sort().join(',');
-    const b = selNow.slice().sort().join(',');
+    const a=(arr||[]).map(x=>x.i).slice().sort().join(',');
+    const b=selList.map(x=>x.i).slice().sort().join(',');
     return !!a && a===b;
   };
-  const anyHit = PSTY.some(conf=>sameSet(S.planCand[conf.k]));
+
+  /* 顶部待选区：这里才是真正要穿的那一套 */
+  const stage = '<div class="pstage">'
+    +'<div class="ptop"><b>今天这套</b><span>'+selList.length+' / '+MAXSLOT+'</span></div>'
+    +'<div class="pgrid">'
+    + selList.map(x=>'<div class="ps" data-i="'+x.i+'">'
+        +'<i class="sw" data-act="planswap0" data-i="'+x.i+'">\u21bb</i>'
+        +'<b class="rm" data-act="planremove" data-i="'+x.i+'">\u00d7</b>'
+        +'<img src="'+x.img+'" alt=""><span>'+esc(x.c)+'</span></div>').join('')
+    + Array.from({length:Math.max(0,MAXSLOT-selList.length)}).map(()=>'<div class="ps" data-act="planpick"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI3MiI+PHJlY3QgeD0iMC41IiB5PSIwLjUiIHdpZHRoPSI1NSIgaGVpZ2h0PSI3MSIgcng9IjEyIiBmaWxsPSIjRkNGQ0ZDIiBzdHJva2U9IiNENkQ2RDYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNSIvPjxwYXRoIGQ9Ik0yOCAyOXYxNE0yMSAzNmgxNCIgc3Ryb2tlPSIjQkVCRUJFIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+"><span>&nbsp;</span></div>').join('')
+    +'</div>'
+    +'<p class="why">'+esc(planWhy(selList,d))+'</p>'
+    +'<p class="hint">长按一件会浮起来，点右上角 × 拿走；\u21bb 换这一件，\uff0b 从衣柜加</p>'
+    +'</div>';
+
+  /* 下方三套：点一下整组换进待选区 */
   const candHTML = PSTY.map(conf=>{
     const list = S.planCand[conf.k]||[];
     const isSel = sameSet(list);
-    return '<div class="pcand'+(isSel?' on':'')+'">'
-      +'<div class="top"><b>'+conf.k+'</b><i>'+(isSel?'就是这套':(conf.hint||(w?w.min+'° 适合':'按季节')))+'</i></div>'
-      +'<div class="row">'+list.map(x=>'<div class="it"><img src="'+x.img+'" alt=""><span>'+esc(x.c)+'</span></div>').join('')+'</div>'
-      +'<p class="why">'+esc(planWhy(list,d))+'</p>'
-      +'<div class="acts"><button class="g" data-act="planuse" data-s="'+conf.k+'">就它了</button>'
-      +'<button class="s" data-act="planswap" data-s="'+conf.k+'">换一套</button></div></div>';
+    return '<div class="pcardx'+(isSel?' on':'')+'" data-act="planuse" data-s="'+conf.k+'">'
+      +'<div class="th">'+list.slice(0,4).map(x=>'<img src="'+x.img+'" alt="">').join('')+'</div>'
+      +'<div class="tb"><b>'+esc(conf.k)+'</b><i>'+esc(planWhy(list,d))+'</i></div>'
+      +'<span class="go">'+(isSel?'当前':'换上')+'</span></div>';
   }).join('');
 
-  const selList = (S.planSel||[]).map(r=>itemById(r)).filter(Boolean);
-  const slots = selList.map(it=>'<div class="it"><img src="'+it.img+'" alt=""><span>'+esc(it.c)+'</span></div>').join('');
-  const MAXSLOT = 6;
-  const empN = selList.length ? Math.max(0, Math.min(1, MAXSLOT-selList.length)) : 3;
-  const empties = Array.from({length:empN}).map(()=>
-    '<div class="it" data-act="planpick"><div style="width:56px;height:70px;border:1px dashed #D8D2C4;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#C3BDAE">＋</div></div>').join('');
-  const freeOn = selList.length>0 && !anyHit;
-  let freeActs;
-  if(!selList.length) freeActs = '<button class="g" data-act="planpick">自己挑</button><button class="s" data-act="planlib">方案库</button>';
-  else freeActs = '<button class="g" data-act="planauto">帮我配成套</button>'
-    +'<button class="s" data-act="planrefill">换一套</button>'
-    +'<button class="s" data-act="planpick">再加一件</button>';
-  const freeWhy = selList.length===0 ? '想穿什么自己挑；挑一件之后，我可以围绕它补齐。'
-    : '你选的不会被动。「帮我配成套」只补缺的层；「换一套」先把我补的那几件换掉，没得换时留你第一件重配。';
-
   sheet.innerHTML = '<div class="sh-grab"><i></i></div><div class="sh-body">'
-    +'<div class="sec-title" style="margin-top:2px"><span class="t">安排 '+Number(d.slice(5,7))+' 月 '+Number(d.slice(8))+' 日 · 周'+wdOf(d)+'</span><span class="m">选一套，或者自己挑</span></div>'
-    +wxHTML+candHTML
-    +'<div class="pcand'+(freeOn?' on':'')+'"><div class="top"><b>方案四 · 自己选</b><i>'+(selList.length?(selList.length+' 件'+(freeOn?' · 存这套':'')):'空着')+'</i></div>'
-    +'<div class="row">'+slots+empties+'</div>'
-    +'<p class="why">'+freeWhy+'</p><div class="acts">'+freeActs+'</div></div>'
+    +'<div class="sec-title" style="margin-top:2px"><span class="t">安排 '+Number(d.slice(5,7))+' 月 '+Number(d.slice(8))+' 日 · 周'+wdOf(d)+'</span><span class="m">提前排好，早上不用想</span></div>'
+    +wxHTML+stage
+    +'<div class="sec-title"><span class="t">换一套</span><span class="m">点一下整组换上</span></div>'
+    +candHTML
+    +'<div style="display:flex;gap:8px;margin:12px 0 2px">'
+    +'<button class="btn ghost" style="flex:1" data-act="planrefill">重新配一套</button>'
+    +'<button class="btn ghost" style="flex:1" data-act="planpick">＋ 自己加一件</button></div>'
     +'<div class="sec-title"><span class="t">备注</span><span class="m">早上能看到</span></div>'
     +'<input class="fld" id="planNote" placeholder="见朋友 / 下雨带伞 / 不要太随便" value="'+esc(S.planNote||'')+'">'
     +'<div style="height:14px"></div>'
@@ -667,6 +668,43 @@ function renderPlan(){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
   const nb = document.getElementById('planNote');
   if(nb) nb.addEventListener('input', e=>{ S.planNote = e.target.value; });
+  document.querySelectorAll('.ps[data-i]').forEach(bindLift);
+}
+/* 长按浮起：松手不算点，抬起后点右上角 × 才拿走 */
+function bindLift(el){
+  let t=null;
+  const off=()=>{ if(t) clearTimeout(t); t=null; el.classList.remove('pressing'); };
+  el.addEventListener('pointerdown', e=>{
+    if(e.target.closest('.rm')) return;
+    el.classList.add('pressing');
+    t=setTimeout(()=>{ el.classList.remove('pressing'); el.classList.add('lift'); },460);
+  });
+  el.addEventListener('pointerup', ()=>{
+    off();
+    if(el.classList.contains('lift')){
+      el.dataset.fresh='1';
+      setTimeout(()=>{ if(el.dataset.fresh) delete el.dataset.fresh; }, 420);
+    }
+  });
+  el.addEventListener('pointercancel', off);
+  el.addEventListener('pointerleave', off);
+}
+/* 待选区里换一件：只动这一格，其他不动 */
+function planSwapSel(id){
+  const list=(S.planSel||[]).map(itemById).filter(Boolean);
+  const k=String(id), t=list.find(x=>String(x.i)===k); if(!t) return;
+  const used=new Set(list.map(x=>String(x.i))), sl=slotOf(t.k);
+  const alt=planTop([t.k],[],used,null,true,1)[0] || planTop(SLOTCATS[sl]||['包','配饰'],[],used,null,true,1)[0];
+  if(!alt){ toast('这一层没有别的可换了'); return; }
+  S.planSel=list.map(x=> String(x.i)===k ? alt.i : x.i);
+  renderPlan();
+}
+/* 从待选区拿走一件 */
+function planRemove(id){
+  const k=String(id);
+  S.planSel=(S.planSel||[]).filter(r=>String(r)!==k);
+  if(S.planMine) S.planMine=(S.planMine||[]).filter(r=>String(r)!==k);
+  renderPlan(); toast('已拿走');
 }
 function planSwap(style){
   const cur = S.planCand[style]||[];
@@ -685,6 +723,60 @@ function planSwap(style){
   const next = planFresh(keep, style, true);
   S.planCand[style] = next;
   renderPlan();
+}
+/* 只换一格：其他件一件不动；同品类优先，没货再退到同层 */
+function planSwapCell(id, style){
+  if(!id) return;
+  const swapIn = list => {
+    const t = list.find(x=>x.i===id);
+    if(!t) return null;
+    const used = new Set(list.map(x=>x.i));
+    const sl = slotOf(t.k);
+    const alt = planTop([t.k], [], used, null, true, 1)[0]
+             || planTop(SLOTCATS[sl]||['包','配饰'], [], used, null, true, 1)[0];
+    if(!alt) return null;
+    return list.map(x=> x.i===id ? alt : x);
+  };
+  if(style && S.planCand[style]){
+    const list = S.planCand[style]||[];
+    const next = swapIn(list);
+    if(!next){ toast('这一层没有别的可选了，先补几件同类'); return; }
+    const oldIds = list.map(x=>x.i).slice().sort().join(',');
+    S.planCand[style] = next;
+    if((S.planSel||[]).slice().sort().join(',') === oldIds) S.planSel = next.map(x=>x.i);
+    renderPlan(); return;
+  }
+  const list = (S.planSel||[]).map(itemById).filter(Boolean);
+  const next = swapIn(list);
+  if(!next){ toast('这一层没有别的可选了，先补几件同类'); return; }
+  const oldIds = list.map(x=>x.i), newIds = next.map(x=>x.i);
+  const added = newIds.find(i=>oldIds.indexOf(i)<0);
+  S.planSel = newIds;
+  if(added && S.planMine) S.planMine = S.planMine.map(r=> r===id ? added : r);
+  renderPlan();
+}
+/* 清空一格：只把这一件从这套拿掉，其余不动；拿掉后这格变成「＋」，可以从自己衣柜里重新挑一件 */
+function planClearCell(id, style){
+  if(!id) return;
+  if(style && S.planCand[style]){
+    const list = S.planCand[style]||[];
+    const wasSel = (S.planSel||[]).length===list.length && (S.planSel||[]).every(r=>list.some(x=>x.i===r));
+    S.planCand[style] = list.filter(x=>x.i!==id);
+    if(wasSel) S.planSel = S.planCand[style].map(x=>x.i);
+    renderPlan(); toast('已腾出这一格，点＋从衣柜里挑'); return;
+  }
+  S.planSel = (S.planSel||[]).filter(r=>r!==id);
+  if(S.planMine) S.planMine = (S.planMine||[]).filter(r=>r!==id);
+  renderPlan(); toast('已腾出这一格，点＋从衣柜里挑');
+}
+/* 空格 ＋：先把这套当基准，再打开选件，可以一直往里加 */
+function planAdd(style){
+  if(style && S.planCand[style]){
+    S.planSel = (S.planCand[style]||[]).map(x=>x.i);
+    S.planPickStyle = style;
+    S.planAddStyle = style;
+  } else { S.planAddStyle = ''; }
+  openPicker('plan');
 }
 function planUse(style){
   S.planPickStyle = style;
@@ -924,7 +1016,7 @@ function openPlanItemMenu(idx){
   const rid = (p.ids||[])[idx]; const it = itemById(rid); if(!it) return;
   S.planMenu = {idx:idx, rid:rid};
   openSheet('<div class="sec-title" style="margin-top:2px"><span class="t">'+esc(it.c+' '+(it.n||''))+'</span><span class="m">'+esc(it.k||'')+'</span></div>'
-    +'<button class="btn ghost" data-act="planswapone" style="margin-bottom:8px">换一件<span style="font-size:11px;color:#9A9C92;margin-left:6px">只给同类</span></button>'
+    +'<button class="btn ghost" data-act="planswapone" style="margin-bottom:8px">换一件<span style="font-size:11px;color:#9A9A9A;margin-left:6px">只给同类</span></button>'
     +'<button class="btn ghost" data-act="plandropone" style="margin-bottom:8px">今天没穿这件</button>'
     +'<button class="btn ghost" data-act="planitemview" style="margin-bottom:8px">看一眼它的详情</button>'
     +'<button class="btn ghost" data-act="close">取消</button><div style="height:6px"></div>');
@@ -1019,7 +1111,7 @@ function renderCal(){
       <div class="mcard"><span class="mv">${dayCount}</span><span class="ml">打卡天数</span></div>
       <div class="mcard"><span class="mv">${sum.wears}</span><span class="ml">上身件次</span></div>
     </div>
-    <div class="sumcard">${sum.lines.length ? sum.lines.map(l=>`<p>${l}</p>`).join('') : '<p style="color:#9FA298">这个月还没有穿搭记录。</p>'}</div>
+    <div class="sumcard">${sum.lines.length ? sum.lines.map(l=>`<p>${l}</p>`).join('') : '<p style="color:#9A9A9A">这个月还没有穿搭记录。</p>'}</div>
     <div style="height:16px"></div>`;
 }
 function monthSummary(list){
@@ -1069,8 +1161,8 @@ function renderDayDetail(){
     return `<div class="daycard">
       <div class="dh"><b>${Number(d.slice(5,7))} 月 ${dn} 日 · 周${wd}</b><em>${d===todayStr()?'今天':''}</em></div>
       ${planned
-        ? `<p style="color:#A45A4A">这天排了一套，但没打卡。</p><div class="dayrow">${planned.ids.map(r=>{const it=itemById(r); return it?`<div class="lk" data-act="item" data-r="${it.i}">${pic(it,'')}<span class="c">${esc(it.c)}</span></div>`:'';}).join('')}</div>`
-        : `<p style="color:#9FA298">这天没有记录。</p>`}
+        ? `<p style="color:#8A5A46">这天排了一套，但没打卡。</p><div class="dayrow">${planned.ids.map(r=>{const it=itemById(r); return it?`<div class="lk" data-act="item" data-r="${it.i}">${pic(it,'')}<span class="c">${esc(it.c)}</span></div>`:'';}).join('')}</div>`
+        : `<p style="color:#9A9A9A">这天没有记录。</p>`}
       <div style="height:12px"></div>
       <button class="recbtn" data-act="rec" data-d="${d}">记录这一天</button>
     </div>`;
@@ -1349,8 +1441,8 @@ mask.addEventListener('click', closeSheet);
 
 const LS_REV = 'wardrobe_rev_v1';
 const REV_TAGS = ['材质差','没有场景','不知道怎么搭配','穿着不太舒服','穿着不出彩','难打理'];
-const REV_LIKE = ['品质好','实穿性强','穿着舒服','容易打理'];
-let REV = lsGet(LS_REV, {}) || {};
+const REV_LIKE = ['品质好','实穿性强','穿着舒服','容易打理','穿着有感觉'];
+let REV = lsGet(LS_REV, (SEED&&SEED.rev)||{}) || {};
 const revKey = it => it.i || ('c:'+it.c);
 function revOf(it){
   const k = revKey(it);
@@ -1428,7 +1520,7 @@ function autoTagsOf(txt){
 }
 
 const LS_SG = 'wardrobe_sg_v1';
-let SGOVR = lsGet(LS_SG, {}) || {};
+let SGOVR = lsGet(LS_SG, (SEED&&SEED.sg)||{}) || {};
 ITEMS.forEach(it=>{ const o = SGOVR[revKey(it)]; if(Array.isArray(o)) it.sg = o.slice(); });
 const LS_META = 'wardrobe_meta_v1';
 let META = lsGet(LS_META, {});
@@ -1513,7 +1605,7 @@ function openItem(rid, edit){
     </div>`:''}
 
     <div class="sh-sec" style="margin-top:13px">
-      <span class="st">这件怎么穿过 <em style="font-style:normal;color:#A9ABA2;font-size:10.5px">${rel.length?rel.length+' 张':'还没有'}</em></span>
+      <span class="st">这件怎么穿过 <em style="font-style:normal;color:#A0A0A0;font-size:10.5px">${rel.length?rel.length+' 张':'还没有'}</em></span>
       ${rel.length?`<div class="relgrid">${rel.slice(0,3).map((r,ri)=>`<div class="relcard" data-act="picview" data-s="${r.src}" data-i="${r.idx}">${(ri===2&&rel.length>3)?`<b class="relplus" data-act="picall" data-r="${it.i}">+${rel.length-3}</b>`:''}<img src="${r.ph}" alt=""><span>${r.kind}${r.cap?' · '+esc(r.cap):''}</span></div>`).join('')}</div>`
         :`<p class="relnone">还没有和这件有关的照片或灵感。传一张实拍，或记一条灵感试试。</p>`}
       <div class="relacts">
@@ -1567,9 +1659,9 @@ function openItem(rid, edit){
       <button class="btn ghost" data-act="planitempick" data-r="${it.i}">排进这周</button>
     </div>
     <div class="moreops">
-      ${it.del?`<button data-act="undel" data-r="${it.i}">恢复在库</button>`:`<button data-act="askdel" data-r="${it.i}" style="color:#A45A4A">从衣橱删除</button>`}
+      ${it.del?`<button data-act="undel" data-r="${it.i}">恢复在库</button>`:`<button data-act="askdel" data-r="${it.i}" style="color:#8A5A46">从衣橱删除</button>`}
     </div>
-    ${S.askDel===it.i?`<div class="sh-sec" style="margin-top:12px"><span class="st">确定从衣橱里删掉这件？</span><p style="color:#8E9187">只在本页隐藏，表格里的记录不动，随时可以恢复。</p>
+    ${S.askDel===it.i?`<div class="sh-sec" style="margin-top:12px"><span class="st">确定从衣橱里删掉这件？</span><p style="color:#8A8A8A">只在本页隐藏，表格里的记录不动，随时可以恢复。</p>
        <div class="sh-actions"><button class="btn ghost" data-act="canceldel" data-r="${it.i}">算了</button><button class="btn" data-act="delitem" data-r="${it.i}">确认删除</button></div></div>`:''}
     <div style="height:6px"></div>`);
   if(keepSc) sheet.scrollTop = keepSc;
@@ -1644,6 +1736,7 @@ function openPicker(back){  S.pickerBack = back || 'record';
   S.pickerCat = '全部';
   S.pickerQ = '';
   S.pickerSort = 'wear';
+  if((back||'record')!=='plan') S.planAddStyle = '';
   S.pickerSel = (S.pickerBack==='insp' ? S.inspIds : (S.pickerBack==='inspd' && INSP[S.pickerInspI]) ? (INSP[S.pickerInspI].ids||[]) : S.pickerBack==='plan' ? (S.planSel||[]) : S.picked).slice();
   renderPicker();
 }
@@ -1663,13 +1756,13 @@ function renderPicker(){
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div class="sec-title" style="margin-top:2px"><span class="t">${S.pickerBack==='anchor'?'选主角':'选单品'}</span><span class="m">${S.pickerBack==='anchor'?(S.pickerSel.length?'已选 1 件':'选一件'):'已选 '+S.pickerSel.length+' 件'}</span></div>
     <div class="pksearch">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="width:15px;height:15px;color:#A9ABA2"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="width:15px;height:15px;color:#A0A0A0"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/></svg>
       <input id="pkQ" placeholder="搜编号、名字、品牌或颜色" value="${esc(S.pickerQ||'')}" autocomplete="off">
     </div>
     <div class="pk-tabs">${CATS.map(c=>`<button class="chip${S.pickerCat===c?' on':''}" data-act="pcat" data-c="${c}"><span>${c}</span></button>`).join('')}</div>
     <div class="pkbar">
       ${[['wear','常穿优先'],['new','最近买'],['no','按编号']].map(([k,t])=>`<button class="s${S.pickerSort===k?' on':''}" data-act="psort" data-s="${k}">${t}</button>`).join('')}
-      <span style="margin-left:auto;font-size:11px;color:#A9ABA2;align-self:center">${list.length} 件</span>
+      <span style="margin-left:auto;font-size:11px;color:#A0A0A0;align-self:center">${list.length} 件</span>
     </div>
     ${selNames?`<div class="pksel">${selNames}</div>`:''}
     <div class="pk-grid" id="pkGrid">${list.map(it=>`<div class="pg${S.pickerSel.includes(it.i)?' sel':''}" data-act="ptoggle" data-r="${it.i}">${pic(it,'')}<span class="tick">✓</span><span class="cn">${esc(it.c)}</span></div>`).join('')}</div>
@@ -1690,7 +1783,7 @@ function openDateFix(){
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 4px">
       <span style="font-size:13px;font-weight:600">补购买日期</span>
-      <button style="border:0;background:transparent;color:#A78A5C;font-size:11.5px" data-act="close">退出</button></div>
+      <button style="border:0;background:transparent;color:#8A8A8A;font-size:11.5px" data-act="close">退出</button></div>
     <div class="hint" style="margin-bottom:10px">${un.length} 件没日期。记得哪天填 2021-10-02，只记得月份填 2021-10，不填就保持空白。</div>
     <div class="dfix">
       ${un.map(x=>`<div class="drow">${pic(x,'dthumb')}<div class="dtx"><b>${esc(x.n)}</b><span>${esc(x.b||'—')} · ${money(x.p)}</span></div>
@@ -1738,10 +1831,10 @@ function renderAnnot(){
   const done = ITEMS.length - ITEMS.filter(x=>!x.s&&!x.f&&x.st!=='已淘汰').length;
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
-      <span style="font-size:11px;color:#75786E">${esc(it.c)} · 第 ${done+1} / ${ITEMS.length} 件</span>
-      <button style="border:0;background:transparent;color:#A78A5C;font-size:11.5px" data-act="close">退出</button></div>
+      <span style="font-size:11px;color:#6D6D6D">${esc(it.c)} · 第 ${done+1} / ${ITEMS.length} 件</span>
+      <button style="border:0;background:transparent;color:#8A8A8A;font-size:11.5px" data-act="close">退出</button></div>
     <div class="ann-prog"><i style="width:${Math.round(done/ITEMS.length*100)}%"></i></div>
-    ${it.img?`<img class="ann-img" src="${it.img}" alt="${esc(it.c)}">`:`<div class="ann-img ph" style="height:38vh;display:flex;align-items:center;justify-content:center;color:#A9ABA2">${esc(it.c)}</div>`}
+    ${it.img?`<img class="ann-img" src="${it.img}" alt="${esc(it.c)}">`:`<div class="ann-img ph" style="height:38vh;display:flex;align-items:center;justify-content:center;color:#A0A0A0">${esc(it.c)}</div>`}
     <h2 class="ann-name">${esc(it.n)}</h2>
     <span class="sh-brand">${esc(it.b||'—')} · ${money(it.p)} · ${esc(it.dt||'日期未记')}</span>
     <div style="height:16px"></div>
@@ -1749,7 +1842,7 @@ function renderAnnot(){
       ${['喜欢','不错','一般','后悔'].map(v=>`<button class="opt${it.s===v?' on':''}" data-act="as" data-v="${v}" style="font-size:12px;padding:11px 2px"><span>${v}</span></button>`).join('')}</div></div>
     <div class="opt-row"><div class="or-l">穿的频率</div><div class="ops">
       ${['A 常穿','B 偶尔','C 很少','D 没穿'].map(v=>`<button class="opt${it.f===v?' on':''}" data-act="af" data-v="${v}" style="font-size:11.5px"><span>${v.replace(' ','')}</span></button>`).join('')}</div></div>
-    <div class="opt-row"><div class="or-l">还在穿吗<span style="font-size:10.5px;color:#8E9187;font-weight:400">　淘汰的点一下就跳下一件</span></div><div class="ops">
+    <div class="opt-row"><div class="or-l">还在穿吗<span style="font-size:10.5px;color:#8A8A8A;font-weight:400">　淘汰的点一下就跳下一件</span></div><div class="ops">
       ${['在穿','已淘汰'].map(v=>`<button class="opt${(it.st||'在穿')===v?' on':''}" data-act="ast" data-v="${v}" style="font-size:12.5px"><span>${v}</span></button>`).join('')}</div></div>
     <button class="vbtn" data-act="voice" data-t="annFe" data-label="说一句感受"><span class="vdot"></span>说一句感受</button>
     <textarea id="annFe" style="min-height:58px;margin-top:8px;font-size:13px" placeholder="喜欢它哪一点？哪里不够好？不写也行">${esc(it.fe||'')}</textarea>
@@ -1922,7 +2015,7 @@ function openOotdDetail(n){
     ${(c.ids||[]).length?`<div class="sec-title"><span class="t">这套里的单品</span><span class="m">${c.ids.length} 件</span></div>
       <div class="ishitems">${c.ids.map(r=>{const it=itemById(r);return it?`<div class="ishrow" data-act="item" data-r="${r}">${it.img?`<img src="${it.img}" alt="">`:`<div class="ph"></div>`}<div class="tx"><b>${esc(it.n)}</b><span>${esc(it.c)} · ${esc(it.b||'品牌未记')}</span></div></div>`:'';}).join('')}</div>`:''}
     <div style="display:flex;gap:9px;margin-top:16px">
-      <button class="btn ghost" data-act="ootddel" data-n="${n}" style="flex:1;color:#B0806A">从 OOTD 移出</button>
+      <button class="btn ghost" data-act="ootddel" data-n="${n}" style="flex:1;color:#8C8C8C">从 OOTD 移出</button>
     </div>
     <div style="height:8px"></div></div>`;
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
@@ -1970,7 +2063,7 @@ function saveInspStore(){
 /* ---------- 灵感标签：季节 / 主风格 / 副风格 ---------- */
 const ISG = ['冬','春秋','夏'];
 let ISTY = TAGS.styles.slice();
-const SEED_TAGS = {};;;
+const SEED_TAGS = {};;
 [SEED_INSP, SEED_INSP3, SEED_INSP4].forEach(arr=>arr.forEach(x=>{
   const m = SEED_TAGS[(x.ph||'').split('/').pop()];
   if(m){ x.sg = m[0]; x.sty = m[1]; x.sty2 = m[2]; }
@@ -2314,8 +2407,8 @@ function openInspMerge(i){
   const ps = inspPhs(x);
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div class="sec-title" style="margin-top:2px"><span class="t">并进同一套</span><span class="m">${ps.length} 张图会一起并过去</span></div>
-    <div class="ishtext" style="color:#8A8C82;font-size:12px">同一次出街的中景／特写／全身，选一条已有的并进去，以后就按一套算。</div>
-    <input id="imq" placeholder="搜标题里的字，比如「围巾」" oninput="filterMerge(this.value)" style="margin:10px 2px 6px;width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #DFD6C8;border-radius:10px;background:#FBF8F3;font-size:13px;color:#4A463E;-webkit-appearance:none;outline:none">
+    <div class="ishtext" style="color:#8A8A8A;font-size:12px">同一次出街的中景／特写／全身，选一条已有的并进去，以后就按一套算。</div>
+    <input id="imq" placeholder="搜标题里的字，比如「围巾」" oninput="filterMerge(this.value)" style="margin:10px 2px 6px;width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #D7D7D7;border-radius:10px;background:#FBF8F3;font-size:13px;color:#333333;-webkit-appearance:none;outline:none">
     ${others.length?`<div class="wlist">${others.map(t=>{
       const o=t.o, op=inspPhs(o);
       return `<div class="wrow" data-act="inspmergego" data-q="${esc((o.t||'').slice(0,60))}" data-f="${i}" data-t="${t.idx}">
@@ -2479,7 +2572,7 @@ const LS_WISH='wardrobe_wish_v1', LS_DEC='wardrobe_dec_v1';
 let WISH = lsGet(LS_WISH, []);
 let DEC  = lsGet(LS_DEC, []);
 const LS_WISH_SEED='wardrobe_wish_seed_v1';
-const SEED_WISH = [];
+const SEED_WISH = [];;
 const SEED_WISH_V=lsGet(LS_WISH_SEED,'');
 if(SEED_WISH_V!=='v2'){
   const add=[];
@@ -2487,6 +2580,7 @@ if(SEED_WISH_V!=='v2'){
   add.forEach(n=>{ if(!WISH.some(w=>w.id===n.id)) WISH.unshift(n); });
   saveWish(); try{ lsSet(LS_WISH_SEED,'v2'); }catch(e){}
 }
+if(lsGet('wardrobe_wish_patch','')!=='v3'){ const t=WISH.find(w=>w.id==='ws2'); if(t){ t.st='不买'; t.why='¥469，2026-12-17 决定不买：风格不算特别喜欢，柜里能搭的少'; saveWish(); } try{ lsSet('wardrobe_wish_patch','v3'); }catch(e){} }
 /* 待购里的图同样是过期外链，按 token 换回种子内嵌图 */
 (()=>{
   const M = {};
@@ -2585,7 +2679,7 @@ function openWish(i){
 }
 
 function wishCalc(w){
-  const live = ITEMS.filter(x=>x.st!=='已淘汰');
+  const live = ITEMS.filter(x=>!isRet(x));
   const topCats=['T恤','衬衫','针织','吊带'], botCats=['裤装','裙子'];
   const cnt = cs => live.filter(x=>fitSeason(x) && cs.includes(x.k)).length;
   const cat = w.cat||'';
@@ -2679,7 +2773,7 @@ function renderWishSheet(isNew){
         <button class="vmini" data-act="wnotevoice"><span class="vdot"></span>说一句</button></label>
       <textarea id="wNote" placeholder="一句话就行，也可以直接说，说完自动去掉口癖">${esc(S.wNote||'')}</textarea></div>`}
     <div style="display:flex;gap:9px;margin-top:14px">
-      ${isNew?``:`<button class="btn ghost" data-act="wdrop" data-i="${S.wIdx}" style="flex:0 0 92px;color:#B0806A">放弃</button>`}
+      ${isNew?``:`<button class="btn ghost" data-act="wdrop" data-i="${S.wIdx}" style="flex:0 0 92px;color:#8C8C8C">放弃</button>`}
       <button class="btn" data-act="${isNew?'wishsave':'wsave'}" style="flex:1">${isNew?'加入待购清单':'保存决策'}</button>
     </div>
     <div style="height:8px"></div></div>`;
@@ -2775,7 +2869,7 @@ function renderLooks(){
   return (note?`<div class="lnote">${esc(note)}</div>`:'') + S.looks.map((lk,i)=>`
     <div class="look">
       <div class="lt"><b>方案 ${['一','二','三'][i]}</b><em>${lk.length} 件 · ${esc((S.lSty||[]).slice(0,2).join('＋')||'基础')} · ${esc(S.lSg||curSeason())}</em></div>
-      <div class="lookrow">${lk.map(p=>`<div class="lk" data-act="item" data-r="${p.i}">${pic(p,'')}${p.s==='喜欢'?FAVICON:''}<span class="c"${p.i===S.anchor?' style="color:#A78A5C;font-weight:600"':''}>${esc(p.c)}${p.i===S.anchor?' 主角':''}</span></div>`).join('')}</div>
+      <div class="lookrow">${lk.map(p=>`<div class="lk" data-act="item" data-r="${p.i}">${pic(p,'')}${p.s==='喜欢'?FAVICON:''}<span class="c"${p.i===S.anchor?' style="color:#8A8A8A;font-weight:600"':''}>${esc(p.c)}${p.i===S.anchor?' 主角':''}</span></div>`).join('')}</div>
       <p class="lwhy">${esc(lookWhy(lk))}</p>
       ${S.lookMode==='item'?`<div class="lookacts"><button class="mini ghost libsave" data-act="savelook" data-n="${i}">存进穿搭库</button><button class="mini ghost" data-act="lookplanday" data-n="${i}">排进这周</button></div>`:''}
       <div class="lpl">${lk.map(p=>`<div class="lprow"><b>${esc(p.label)}</b><span>${esc(p.c)} · ${esc((p.n||'').slice(0,12))}</span><em>${esc(partWhy(p,lk))}</em></div>`).join('')}</div>
@@ -2936,14 +3030,126 @@ function renderTags(){
     <div style="height:8px"></div></div>`;
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
+
+
+const DONUT_COLORS = {'外套':'#1A1A1A','上装':'#4A4A4A','裤装':'#1A1A1A','裙装':'#A0A0A0','配饰包':'#C4C4C4','配饰包鞋':'#C4C4C4'};
+function catGroupOf(it){
+  const c = catOf(it);
+  if(c==='外套') return '外套';
+  if(['T恤','衬衫','针织','吊带'].includes(c)) return '上装';
+  if(c==='裤装') return '裤装';
+  if(c==='裙子') return '裙装';
+  return S.incShoes ? '配饰包鞋' : '配饰包';
+}
+function donutScope(){
+  const all = ITEMS.filter(x=>!isRet(x) && (S.incShoes || catOf(x)!=='鞋'));
+  const yr = S.stYear || 'ALL';
+  return yr==='ALL' ? all : all.filter(x=>(x.dt||'').slice(0,4)===yr);
+}
+let _DSEG = [];
+function arcPath(cx,cy,rO,rI,a0,a1){
+  const pt=(r,a)=>[ (cx+r*Math.cos(a)).toFixed(2), (cy+r*Math.sin(a)).toFixed(2) ];
+  const large = (a1-a0)>Math.PI ? 1 : 0;
+  const [x0,y0]=pt(rO,a0), [x1,y1]=pt(rO,a1), [x2,y2]=pt(rI,a1), [x3,y3]=pt(rI,a0);
+  return `M${x0} ${y0}A${rO} ${rO} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${rI} ${rI} 0 ${large} 0 ${x3} ${y3}Z`;
+}
+function donutHTML(){
+  const list = donutScope();
+  const G = ['外套','上装','裤装','裙装', S.incShoes ? '配饰包鞋' : '配饰包'];
+  const agg = {};
+  G.forEach(g=>{ agg[g]={n:0,p:0}; });
+  list.forEach(it=>{ const g=catGroupOf(it); agg[g].n++; agg[g].p += (Number(it.p)||0); });
+  const totP = G.reduce((s,g)=>s+agg[g].p,0) || 1;
+  const cx=80, cy=80, rO=56, rI=38;
+  let a = -Math.PI/2;
+  _DSEG = [];
+  const paths = G.filter(g=>agg[g].p>0).map(g=>{
+    const frac = agg[g].p/totP;
+    const a0=a, a1=a+frac*Math.PI*2;
+    a = a1;
+    _DSEG.push({g, a0:a0+Math.PI/2, a1:a1+Math.PI/2, n:agg[g].n, p:agg[g].p});
+    const sel = S.donutSel===g;
+    const mid = (a0+a1)/2;
+    const dx = sel ? Math.cos(mid)*7 : 0, dy = sel ? Math.sin(mid)*7 : 0;
+    const op = (S.donutSel && !sel) ? 0.38 : 1;
+    const pct = Math.round(frac*100);
+    const rr = (rO+rI)/2;
+    const tx = (cx + rr*Math.cos(mid)).toFixed(2), ty = (cy + rr*Math.sin(mid)).toFixed(2);
+    const lbl = frac >= 0.055 ? `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" class="dsegp" opacity="${op}">${pct}%</text>` : '';
+    return `<g data-g="${g}" transform="translate(${dx.toFixed(2)},${dy.toFixed(2)})"><path d="${arcPath(cx,cy,rO,rI,a0,a1)}" fill="${DONUT_COLORS[g]}" opacity="${op}" stroke="#fff" stroke-width="1.2"/>${lbl}</g>`;
+  }).join('');
+  const legend = G.filter(g=>agg[g].n>0).map(g=>{
+    const it=agg[g];
+    const on = S.donutSel===g ? ' on' : '';
+    return `<div class="dlg${on}" data-act="dseg" data-g="${g}"><i style="background:${DONUT_COLORS[g]}"></i><b>${g}</b><span>${it.n} 件</span><em>¥${Math.round(it.p).toLocaleString('zh-CN')}</em><u>${Math.round(it.p/totP*100)}%</u></div>`;
+  }).join('');
+  const lbl = (S.stYear||'ALL')==='ALL' ? '全部在库' : S.stYear + ' 年购入';
+  const tip = S.donutSel ? `${S.donutSel} · 点一次看这些衣服` : '点或按住滑动，看每一块是什么';
+  return `<div class="donut" id="donutWrap"><svg id="donutSvg" viewBox="0 0 160 160"><circle cx="80" cy="80" r="${(rO+rI)/2}" fill="none" stroke="#EAEAEA" stroke-width="${rO-rI}"/>${paths}<text x="80" y="76" text-anchor="middle" class="dt1">¥${Math.round(totP).toLocaleString('zh-CN')}</text><text x="80" y="94" text-anchor="middle" class="dt2">${list.length} 件</text></svg><div class="dlegend">${legend}<div class="dlgnote"><span>${lbl}</span><button class="dgtog${S.incShoes?' on':''}" data-act="incShoes">${S.incShoes?'含鞋':'不含鞋'}</button><span class="dgtip">${tip}</span></div></div></div>`;
+}
+function donutListHTML(){
+  if(!S.donutSel) return '';
+  const list = donutScope().filter(it=>catGroupOf(it)===S.donutSel)
+    .sort((a,b)=>(Number(b.p)||0)-(Number(a.p)||0));
+  const sum = list.reduce((t,x)=>t+(Number(x.p)||0),0);
+  return `<div class="dlist"><div class="dlhead"><b>${S.donutSel}</b><span>${list.length} 件 · ¥${Math.round(sum).toLocaleString('zh-CN')} · 上下滑动</span></div>
+    <div class="dlscroll">${list.map(x=>`<div class="orow" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="ot"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc((x.dt||'').slice(0,10))}${x.s?' · '+esc(x.s):''}</span></div><span class="op">${money(x.p)}</span></div>`).join('')}</div></div>`;
+}
+function paintDonut(){
+  const box = document.getElementById('donutBox');
+  if(!box) return;
+  box.innerHTML = donutHTML() + donutListHTML();
+  bindDonut();
+}
+function selectCat(g){
+  if(!g) return;
+  S.donutSel = g; paintDonut();
+}
+function bindDonut(){
+  const svg = document.getElementById('donutSvg');
+  if(!svg) return;
+  let dragging = false;
+  const pick = (ev)=>{
+    const r = svg.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * 160 - 80;
+    const y = (ev.clientY - r.top) / r.height * 160 - 80;
+    if(!x && !y) return null;
+    let ang = Math.atan2(y, x) + Math.PI/2;
+    if(ang < 0) ang += Math.PI*2;
+    for(const sg of _DSEG){ if(ang >= sg.a0 && ang < sg.a1) return sg.g; }
+    return null;
+  };
+  svg.addEventListener('pointerdown', e=>{
+    dragging = true;
+    try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+    selectCat(pick(e));
+  });
+  svg.addEventListener('pointermove', e=>{ if(dragging) selectCat(pick(e)); });
+  svg.addEventListener('pointerup', ()=>{ dragging = false; });
+  svg.addEventListener('pointercancel', ()=>{ dragging = false; });
+}
+function yearsList(){
+  return [...new Set(ITEMS.filter(x=>x.dt).map(x=>x.dt.slice(0,4)))].sort().reverse();
+}
+function yearPickerHTML(){
+  const stY = S.stYear || 'ALL';
+  const yrs = yearsList();
+  const cur = stY==='ALL' ? '全部年份' : stY + ' 年';
+  return `<div class="yp" id="yp"><button class="ypbtn" data-act="ypToggle"><span>${cur}</span><i>▾</i></button>
+    <div class="ypmenu">
+      <div class="ypi${stY==='ALL'?' on':''}" data-act="styear" data-y="ALL"><span>全部年份</span></div>
+      ${yrs.map(y=>`<div class="ypi${stY===y?' on':''}" data-act="styear" data-y="${y}"><span>${y} 年</span><em>${ITEMS.filter(x=>!isRet(x)&&(x.dt||'').slice(0,4)===y).length}</em></div>`).join('')}
+    </div></div>`;
+}
 function closetStructHTML(){
-  const live = ITEMS.filter(x=>x.st!=='已淘汰');
+  const stY = S.stYear || 'ALL';
+  const live = ITEMS.filter(x=>!isRet(x) && (S.incShoes || catOf(x)!=='鞋') && (stY==='ALL' || (x.dt||'').slice(0,4)===stY));
   const ROWS = [
     ['外套', it=>catOf(it)==='外套'],
     ['上装', it=>['T恤','衬衫','针织','吊带'].includes(catOf(it))],
     ['裤装', it=>catOf(it)==='裤装'],
     ['裙装', it=>catOf(it)==='裙子'],
-    ['配饰包鞋', it=>['配饰','包','鞋'].includes(catOf(it))]
+    [S.incShoes?'配饰包鞋':'配饰包', it=>S.incShoes?['配饰','包','鞋'].includes(catOf(it)):['配饰','包'].includes(catOf(it))]
   ];
   const COLS = [['冬','冬'],['春秋','春秋'],['夏','夏'],['未标','没标']];
   const hit = (it,c)=>{
@@ -2964,7 +3170,7 @@ function closetStructHTML(){
   const cell = (rn,c,v,f) => {
     const key = rn+'|'+c;
     const on = cur===key;
-    const style = v ? ` style="background:rgba(141,156,127,${(0.06+0.34*Math.min(1,v/maxCell)).toFixed(2)})"` : '';
+    const style = v ? ` style="background:rgba(26,26,26,${(0.06+0.34*Math.min(1,v/maxCell)).toFixed(2)})"` : '';
     return `<td class="n${v?'':' zero'}${on?' sel':''}" data-act="stcell" data-c="${rn}" data-s="${c}"${style}>${v||'·'}</td>`;
   };
   const w = rn => m[rn]['冬']||0;
@@ -2980,11 +3186,12 @@ function closetStructHTML(){
   if(wPn && wSk && (wPn >= wSk*3 || wSk >= wPn*3))
     tips.push(wPn >= wSk*3 ? `冬天裤装 <b>${wPn}</b> 件、裙装只有 <b>${wSk}</b> 件，想换风格没得换。`
                            : `冬天裙装 <b>${wSk}</b> 件、裤装只有 <b>${wPn}</b> 件，通勤天会不够用。`);
-  const thin = ROWS.filter(([rn])=>rn!=='配饰包鞋').map(([rn])=>[rn, m[rn]['冬']||0])
+  const thin = ROWS.filter(([rn])=>rn!=='配饰包'&&rn!=='配饰包鞋').map(([rn])=>[rn, m[rn]['冬']||0])
     .filter(([rn,v])=>v>0 && v<=3).sort((a,b)=>a[1]-b[1]).slice(0,2);
   if(thin.length) tips.push(`冬天最薄的是 ${thin.map(([rn,v])=>`<b>${rn} ${v}</b> 件`).join('、')}，到月中就开始循环。`);
-  if(tot['配饰包鞋'] && tot['配饰包鞋'] < 12)
-    tips.push(`配饰和鞋只录了 <b>${tot['配饰包鞋']}</b> 件，这一块数据不全，搭配里补不上收尾。`);
+  const pk = S.incShoes ? '配饰包鞋' : '配饰包';
+  if(tot[pk] && tot[pk] < 12)
+    tips.push(`配饰和包只录了 <b>${tot[pk]}</b> 件，这一块数据不全，搭配里补不上收尾。`);
   const noSg = live.filter(x=>!sgArr(x).length).length;
   if(noSg) tips.push(`另有 <b>${noSg}</b> 件没标季节，不进上面任何一格，结构判断会偏。`);
 
@@ -3002,7 +3209,8 @@ function closetStructHTML(){
     }
   }
 
-  return `<div class="struct"><div class="strucwrap"><table class="struc">
+  const yChips = '';
+  return `<div class="struct">${yChips}<div class="strucwrap"><table class="struc">
     <tr><th class="rl">品类</th>${COLS.map(([,t])=>`<th>${t}</th>`).join('')}<th>合计</th></tr>
     ${ROWS.map(([rn,f])=>`<tr><th class="rl">${rn}</th>${COLS.map(([c])=>cell(rn,c,m[rn][c],f)).join('')}<td class="tot"><b>${tot[rn]}</b></td></tr>`).join('')}
   </table></div>
@@ -3011,6 +3219,257 @@ function closetStructHTML(){
   ${tips.length?`<p class="sinsight">${tips.slice(0,3).join('<br>')}</p>`:''}
   </div>`;
 }
+
+/* ---------- 排序弹卡 ---------- */
+const SORT_OPTS=[['def','默认'],['wear','按穿着次数'],['cost','按单次成本'],['price','按购买价格'],['new','按购买时间']];
+const VIEW_OPTS=[['cat','按分类展示','▦'],['color','按颜色展示','◍']];
+function renderSort(){
+  let m=document.getElementById('sortMask');
+  if(!m){ m=document.createElement('div'); m.id='sortMask'; m.className='smask'; document.body.appendChild(m); }
+  const v=S.sortView||'cat';
+  m.innerHTML=`<div class="smod">
+    <h4>展示与排序</h4>
+    <div class="sg">展示方式</div>
+    ${VIEW_OPTS.map(([k,t,i])=>`<div class="srow${v===k?' on':''}" data-act="sset" data-g="view" data-v="${k}"><span class="sic">${i}</span><span>${t}</span><span class="rd"></span></div>`).join('')}
+    <div class="sg">排序方式</div>
+    ${SORT_OPTS.map(([k,t])=>`<div class="srow${(S.sort||'def')===k?' on':''}" data-act="sset" data-g="sort" data-v="${k}"><span class="sic">≡</span><span>${t}</span><span class="rd"></span></div>`).join('')}
+  </div>`;
+  m.classList.add('on');
+  m.onclick=e=>{ if(e.target===m) m.classList.remove('on'); };
+}
+
+/* ---------- 筛选弹卡 ---------- */
+const SG_OPTS=[['全部','全部季节'],['冬','冬天'],['春秋','春秋'],['夏','夏天'],['未标','没标季节']];
+function renderFilter(){
+  let m=document.getElementById('filterMask');
+  if(!m){ m=document.createElement('div'); m.id='filterMask'; m.className='smask'; document.body.appendChild(m); }
+  const cur=S.wsg||'全部';
+  const cnt=k=>ITEMS.filter(x=>!isRet(x) && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,k)).length;
+  m.innerHTML=`<div class="smod">
+    <h4>筛选</h4>
+    <div class="sg">季节</div>
+    ${SG_OPTS.map(([k,t])=>`<div class="srow${cur===k?' on':''}" data-act="wsgset" data-k="${k}"><span>${t}</span><span style="margin-left:auto;font-size:10.5px;color:#A8A8A8">${cnt(k)}</span><span class="rd" style="margin-left:10px"></span></div>`).join('')}
+  </div>`;
+  m.classList.add('on');
+  m.onclick=e=>{ if(e.target===m) m.classList.remove('on'); };
+}
+
+/* ---------- 分析：年份选择 ---------- */
+function ypHTML(kind){
+  const cur = kind==='sp'?(S.spendYear||'ALL'):kind==='st'?(S.stYear||'ALL'):(S.mxYear||'ALL');
+  const yrs = yearsList();
+  return `<div class="yp" id="yp_${kind}"><button class="ypbtn" data-act="ypk" data-k="${kind}"><span>${cur==='ALL'?'全部':cur}</span><i>▾</i></button>
+    <div class="ypmenu">
+      <div class="ypi${cur==='ALL'?' on':''}" data-act="ypset" data-k="${kind}" data-y="ALL"><span>全部</span></div>
+      ${yrs.map(y=>`<div class="ypi${cur===y?' on':''}" data-act="ypset" data-k="${kind}" data-y="${y}"><span>${y}</span><em>${ITEMS.filter(x=>!isRet(x)&&(x.dt||'').slice(0,4)===y).length}</em></div>`).join('')}
+    </div></div>`;
+}
+
+/* ---------- 分析：消费 ---------- */
+function spendOf(y){
+  const arr = (y==='ALL'?ITEMS.slice():ITEMS.filter(x=>(x.dt||'').slice(0,4)===y)).filter(x=>x.dt);
+  const n=arr.length, spend=arr.reduce((s,x)=>s+(Number(x.p)||0),0);
+  const c=v=>arr.filter(x=>x.s===v).length;
+  const like=c('喜欢'), good=c('不错'), gray=c('一般'), bad=c('后悔');
+  const nok=like+good, nbad=gray+bad, ev=nok+nbad;
+  const months=Array.from({length:12},(_,i)=> y==='ALL'?0:arr.filter(x=>Number((x.dt||'').slice(5,7))===i+1).reduce((s,x)=>s+(Number(x.p)||0),0));
+  const G=[['上装',it=>['T恤','衬衫','针织','吊带'].includes(catOf(it))],['外套',it=>catOf(it)==='外套'],
+    ['裙装',it=>catOf(it)==='裙子'],['裤装',it=>catOf(it)==='裤装'],
+    ['配饰包',it=>['包','配饰'].includes(catOf(it))],['鞋',it=>catOf(it)==='鞋']];
+  const flow=G.map(([g,f])=>{const a=arr.filter(f); return {g,p:Math.round(a.reduce((s,x)=>s+(Number(x.p)||0),0)),n:a.length};}).filter(f=>f.p>0).sort((a,b)=>b.p-a.p);
+  return {n,spend,avg:n?Math.round(spend/n):0,like,good,gray,bad,nok,nbad,
+    rate:ev?Math.round(nok/ev*100):0, regret:ev?Math.round(nbad/ev*100):0,
+    persat:nok?Math.round(spend/nok):0, perlike:like?Math.round(spend/like):0, months, flow};
+}
+
+/* ---------- 分析：结构 ---------- */
+const SCOL=['#1A1A1A','#5A5A5A','#8A8A8A','#B0B0B0','#CCCCCC','#E2E2E2'];
+function structOf(y,season){
+  const rowsDef=[['外套',it=>catOf(it)==='外套'],['上装',it=>['T恤','衬衫','针织','吊带'].includes(catOf(it))],
+    ['下装',it=>['裤装','裙子'].includes(catOf(it))],['鞋',it=>catOf(it)==='鞋'],['配饰包',it=>['包','配饰'].includes(catOf(it))]];
+  const live=ITEMS.filter(x=>!isRet(x) && (S.incShoes||catOf(x)!=='鞋') && (y==='ALL'||(x.dt||'').slice(0,4)===y) && sgArr(x).includes(season));
+  const keyOf = rn => {
+    if(rn==='外套') return x=>subOf(x);
+    if(rn==='上装') return x=>catOf(x);
+    if(rn==='下装') return x=>catOf(x)==='裙子' ? (subOf(x)==='连衣裙'?'连衣裙':'裙装') : '裤装';
+    if(rn==='鞋') return x=>subOf(x);
+    return x=>catOf(x);
+  };
+  const rows=rowsDef.map(([rn,f])=>{
+    const list=live.filter(f);
+    const key=keyOf(rn);
+    const cnt={}; list.forEach(x=>{const k=key(x); cnt[k]=(cnt[k]||0)+1;});
+    let segs=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+    if(segs.length>1){
+      const single=segs.filter(([,v])=>v<=1).reduce((s,[,v])=>s+v,0);
+      let keep=segs.filter(([,v])=>v>1);
+      if(!keep.length){
+        segs=[[rn,segs.reduce((s,[,v])=>s+v,0)]];
+      }else if(single>0 && keep.length>=3){
+        const oi=keep.findIndex(([k])=>k==='其他');
+        if(oi>=0) keep=keep.map(([k,v],i2)=>i2===oi?[k,v+single]:[k,v]);
+        else keep=keep.concat([['其他',single]]);
+        segs=keep;
+      }else{
+        segs=keep.concat(segs.filter(([,v])=>v<=1));
+      }
+    }
+    const idsFor = k => (k===rn) ? list.map(x=>x.i) : (k==='其他'
+      ? list.filter(x=>{const kk=key(x); return kk==='其他' || (cnt[kk]||0)<=1;}).map(x=>x.i)
+      : list.filter(x=>key(x)===k).map(x=>x.i));
+    return {rn, n:list.length, segs:segs.map(([k,v])=>[k,v,idsFor(k)]), ids:list.map(x=>x.i)};
+  });
+  const g=rn=>(rows.find(r=>r.rn===rn)||{n:0}).n;
+  return {rows, tot:live.length, up:g('上装'), down:g('下装'),
+    pants:live.filter(x=>catOf(x)==='裤装').length, skirts:live.filter(x=>catOf(x)==='裙子').length};
+}
+
+/* ---------- 分析：喜好 ---------- */
+function mxOf(y){
+  const list=ITEMS.filter(x=>!isRet(x) && (S.incShoes||catOf(x)!=='鞋') && (y==='ALL'||(x.dt||'').slice(0,4)===y) && x.s && x.f);
+  const m={};
+  ['喜欢','不错','一般','后悔'].forEach(s=>['A','B','C','D'].forEach(f=>{
+    const g=list.filter(x=>x.s===s && String(x.f||'').slice(0,1)===f);
+    const cnt={}; g.forEach(x=>{const k=catOf(x); cnt[k]=(cnt[k]||0)+1;});
+    const cc={}; g.forEach(x=>{ if(x.cl && x.cl!=='花色') cc[x.cl]=(cc[x.cl]||0)+1; });
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+    const topc=Object.entries(cc).sort((a,b)=>b[1]-a[1])[0];
+    const amt=g.reduce((s,x)=>s+(Number(x.p)||0),0);
+    m[s+f]={n:g.length, amt:Math.round(amt), avg:g.length?Math.round(amt/g.length):0, top:top?top[0]:'', col:topc?topc[0]:'', ids:g.map(x=>x.i)};
+  }));
+  return {m, list, miss:(y==='ALL'?ITEMS.filter(x=>!isRet(x)&&(S.incShoes||catOf(x)!=='鞋')).length:ITEMS.filter(x=>!isRet(x)&&(S.incShoes||catOf(x)!=='鞋')&&(x.dt||'').slice(0,4)===y).length)-list.length};
+}
+const MX_HAND={
+  '喜欢A':['你的衣柜核心，均价只要 ¥321','这 38 件里裤子是最多的单一品类，一共 11 条——你最常穿的不是好看的上衣，是能反复穿的那几条裤子。颜色几乎只剩黑、白、米，一件花色都没有。均价 ¥321，只有「喜欢但很少穿」那一格的一半。'],
+  '喜欢B':['最贵的一格，均价 ¥628','主角是针织和外套，加起来 22 件，都是有场合才穿的东西。喜欢，但日常轮不到。这一格压了 ¥21,358，是四个「喜欢」格里最贵的一个。'],
+  '喜欢C':['喜欢，但缺场合','裙装和连衣裙占了 10 件。你偏爱的其实是「穿上要有地方去」的那种衣服，而日常没有那些地方。均价 ¥366——喜欢的东西反而更贵，也更闲置。'],
+  '喜欢D':['没有','这一格是空的：你喜欢的衣服，没有一件是买回来完全没穿过的。'],
+  '不错A':['只有 5 件，但一直在穿','白 3、蓝 2，全是 T 恤和基础裤。你给它们的评价只是「不错」，身体却很诚实。典型评价低于实际使用率。'],
+  '不错B':['备用层，19 件','裤装 6 条、裙装 4 件。均价 ¥421，比「喜欢·偶尔」便宜一半——你不那么喜欢的，反而买得更克制。'],
+  '不错C':['最大的一格，43 件','吊带、T 恤、衬衫，不讨厌但也不够好。花色在这一格里出现了 5 件，是所有格子里最多的。这一格是「能穿但不心动」的仓库，也是真正该先动手的地方。'],
+  '不错D':['4 件，一次没穿','米 2、灰 2，裤装占一半。不讨厌，但从来没被拿起过。'],
+  '一般C':['25 件，¥7,545','米色 7 件最多——米色对你是个陷阱色，看着温柔，上身不提气色。均价 ¥302，这一格基本上是纯支出。'],
+  '一般D':['4 件，一次没穿','白 3 件。买入后完全没动过，是最该直接处理的一格。'],
+  '后悔C':['10 件，均价 ¥151','衬衫 3、裙装 3、T 恤 2。均价只有 ¥151——便宜的错，比贵的错更容易发生。'],
+  '后悔D':['5 件，¥580','配饰 2、针织 1、裤装 1。买回来一次没穿，直接沉底。']
+};
+
+/* ---------- 喜好分析（标签矩阵） ---------- */
+function quadHTML(){
+  const ANNL = ITEMS.filter(x=>x.s||x.f).length;
+  return `
+      <div class="fql">满意度</div>
+      <div class="chips" style="padding:0 0 12px">${['','喜欢','不错','一般','后悔'].map(v=>
+        `<button class="chip${S.fselS===v?' on':''}" data-act="fs" data-v="${v}"><span>${v||'全部'}</span></button>`).join('')}</div>
+      <div class="fql">频次</div>
+      <div class="chips" style="padding:0 0 12px">${[['','全部'],['A 常穿','A 常穿'],['B 偶尔','B 偶尔'],['C 很少','C 很少'],['D 没穿','D 没穿']].map(([v,t])=>
+        `<button class="chip${S.fselF===v?' on':''}" data-act="ff" data-v="${v}"><span>${t}</span></button>`).join('')}</div>
+      <div class="fql">季节<span class="fqh">可多选</span></div>
+      <div class="chips" style="padding:0 0 12px">
+        <button class="chip${!seSel().length?' on':''}" data-act="fse" data-v=""><span>全部</span></button>
+        ${['春','夏','秋','冬'].map(v=>
+        `<button class="chip${seSel().includes(v)?' on':''}" data-act="fse" data-v="${v}"><span>${v}</span></button>`).join('')}</div>
+      ${(()=>{
+        const mxy = S.mxYear || 'ALL';
+        const scope = ITEMS.filter(x=>x.st!=='已淘汰' && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy));
+        const list  = ITEMS.filter(x=>x.st!=='已淘汰' && (!S.fselS||x.s===S.fselS) && (!S.fselF||x.f===S.fselF) && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy)).sort((a,b)=>(b.w||0)-(a.w||0)||(b.p||0)-(a.p||0));
+        const sum = list.reduce((t,x)=>t+(x.p||0),0);
+        const worn = list.reduce((t,x)=>t+(Number(x.w)||0),0);
+        const seLbl = seSel().length? seSel().join('+') : '';
+        const ttl = (S.fselS||'全部') + (S.fselF?' · '+S.fselF:'') + (seLbl?' · '+seLbl:'');
+        const SS = ['喜欢','不错','一般','后悔'];
+        const FF = [['A 常穿','常穿'],['B 偶尔','偶尔'],['C 很少','很少'],['D 没穿','没穿']];
+        const cell = (s,f)=>{ let n=0,p=0; scope.forEach(x=>{ if((x.s||'未标')===s && (x.f||'未标')===f){ n++; p+=x.p||0; } }); return {n,p}; };
+        const rows = SS;
+        const cols = FF;
+        const missN = scope.filter(x=>!SS.includes(x.s||'未标')||!FF.some(([v])=>(x.f||'未标')===v)).length;
+        const rowVals = r => cols.reduce((t,[c])=>{ const v=cell(r,c); return {n:t.n+v.n, p:t.p+v.p}; }, {n:0,p:0});
+        let mx = 1; rows.forEach(r=>{ const v=rowVals(r); if(v.p>mx) mx=v.p; });
+        const heat = p => !p ? 'background:#F5F3EC' : `background:rgba(26,26,26,${(0.08+0.5*Math.min(1,p/mx)).toFixed(2)})`;
+        const xing = {喜欢:'#1A1A1A', 不错:'#4F4F4F', 一般:'#8A8A8A', 后悔:'#C0C0C0', 未标:'#E0E0E0'};
+        const scopeSum = scope.reduce((t,x)=>t+(x.p||0),0);
+        const noseason = seSel().length ? ITEMS.filter(x=>x.st!=='已淘汰' && !sgArr(x).length).length : 0;
+        return `
+        <div class="qhead"><b>${ttl}</b><span>${list.length} 件 · ${money(sum)} · 穿过 ${worn} 次</span></div>
+        <div class="mtxcap">结构（${seSel().length?seSel().join('+')+'季': '全部季节'} · ${scope.length} 件 · ${money(scopeSum)}）　A 常穿 / B 偶尔 / C 很少 / D 没穿</div>
+        <div class="mtxwrap"><table class="mtx">
+          <tr><th class="rl">满意 / 频次</th>${cols.map(([,t])=>`<th>${t}</th>`).join('')}<th class="tot">合计</th></tr>
+          ${rows.map(r=>{ const rv=rowVals(r); return `<tr><th class="rl${S.fselS===r?' on':''}">${r}</th>
+            ${cols.map(([c])=>{ const v=cell(r,c); const on = (S.fselS===r && S.fselF===c); return `<td style="${heat(v.p)}" class="c${on?' on':''}${S.fselS===r?' r':''}${S.fselF===c?' f':''}" data-act="mtx" data-s="${r}" data-f="${c}"><div class="mcell"><b>${v.n||'0'}</b><span>${v.n?money(Math.round(v.p)):'—'}</span></div></td>`; }).join('')}
+            <td class="tot" data-act="mtx" data-s="${r}" data-f=""><div class="mcell"><b>${rv.n}</b><span>${money(Math.round(rv.p))}</span></div></td></tr>`; }).join('')}
+        </table></div>
+        <div class="mbars">
+          ${rows.map(r=>{ const rv=rowVals(r); return `<div class="mbar" data-act="mtx" data-s="${r}" data-f=""><span class="lb">${r}</span><span class="tr"><i style="width:${Math.round(rv.p/(scopeSum||1)*100)}%;background:${xing[r]}"></i></span><span class="vl">${rv.n} 件 ${money(Math.round(rv.p))}</span></div>`; }).join('')}
+        </div>
+        ${(S.fselS||S.fselF||seSel().length)?`<div class="qlink"><b>${esc(S.fselS||'全部满意度')}${S.fselF?' · '+esc(S.fselF):''}${seSel().length?' · '+esc(seSel().join('+')):''}</b><span>${list.length} 件</span><button data-act="fclear">清除</button></div>`:''}
+        <div class="hint" style="margin:8px 0 10px">格子可以直接点，点哪块下面就列哪块的衣服。色块越深＝这块压的钱越多，格子内是件数和合计金额；结构只看季节，已淘汰不计。明细列表按上面三个标签筛，按穿着次数排序。${missN?`另有 ${missN} 件没打满意度或频次，不进矩阵。`:''}${noseason?`另有 ${noseason} 件没标季节，选季节时不计。`:''}</div>
+        ${list.length?`<div class="rlist slist">${list.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.f||'未标频次')} · ${esc(x.s||'未标满意度')} · ${money(x.p)}</span></div><span class="n">${x.w||0} 次</span>${x.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>`
+        :`<div class="hint">这个组合下没有衣服。</div>`}`;
+      })()}
+      <div class="pend" style="margin-top:10px"><div class="ph-row"><div><b>${ANNL<ITEMS.length?'还有 '+(ITEMS.length-ANNL)+' 件没标注':'全部标完了'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">一件两下</span></div>
+      <button class="mini" data-act="annot">开始标注</button></div></div>`;
+}
+
+/* ---------- 分析：报告 ---------- */
+function rateOf(arr){ const ok=arr.filter(x=>['喜欢','不错'].includes(x.s)).length, e=arr.filter(x=>x.s).length; return e?Math.round(ok/e*100):null; }
+function renderReport(){
+  const live=ITEMS.filter(x=>!isRet(x));
+  const allSp=ITEMS.filter(x=>x.dt).reduce((s,x)=>s+(Number(x.p)||0),0);
+  const yrs=[...new Set(ITEMS.filter(x=>x.dt).map(x=>x.dt.slice(0,4)))].sort().reverse();
+  const yrRows=yrs.map(y=>{ const a=ITEMS.filter(x=>x.dt&&x.dt.slice(0,4)===y); return [y,a.length,Math.round(a.reduce((s,x)=>s+(Number(x.p)||0),0)),rateOf(a)]; });
+  const byCat={}; live.forEach(x=>{ const k=catOf(x); (byCat[k]=byCat[k]||[]).push(x); });
+  const catRows=Object.entries(byCat).filter(([,a])=>a.length>=2).map(([k,a])=>[k,a.length,rateOf(a)]).filter(r=>r[2]!=null).sort((a,b)=>b[2]-a[2]);
+  const bands=[[0,100,'100 以下'],[100,300,'100–300'],[300,500,'300–500'],[500,1000,'500–1000'],[1000,1e9,'1000 以上']];
+  const bandRows=bands.map(([lo,hi,t])=>{ const a=live.filter(x=>(Number(x.p)||0)>=lo&&(Number(x.p)||0)<hi); return [t,a.length,rateOf(a)]; }).filter(r=>r[1]);
+  const floral=live.filter(x=>x.cl==='花色'||/格纹|印花|碎花|波点|条纹拼/.test(x.n||''));
+  const floralWorn=floral.filter(x=>(x.w||0)>=8).length;
+  const nat=live.filter(x=>/棉|羊毛|羊绒|真丝|丝|亚麻|麻|毛/.test(String(x.m||'')));
+  const worn=live.filter(x=>(x.w||0)>0);
+  const tiers=[[0,30,'30 以内'],[30,80,'30–80'],[80,1e9,'80 以上']];
+  const tierRows=tiers.map(([lo,hi,t])=>[t,worn.filter(x=>{const c=(Number(x.p)||0)/(x.w||1); return c>=(lo||0.01)&&c<hi;}).length]);
+  const dead=ITEMS.filter(x=>x.st==='已淘汰');
+  const txt=[];
+  txt.push('【衣橱报告 · 生成于 '+todayStr()+'】');
+  txt.push('在库 '+live.length+' 件，历史累计 ¥'+Math.round(allSp).toLocaleString()+'。');
+  txt.push(''); txt.push('一、各年份');
+  yrRows.forEach(([y,n,p,r])=>txt.push(' '+y+'：'+n+' 件 / ¥'+p.toLocaleString()+(r!=null?' / 满意率 '+r+'%':'')));
+  txt.push(''); txt.push('二、品类成功率（满意=喜欢+不错）');
+  catRows.forEach(([k,n,r])=>txt.push(' '+k+'：'+n+' 件 / '+r+'%'));
+  txt.push(''); txt.push('三、价格带成功率');
+  bandRows.forEach(([t,n,r])=>txt.push(' '+t+'：'+n+' 件 / '+(r==null?'—':r+'%')));
+  txt.push(''); txt.push('四、颜色与花色');
+  txt.push(' 花色/图案单品 '+floral.length+' 件，其中穿过 8 次以上的 '+floralWorn+' 件。');
+  txt.push(''); txt.push('五、材质');
+  txt.push(' 天然材质（棉毛丝麻）'+nat.length+' 件，占在库 '+(live.length?Math.round(nat.length/live.length*100):0)+'%。');
+  txt.push(''); txt.push('六、回本（估算，口径待校准）');
+  txt.push(' 有穿着次数记录的 '+worn.length+' 件里，单次成本：'+tierRows.map(([t,n])=>t+' '+n+' 件').join('、')+'。');
+  if(worn.length<60) txt.push(' 只有 '+worn.length+' 件有穿着次数，样本太少，这一节现在还说明不了什么，等打卡攒起来再看。');
+  txt.push(' 注：每件一年该怎么算、跨季怎么摊、服役几年，都还没定；这一节只呈现单次成本，不做判断。');
+  txt.push(''); txt.push('七、淘汰');
+  txt.push(' 已淘汰 '+dead.length+' 件，当年花掉 ¥'+Math.round(dead.reduce((s,x)=>s+(Number(x.p)||0),0)).toLocaleString()+'。');
+
+  const html=`<div class="sec-title" style="margin-top:2px"><span class="t">衣橱报告</span><span class="m">${todayStr()}</span></div>
+    <div class="hint" style="margin:0 0 10px">${live.length} 件在库 · 累计 ¥${Math.round(allSp).toLocaleString()} · 已淘汰 ${dead.length} 件</div>
+    <div class="rptsec">一、各年份 <span style="font-size:10px;color:#A0A0A0;font-family:var(--sans);font-weight:400">件数 / 花费 / 满意率</span></div>
+    ${yrRows.map(([y,n,p,r])=>`<div class="frow"><span class="fn">${y}</span><div class="ft"><i style="width:${Math.max(3,Math.round(p/Math.max(1,...yrRows.map(z=>z[2]))*100))}%"></i></div><span class="fv">¥${p.toLocaleString()}</span><span class="fc">${n} 件</span></div>`).join('')}
+    <div class="rptsec">二、品类成功率</div>
+    ${catRows.map(([k,n,r])=>`<div class="frow"><span class="fn">${k}</span><div class="ft"><i style="width:${r}%;background:#1A1A1A"></i></div><span class="fv">${r}%</span><span class="fc">${n} 件</span></div>`).join('')}
+    <div class="rptsec">三、价格带成功率</div>
+    ${bandRows.map(([t,n,r])=>`<div class="frow"><span class="fn" style="width:64px">${t}</span><div class="ft"><i style="width:${r||0}%;background:#1A1A1A"></i></div><span class="fv">${r==null?'—':r+'%'}</span><span class="fc">${n} 件</span></div>`).join('')}
+    <div class="rptsec">四、颜色与花色</div>
+    <p style="font-size:11px;line-height:1.8;color:#6A6A6A">花色／图案单品 ${floral.length} 件，其中穿过 8 次以上的 ${floralWorn} 件。常穿组里花色本来就少，这是你衣柜最稳定的一条规律。</p>
+    <div class="rptsec">五、材质</div>
+    <p style="font-size:11px;line-height:1.8;color:#6A6A6A">填了材质的里面，天然材质（棉毛丝麻）${nat.length} 件。没填材质的不算在比例里。</p>
+    <div class="rptsec">六、回本 <span style="font-size:10px;color:#8A8A8A;font-family:var(--sans);font-weight:400">估算 · 口径未定</span></div>
+    <p style="font-size:11px;line-height:1.8;color:#6A6A6A">有穿着次数记录的 ${worn.length} 件里，单次成本 ${tierRows.map(([t,n])=>t+' '+n+' 件').join('、')}。${worn.length<60?'只有 '+worn.length+' 件有穿着次数，样本太少，这一节现在还说明不了什么。':''}「一年至少穿 4 次」这个门槛、跨季单品怎么摊、服役年限，都还只是我拍的假设，所以这里只报单次成本，不下结论。</p>
+    <div class="rptsec">七、淘汰</div>
+    <p style="font-size:11px;line-height:1.8;color:#6A6A6A">已淘汰 ${dead.length} 件，当年花掉 ¥${Math.round(dead.reduce((s,x)=>s+(Number(x.p)||0),0)).toLocaleString()}。</p>
+    <div class="sh-actions"><button class="btn ghost" data-act="close">关闭</button><button class="btn" data-act="rptcopy">复制文本</button></div>
+    <textarea id="rptBox" style="display:none">${esc(txt.join('\n'))}</textarea>
+    <div style="height:8px"></div>`;
+  openSheet(html);
+}
+
 function renderMe(){
   const el = document.getElementById('v-me');
   const {years, bars} = spendBars();
@@ -3044,91 +3503,130 @@ function renderMe(){
     <div class="fold${open[k]?' open':''}" data-act="fold" data-k="${k}"><span class="ft">${title}</span><span class="fm">${meta}</span><i class="fv">›</i></div>
     ${open[k]?`<div class="foldbody">${body}</div>`:''}`;
 
-  el.innerHTML = `
-    <div style="font-size:10px;color:#CFC7B8;text-align:right;margin:-2px 2px 2px">${APP_VER}</div>
-    <div class="sec-title" style="margin-top:2px"><span class="t">花销</span><span class="m">${S.spendYear==='ALL'?'按年':'按月'}</span></div>
-    <div class="chips" style="padding:0 0 12px">${['ALL'].concat(years.slice().reverse()).map(y=>
-      `<button class="chip${S.spendYear===y?' on':''}" data-act="syear" data-y="${y}"><span>${y==='ALL'?'全部':'20'+y.slice(2)}</span></button>`).join('')}</div>
-    <div class="spendtop">
-      <div><span class="big">¥${Math.round(sum).toLocaleString('zh-CN')}</span>
-        <span class="sm">${cnt} 件${cnt?` · 均价 ¥${Math.round(sum/cnt)}`:''}</span></div>
-      <span class="yrs">${S.spendYear==='ALL'?`${years.length} 个年份` : S.spendYear+' 年'}</span>
-    </div>
-    <div class="chart">${bars.map(b=>`
-      <div class="col${S.spendSel===b.key?' on':''}" data-act="sbar" data-k="${b.key}">
-        <span class="vlab">${b.amount?fmtMoney(b.amount):''}<em>${b.count?b.count+'件':''}</em></span>
-        <i class="bar" style="height:${Math.max(b.amount?6:2, Math.round(b.amount/max*118))}px"></i>
-      </div>`).join('')}</div>
-    <div class="xaxis">${bars.map(b=>`<span class="${S.spendSel===b.key?'on':''}">${b.label}</span>`).join('')}</div>
-    ${S.spendYear==='ALL'
-      ? `<div class="hint">点年份柱子进到那一年，看每月花了多少。</div>`
-      : (S.spendSel
-        ? `<div class="mheads"><b>${S.spendYear} 年 ${S.spendSel} 月</b><span>${list.length} 件 · ¥${Math.round(list.reduce((s,x)=>s+(x.p||0),0)).toLocaleString('zh-CN')}</span></div>
-           <div class="olist">${list.map(x=>`<div class="orow" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="ot"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.dt.slice(5))}</span></div><span class="op">${money(x.p)}</span>${x.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>`
-        : `<div class="hint">点上面任意一个月的柱子，看那个月买了什么。</div>`)}
-    ${noDate?`<div class="hint">另有 ${noDate} 件没填购买日期，没算进年份里。</div>`:''}
+  const sy = S.spendYear || 'ALL';
+  const SP = spendOf(sy);
+  const mlist = (S.spendSel && sy!=='ALL') ? monthItems() : [];
+  const sty = S.stYear || 'ALL';
+  const season = S.stSeason || '冬';
+  const ST = structOf(sty, season);
+  const my = S.mxYear || 'ALL';
+  const MX = mxOf(my);
+  let stList=[], stTitle='';
+  if(S.stPick){
+    const [prn,psn]=S.stPick.split('|');
+    const row=ST.rows.find(r=>r.rn===prn);
+    if(row){
+      if(!psn){ stTitle=prn+' · 全部 '+row.n+' 件'; stList=row.ids.map(id=>itemById(id)).filter(Boolean); }
+      else { const sg=row.segs.find(g=>g[0]===psn); if(sg){ stTitle=prn+' · '+psn+' · '+sg[1]+' 件'; stList=sg[2].map(id=>itemById(id)).filter(Boolean); } }
+    }
+  }
+  const cel = S.mxCell || '喜欢A';
+  const monthMax = Math.max(1, ...SP.months);
+  const topM = SP.months.indexOf(Math.max(...SP.months));
+  const flowMax = Math.max(1, ...SP.flow.map(f=>f.p));
+  const SS4 = ['喜欢','不错','一般','后悔'];
+  const FF4 = [['A','常穿'],['B','偶尔'],['C','很少'],['D','没穿']];
+  let mxCells = '';
+  SS4.forEach(sv=>{
+    mxCells += `<tr><th class="rl">${sv}</th>`;
+    let rn=0, rp=0;
+    FF4.forEach(([fv])=>{
+      const c = MX.m[sv+fv]; rn+=c.n; rp+=c.amt;
+      mxCells += `<td class="c${cel===sv+fv?' on':''}" data-act="mxcell" data-k="${sv+fv}"><div class="mcell"><b>${c.n||'0'}</b><span>${c.n?fmtMoney(c.amt):'—'}</span></div></td>`;
+    });
+    mxCells += `<td class="tot"><div class="mcell"><b>${rn}</b><span>${fmtMoney(rp)}</span></div></td></tr>`;
+  });
+  let mxFoot='<tr><th class="rl">合计</th>';
+  let grand=0, grandP=0;
+  FF4.forEach(([fv])=>{
+    const t = SS4.reduce((acc,sv)=>({n:acc.n+MX.m[sv+fv].n, p:acc.p+MX.m[sv+fv].amt}),{n:0,p:0});
+    grand+=t.n; grandP+=t.p;
+    mxFoot += `<td class="tot"><div class="mcell"><b>${t.n}</b><span>${fmtMoney(t.p)}</span></div></td>`;
+  });
+  mxFoot += `<td class="tot"><div class="mcell"><b>${grand}</b><span>${fmtMoney(grandP)}</span></div></td></tr>`;
+  const mc = MX.m[cel];
+  let mTitle, mBody;
+  if(!mc || !mc.n){ mTitle='这一格没有衣服'; mBody='这个组合目前是空的。'; }
+  else if(my==='ALL' && MX_HAND[cel]){ mTitle=MX_HAND[cel][0]; mBody=MX_HAND[cel][1]; }
+  else {
+    mTitle = mc.n+' 件，均价 ¥'+mc.avg;
+    mBody = '这一格里最多的是'+(mc.top||'—')+(mc.col?'，主色是'+mc.col:'')+'。合计 ¥'+mc.amt.toLocaleString('zh-CN')+'。';
+  }
+  const celItems = mc ? mc.ids.slice(0,12).map(id=>itemById(id)).filter(Boolean) : [];
 
-    <div class="sec-title"><span class="t">衣柜结构</span><span class="m">季节 × 品类</span></div>
-    ${closetStructHTML()}
-    <div class="sec-title"><span class="t">风格分析</span><span class="m">在库 ${ITEMS.length} 件</span></div>
-    <div class="foldtitle">最近常穿 · 近 3 个月</div>
-    ${wearCats.length?`<div class="chips wchips" style="padding:0 0 10px">${wearCats.map(c=>
-      `<button class="chip${wearCat===c?' on':''}" data-act="wcat" data-c="${esc(c)}"><span>${esc(c)} ${byCat[c].length}</span></button>`).join('')}</div>
-      <div class="rlist">${recentList.map(x=>`<div class="t5" data-act="item" data-r="${x.it.i}">${pic(x.it,'')}<div class="tx"><b>${esc(x.it.n)}</b><span>${esc(x.it.c)} · ${esc(x.it.b||'—')}</span></div><span class="n">${x.n} 次</span>${x.it.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>
-      ${byCat[wearCat].length>10?`<div class="hint">这个品类只显示最常穿的前 10 件。</div>`:''}`
-      : `<div class="hint">近 3 个月还没有打卡记录，去「日历」记一套就有了。</div>`}
-    <div style="height:12px"></div>
+  el.innerHTML = `
+    <div style="font-size:10px;color:#C8C8C8;text-align:right;margin:-2px 2px 2px">${APP_VER}</div>
+    <div class="sec-title" style="margin-top:2px"><span class="t">消费分析</span><span class="m">${ypHTML('sp')}</span></div>
+    <div class="spendtop">
+      <div><span class="big">¥${Math.round(SP.spend).toLocaleString('zh-CN')}</span>
+        <span class="sm">${SP.n} 件${SP.n?' · 均价 ¥'+SP.avg.toLocaleString('zh-CN'):''}</span></div>
+      <span class="yrs">${sy==='ALL'?'全部年份':sy+' 年买入'}</span>
+    </div>
+    <div class="sbar"><i class="ok" style="width:${SP.rate}%"></i><i class="no" style="width:${SP.regret}%"></i></div>
+    <div class="slg"><span>满意 ${SP.rate}%（喜欢+不错 ${SP.nok} 件）</span><span>后悔 ${SP.regret}%（含「一般」${SP.nbad} 件）</span></div>
+    <div class="four">
+      <div><b>${SP.like}</b><span>喜欢</span></div>
+      <div><b>${SP.good}</b><span>不错</span></div>
+      <div><b>${SP.gray}</b><span>一般</span></div>
+      <div><b>${SP.bad}</b><span>后悔</span></div>
+    </div>
+    <div class="costline"><span>每件满意成本 ¥${SP.persat.toLocaleString('zh-CN')}</span><span>每件喜欢成本 ¥${SP.perlike.toLocaleString('zh-CN')}</span></div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px">
+      <div class="shead"><b>月度花费</b><span>${sy==='ALL'?'全部年份不按月拆':(monthMax>1?((topM+1)+' 月 ¥'+Math.round(SP.months[topM]).toLocaleString('zh-CN')+'，最高'):'')}</span></div>
+      ${sy==='ALL'
+        ? `<div class="hint" style="margin:0;padding:14px 0">切到具体年份，才按月看。</div>`
+        : `<div class="chart" style="height:118px">${SP.months.map((v,i)=>`
+            <div class="col" data-act="sbar" data-m="${i+1}"><span class="vlab">${v?fmtMoney(v):''}</span><i class="bar" style="height:${v?Math.max(6,Math.round(v/monthMax*110)):0}px;${S.spendSel===i+1?'background:#5A5A5A':''}"></i></div>`).join('')}</div>
+          <div class="xaxis">${SP.months.map((v,i)=>`<span class="${S.spendSel===i+1?'on':''}">${i+1}</span>`).join('')}</div>`
+          + (S.spendSel ? `<div class="mheads" style="margin-top:14px"><b>${sy} 年 ${S.spendSel} 月</b><span>${mlist.length} 件 · ¥${Math.round(mlist.reduce((t,x)=>t+(Number(x.p)||0),0)).toLocaleString('zh-CN')}</span></div>
+          ${mlist.length?`<div class="slist" id="monthList">${mlist.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc((x.dt||'').slice(5,10))} · ${money(x.p)}</span></div><span class="n">${x.w?x.w+' 次':'—'}</span></div>`).join('')}</div>`:'<div class="hint">这个月没有记录。</div>'}` : '<div class="hint" style="margin:8px 0 0">点任意一根柱子，看那个月买了什么。</div>')}
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px">
+      <div class="shead"><b>钱流向哪</b><span>${sy==='ALL'?'全部年份':'只算当年买入'}</span></div>
+      ${SP.flow.length?SP.flow.map(f=>`<div class="frow"><span class="fn">${f.g}</span><div class="ft"><i style="width:${Math.round(f.p/flowMax*100)}%"></i></div><span class="fv">¥${f.p.toLocaleString('zh-CN')}</span><span class="fc">${f.n} 件</span></div>`).join(''):'<div class="hint" style="margin:0">这个年份没有记录。</div>'}
+    </div>
+
+    <div class="sec-title"><span class="t">衣柜结构</span><span class="m">${ypHTML('st')}</span></div>
+    <div class="sstabs">${['冬','春','夏','秋'].map(x=>`<button class="sstab${season===x?' on':''}" data-act="stseason" data-s="${x}">${x}</button>`).join('')}</div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px">
+      <div class="sstotal"><b>${season}</b><span>${ST.tot} 件可穿</span></div>
+      ${ST.rows.map(r=>{
+        const mxv = Math.max(1, ...ST.rows.map(z=>z.n));
+        if(!r.n) return `<div class="ssr z"><span class="n">${r.rn}</span><div class="bar"></div><span class="v">0</span></div>`;
+        return `<div class="ssr"><span class="n" data-act="stpick" data-r="${r.rn}" data-s="">${r.rn}</span><div class="bar">${r.segs.map((sg,k)=>`<i data-act="stpick" data-r="${r.rn}" data-s="${esc(sg[0])}" style="width:${(sg[1]/mxv*100).toFixed(2)}%;background:${SCOL[k%6]}"></i>`).join('')}</div><span class="v" data-act="stpick" data-r="${r.rn}" data-s="">${r.n}</span></div>`
+          + (r.segs.length>1?`<div class="sleg">${r.segs.map((sg,k)=>`<span><i style="background:${SCOL[k%6]}"></i>${sg[0]} ${sg[1]}</span>`).join('')}</div>`:'');
+      }).join('')}
+      ${stList.length?`<div class="mheads" style="margin-top:14px"><b>${stTitle}</b><span>${stList.length} 件 · ¥${Math.round(stList.reduce((t,x)=>t+(Number(x.p)||0),0)).toLocaleString('zh-CN')}</span></div>
+      <div class="slist" id="stList">${stList.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.f||'未标')} · ${money(x.p)}</span></div><span class="n">${x.w?x.w+' 次':'—'}</span></div>`).join('')}</div>
+      <div class="hint" style="margin:6px 2px 0">滚动看全部，点一件进详情</div>`:''}
+      <p class="ssins">${ST.tot===0 ? '这个季节没有可穿的单品。'
+        : ST.tot<25 ? `这年${season}只进了 ${ST.tot} 件：${ST.rows.filter(r=>r.n).map(r=>r.rn+' '+r.n).join('、')}。样本不多，看比例意义有限。`
+        : (season==='冬'&&ST.pants) ? `上装 ${ST.up} 件，裤装只有 ${ST.pants} 条——冬天想穿裤子你只有 ${ST.pants} 个选择，其余靠 ${ST.skirts} 条裙子配打底裤。`
+        : `上装 ${ST.up} 件对下装 ${ST.down} 件，比例正常。`}</p>
+    </div>
+    <div class="hint" style="margin:8px 2px 0">${sty==='ALL'?'全部年份看整个衣柜':'选年份看的是这一年买进、现在还在库的东西'}${S.incShoes?' · 含鞋':' · 不含鞋'}</div>
+
+    <div class="sec-title"><span class="t">喜好分析</span><span class="m">${ypHTML('mx')}</span></div>
+    ${quadHTML()}
+    <div class="hint" style="margin:10px 2px 0">${(S.mxYear&&S.mxYear!=='ALL')?S.mxYear+' 年买入':'全部年份'} · 已淘汰不计</div>
+
+    <div class="sec-title"><span class="t">生成报告</span><span class="m">一次性</span></div>
+    <div class="rptcard">
+      <p>这三块是看板：你自己切年份、自己点格子。报告不一样，是一次生成一份完整文档，可以存下来对比。</p>
+      <div class="rptlist">
+        <span>各年份花费与满意率</span>
+        <span>品类成功率 · 价格带成功率</span>
+        <span>颜色与花色规律</span>
+        <span>材质结构</span>
+        <span>回本分析（估算 · 口径未定）</span>
+        <span>淘汰记录</span>
+      </div>
+      <button class="rptbtn" data-act="rpt">生成报告</button>
+    </div>
+
     <div class="sec-title"><span class="t">设置</span><span class="m">全局生效</span></div>
     <div class="setrow" data-act="tagsopen"><div><b>标签管理</b><span>品类 · 风格 · 场景，改一次全 App 跟着变</span></div><i>›</i></div>
-    ${fold('quad','按标签找 / 看结构','满意度 × 频次 × 季节', `
-      <div class="fql">满意度</div>
-      <div class="chips" style="padding:0 0 12px">${['','喜欢','不错','一般','后悔'].map(v=>
-        `<button class="chip${S.fselS===v?' on':''}" data-act="fs" data-v="${v}"><span>${v||'全部'}</span></button>`).join('')}</div>
-      <div class="fql">频次</div>
-      <div class="chips" style="padding:0 0 12px">${[['','全部'],['A 常穿','A 常穿'],['B 偶尔','B 偶尔'],['C 很少','C 很少'],['D 没穿','D 没穿']].map(([v,t])=>
-        `<button class="chip${S.fselF===v?' on':''}" data-act="ff" data-v="${v}"><span>${t}</span></button>`).join('')}</div>
-      <div class="fql">季节<span class="fqh">可多选</span></div>
-      <div class="chips" style="padding:0 0 12px">
-        <button class="chip${!seSel().length?' on':''}" data-act="fse" data-v=""><span>全部</span></button>
-        ${['春','夏','秋','冬'].map(v=>
-        `<button class="chip${seSel().includes(v)?' on':''}" data-act="fse" data-v="${v}"><span>${v}</span></button>`).join('')}</div>
-      ${(()=>{
-        const scope = ITEMS.filter(x=>x.st!=='已淘汰' && sgHit(x));
-        const list  = tagList();
-        const sum = list.reduce((t,x)=>t+(x.p||0),0);
-        const worn = list.reduce((t,x)=>t+(Number(x.w)||0),0);
-        const seLbl = seSel().length? seSel().join('+') : '';
-        const ttl = (S.fselS||'全部') + (S.fselF?' · '+S.fselF:'') + (seLbl?' · '+seLbl:'');
-        const SS = ['喜欢','不错','一般','后悔'];
-        const FF = [['A 常穿','常穿'],['B 偶尔','偶尔'],['C 很少','很少'],['D 没穿','没穿']];
-        const cell = (s,f)=>{ let n=0,p=0; scope.forEach(x=>{ if((x.s||'未标')===s && (x.f||'未标')===f){ n++; p+=x.p||0; } }); return {n,p}; };
-        const rows = SS.concat(scope.some(x=>!SS.includes(x.s||'未标'))?['未标']:[]);
-        const cols = FF.concat(scope.some(x=>!FF.some(([v])=>(x.f||'未标')===v))?[['未标','未标']]:[]);
-        const rowVals = r => cols.reduce((t,[c])=>{ const v=cell(r,c); return {n:t.n+v.n, p:t.p+v.p}; }, {n:0,p:0});
-        let mx = 1; rows.forEach(r=>{ const v=rowVals(r); if(v.p>mx) mx=v.p; });
-        const heat = p => !p ? 'background:#F5F3EC' : `background:rgba(141,156,127,${(0.08+0.5*Math.min(1,p/mx)).toFixed(2)})`;
-        const xing = {喜欢:'#8D9C7F', 不错:'#A9B79C', 一般:'#C9BCA0', 后悔:'#B98C63', 未标:'#9AA0A6'};
-        const scopeSum = scope.reduce((t,x)=>t+(x.p||0),0);
-        const noseason = seSel().length ? ITEMS.filter(x=>x.st!=='已淘汰' && !sgArr(x).length).length : 0;
-        return `
-        <div class="qhead"><b>${ttl}</b><span>${list.length} 件 · ${money(sum)} · 穿过 ${worn} 次</span></div>
-        <div class="mtxcap">结构（${seSel().length?seSel().join('+')+'季': '全部季节'} · ${scope.length} 件 · ${money(scopeSum)}）　A 常穿 / B 偶尔 / C 很少 / D 没穿</div>
-        <div class="mtxwrap"><table class="mtx">
-          <tr><th class="rl">满意 / 频次</th>${cols.map(([,t])=>`<th>${t}</th>`).join('')}<th class="tot">合计</th></tr>
-          ${rows.map(r=>{ const rv=rowVals(r); return `<tr><th class="rl${S.fselS===r?' on':''}">${r}</th>
-            ${cols.map(([c])=>{ const v=cell(r,c); const on = (S.fselS===r && S.fselF===c); return `<td style="${heat(v.p)}" class="c${on?' on':''}${S.fselS===r?' r':''}${S.fselF===c?' f':''}" data-act="mtx" data-s="${r}" data-f="${c}"><div class="mcell"><b>${v.n||'0'}</b><span>${v.n?money(Math.round(v.p)):'—'}</span></div></td>`; }).join('')}
-            <td class="tot" data-act="mtx" data-s="${r}" data-f=""><div class="mcell"><b>${rv.n}</b><span>${money(Math.round(rv.p))}</span></div></td></tr>`; }).join('')}
-        </table></div>
-        <div class="mbars">
-          ${rows.map(r=>{ const rv=rowVals(r); return `<div class="mbar" data-act="mtx" data-s="${r}" data-f=""><span class="lb">${r}</span><span class="tr"><i style="width:${Math.round(rv.p/(scopeSum||1)*100)}%;background:${xing[r]}"></i></span><span class="vl">${rv.n} 件 ${money(Math.round(rv.p))}</span></div>`; }).join('')}
-        </div>
-        ${(S.fselS||S.fselF||seSel().length)?`<div class="qlink"><b>${esc(S.fselS||'全部满意度')}${S.fselF?' · '+esc(S.fselF):''}${seSel().length?' · '+esc(seSel().join('+')):''}</b><span>${list.length} 件</span><button data-act="fclear">清除</button></div>`:''}
-        <div class="hint" style="margin:8px 0 10px">格子可以直接点，点哪块下面就列哪块的衣服。色块越深＝这块压的钱越多，格子内是件数和合计金额；结构只看季节，已淘汰不计。明细列表按上面三个标签筛，按穿着次数排序。${noseason?`另有 ${noseason} 件没标季节，选季节时不计。`:''}</div>
-        ${list.length?`<div class="rlist">${list.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.f||'未标频次')} · ${esc(x.s||'未标满意度')} · ${money(x.p)}</span></div><span class="n">${x.w||0} 次</span>${x.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>`
-        :`<div class="hint">这个组合下没有衣服。</div>`}`;
-      })()}
-      <div class="pend" style="margin-top:10px"><div class="ph-row"><div><b>${ann<ITEMS.length?'还有 '+(ITEMS.length-ann)+' 件没标注':'全部标完了'}</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">一件两下</span></div>
-      <button class="mini" data-act="annot">开始标注</button></div></div>`)}
+
     ${fold('dead','已淘汰', dead.length+' 件', (()=>{
       if(!dead.length) return '<div class="hint">没有淘汰的衣服。</div>';
       const byK={}, byF={};
@@ -3156,15 +3654,16 @@ function renderMe(){
       ${dead.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.fa||'—')} · ${money(x.p)}</span></div></div>`).join('')}`;
     })())}
     ${fold('sync','待同步', pend+' 条', `
-      <div class="pend"><div class="ph-row"><div><b>${pend?`未写回表格 ${pend} 条`:'没有待同步的内容，表里已是最新'}</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">${pend?'点生成文本发给我写回表格；已经写过就点清空':'表里已是最新，历史缓存已自动忽略'}</span></div>
+      <div class="pend"><div class="ph-row"><div><b>${pend?`未写回表格 ${pend} 条`:'没有待同步的内容，表里已是最新'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">${pend?'点生成文本发给我写回表格；已经写过就点清空':'表里已是最新，历史缓存已自动忽略'}</span></div>
       <div style="display:flex;gap:8px"><button class="mini ghost" data-act="dump">导出</button>${pend?'<button class="mini ghost" data-act="pclear">清空本机</button>':''}</div></div></div>`)}
     ${fold('backup','备份 / 恢复', (NEW_ITEMS.length+LOCAL_CK.length+Object.keys(ANNOT).length)+' 条本机记录', `
-      <div class="pend"><div class="ph-row"><div><b>本机备份</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">换手机或清缓存前先存一份</span></div>
+      <div class="pend"><div class="ph-row"><div><b>本机备份</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">换手机或清缓存前先存一份</span></div>
       <button class="mini" data-act="bkdump">导出备份</button></div></div>
-      <div class="pend" style="margin-top:8px"><div class="ph-row"><div><b>从备份恢复</b><span style="display:block;font-size:10.5px;color:#8E9187;margin-top:4px">粘贴之前存的那段文本</span></div>
+      <div class="pend" style="margin-top:8px"><div class="ph-row"><div><b>从备份恢复</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">粘贴之前存的那段文本</span></div>
       <button class="mini" data-act="bkrestore">恢复</button></div></div>`)}
     <div class="note">数据来自飞书多维表格「衣橱账本」，共 ${ITEMS.length} 条。页面是本地副本：浏览和标注即时生效，要落到表里得把记录同步回去。</div>
     <div style="height:8px"></div>`;
+  const ypm=document.getElementById('yp_sp');
 }
 
 /* ---------- 保存与导出 ---------- */
@@ -3280,10 +3779,11 @@ function setTab(k){
   S.tab = k;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+k));
-  const t = {wardrobe:['衣橱',ITEMS.length+' 件在库'], cal:['打卡','提前排好，早上不用想'], look:['搭配','从库里凑一套'], me:['我','账本与诊断']}[k];
+  const t = {wardrobe:['衣橱',ITEMS.filter(x=>!isRet(x)).length+' 件在库'], cal:['打卡','提前排好，早上不用想'], look:['搭配','从库里凑一套'], me:['分析','账本与诊断']}[k];
   document.getElementById('tbTitle').textContent = t[0];
   document.getElementById('tbSub').textContent = t[1];
   document.getElementById('tbRight').textContent = '';
+  const fab=document.getElementById('fab'); if(fab) fab.classList.toggle('on', k==='wardrobe');
   if(k==='wardrobe') renderWardrobe();
   if(k==='cal') renderCal();
   if(k==='look'){ if(S.looks===undefined) S.looks=null; renderLook(); }
@@ -3293,11 +3793,19 @@ function setTab(k){
 
 function a2key(el){ return el.dataset.k; }
 document.addEventListener('click', e=>{
+  const lifted = document.querySelector('.ps.lift');
+  if(lifted && lifted.dataset.fresh==='1'){ delete lifted.dataset.fresh; return; }
+  if(lifted && !e.target.closest('.rm')) lifted.classList.remove('lift');
   const el = e.target.closest('[data-act]'); if(!el) return;
   const a = el.dataset.act;
   if(a==='tab') setTab(el.dataset.k);
   else if(a==='planopen'){ openPlan(el.dataset.d); }
   else if(a==='planuse'){ planUse(el.dataset.s); }
+  else if(a==='planswap0'){ planSwapSel(el.dataset.i); }
+  else if(a==='planremove'){ planRemove(el.dataset.i); }
+  else if(a==='planswap1'){ planSwapCell(el.dataset.i, el.dataset.s||''); }
+  else if(a==='planclear'){ planClearCell(el.dataset.i, el.dataset.s||''); }
+  else if(a==='plancelladd'){ planAdd(el.dataset.s||''); }
   else if(a==='planswap'){ planSwap(el.dataset.s); }
   else if(a==='planpick'){ openPicker('plan'); }
   else if(a==='planlib'){ openPlanLib(); }
@@ -3370,6 +3878,36 @@ document.addEventListener('click', e=>{
     }
   }
   else if(a==='item') openItem(el.dataset.r);
+  else if(a==='dseg') selectCat(el.dataset.g);
+  else if(a==='styear'){ S.stYear = el.dataset.y; S.donutSel = null; renderMe(); }
+  else if(a==='sortopen') renderSort();
+  else if(a==='filteropen') renderFilter();
+  else if(a==='wsgset'){ S.wsg=el.dataset.k; const fm=document.getElementById('filterMask'); if(fm) fm.classList.remove('on'); renderWardrobe(); }
+  else if(a==='sset'){
+    if(el.dataset.g==='view') S.sortView = el.dataset.v; else S.sort = el.dataset.v;
+    const mm=document.getElementById('sortMask'); if(mm) mm.classList.remove('on');
+    if(S.tab==='wardrobe') renderWGrid();
+  }
+  else if(a==='stseason'){ S.stSeason = el.dataset.s; S.stPick=null; renderMe(); }
+  else if(a==='ypk'){ const box=document.getElementById('yp_'+el.dataset.k); if(box) box.classList.toggle('on'); }
+  else if(a==='ypset'){
+    const k=el.dataset.k, y=el.dataset.y;
+    if(k==='sp'){ S.spendYear=y; S.spendSel=null; }
+    else if(k==='st'){ S.stYear=y; S.donutSel=null; S.stPick=null; }
+    else { S.mxYear=y; S.mxCell=null; }
+    renderMe();
+  }
+  else if(a==='mxcell'){ S.mxCell=el.dataset.k; renderMe();
+    const t=document.querySelector('#v-me .mxins');
+    if(t) setTimeout(()=>t.scrollIntoView({behavior:'smooth',block:'center'}),60);
+  }
+  else if(a==='rpt') renderReport();
+  else if(a==='rptcopy'){
+    const box=document.getElementById('rptBox');
+    if(box){ navigator.clipboard && navigator.clipboard.writeText(box.value); toast('已复制，粘到备忘录就行'); }
+  }
+  else if(a==='incShoes'){ S.incShoes = !S.incShoes; S.donutSel = null; renderMe(); }
+  else if(a==='ypToggle'){ const yp=document.getElementById('yp'); if(yp) yp.classList.toggle('on'); }
   else if(a==='askdel'){ S.askDel = el.dataset.r; openItem(el.dataset.r); }
   else if(a==='canceldel'){ const r=el.dataset.r||S.askDel; S.askDel=null; if(r) openItem(r); }
   else if(a==='delitem'){
@@ -3457,7 +3995,9 @@ document.addEventListener('click', e=>{
       openInspDetail(i);
     }
     else if(S.pickerBack==='anchor'){ if(S.pickerSel[0]) S.anchor = S.pickerSel[0]; S.looks = null; closeSheet(); renderToday(); }
-    else if(S.pickerBack==='plan'){ S.planSel = S.pickerSel.slice(); S.planMine = S.pickerSel.slice(); renderPlan(); }
+    else if(S.pickerBack==='plan'){ const tgt = S.planAddStyle;
+      if(tgt && S.planCand[tgt]) S.planCand[tgt] = S.pickerSel.map(itemById).filter(Boolean);
+      S.planSel = S.pickerSel.slice(); S.planMine = S.pickerSel.slice(); S.planAddStyle = ''; renderPlan(); }
     else if(S.pickerBack==='swap'){
       const d0 = todayStr(); const p0 = planOf(d0); const rid0 = S.pickerSel[0];
       if(!rid0){ toast('还没选要换成的那件'); return; }
@@ -3519,7 +4059,7 @@ document.addEventListener('click', e=>{
     const m = metaOf(el.dataset.r); const img = m.shots[Number(el.dataset.i)];
     openSheet(`<img src="${img}" style="width:100%;border-radius:13px;display:block;background:#fff">
       <div class="sh-actions" style="margin-top:14px"><button class="btn ghost" data-act="backitem" data-r="${el.dataset.r}">返回</button>
-      <button class="btn ghost" data-act="delshot" data-r="${el.dataset.r}" data-i="${el.dataset.i}" style="color:#A45A4A">删除</button></div><div style="height:6px"></div>`);
+      <button class="btn ghost" data-act="delshot" data-r="${el.dataset.r}" data-i="${el.dataset.i}" style="color:#8A5A46">删除</button></div><div style="height:6px"></div>`);
   }
   else if(a==='backitem'){ openItem(el.dataset.r); }
   else if(a==='editf'){ openItem(el.dataset.r,'f'); scrollOpt(); }
@@ -3619,9 +4159,16 @@ document.addEventListener('click', e=>{
   else if(a==='wcat'){ S.wearCat = el.dataset.c; renderMe(); }
   else if(a==='syear'){ S.spendYear = el.dataset.y; S.spendSel = null; renderMe(); }
   else if(a==='sbar'){
-    if(S.spendYear==='ALL'){ S.spendYear = el.dataset.k; S.spendSel = null; renderMe(); }
-    else { S.spendSel = Number(el.dataset.k); renderMe();
-      const mh = document.querySelector('.mheads'); if(mh) window.scrollTo({top: mh.offsetTop-80, behavior:'smooth'}); }
+    const mm2=Number(el.dataset.m);
+    S.spendSel = (S.spendSel===mm2)?null:mm2;
+    renderMe();
+    if(S.spendSel) setTimeout(()=>{ const t=document.getElementById('monthList'); if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); },70);
+  }
+  else if(a==='stpick'){
+    const kk2 = el.dataset.r+'|'+(el.dataset.s||'');
+    S.stPick = (S.stPick===kk2) ? null : kk2;
+    renderMe();
+    if(S.stPick) setTimeout(()=>{ const t=document.getElementById('stList'); if(t) t.scrollIntoView({behavior:'smooth',block:'center'}); },70);
   }
   else if(a==='fs'){ S.fselS = el.dataset.v; renderMe(); }
   else if(a==='ff'){ S.fselF = el.dataset.v; renderMe(); }
@@ -3847,6 +4394,7 @@ function openLibPlan(li){
     +'<p class="hint">排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。</p>'
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
+
 /* ===== 演示数据：第一次打开时给打卡页灌 3 天排期，方便看到完整效果 ===== */
 if(!localStorage.getItem('wardrobe_plan_v1')){
   try{

@@ -36,14 +36,15 @@ docs/               # 截图
 
 ## 它是怎么工作的
 
-`src/app_body.js` 里有两个占位符：
+`src/app_body.js` 里有三个占位符：
 
 ```js
+const SEED = __SEED__;
 const BASE_ITEMS = __ITEMS__;
 const SEED_CHECKS = __CHECKS__;
 ```
 
-`build.py` 把 `data/items.json`、`data/checks.json` 序列化成 JSON 直接替换进去。所以成品是**单文件自包含**的：不发请求、不读外部文件，离线也能开。
+`build.py` 把 `data/items.json`、`data/checks.json` 序列化成 JSON 直接替换进去；`__SEED__` 是给私有版留的种子包入口，这个示例仓库里固定填 `{}`。所以成品是**单文件自包含**的：不发请求、不读外部文件，离线也能开。
 
 **存储**：所有用户操作（新加单品、打卡、排期、灵感、待购）都写到 localStorage，key 统一以 `wardrobe_` 开头：
 
@@ -110,14 +111,14 @@ const SEED_CHECKS = __CHECKS__;
 | 衣橱页 | `renderWardrobe`、`renderWGrid`、`cardHTML` |
 | 单品详情 | `openItem`、`openAnnot`、`wearCnt`、`wearCost` |
 | 选品器（跨页面共用） | `openPicker`、`pickerList`、`renderPicker` |
-| 打卡与排期 | `renderCal`、`todayCardHTML`、`planBuild`、`planPick`、`openPlanItemMenu`、`planSwapOne` |
+| 打卡与排期 | `renderCal`、`todayCardHTML`、`planBuild`、`planPick`、`renderPlan`、`bindLift`、`planSwapSel`、`planRemove` |
 | 搭配引擎 | `buildLook`、`buildAround`、`compat`、`slotOf`、`PSTY` |
 | 灵感本 | `renderInsp`、`inspMatch`、`inspFingerprint` |
 | 待购 / 买不买 | `renderWishSheet`、`wishCalc`、`wishResHtml` |
 | 我（统计） | `renderMe`、`closetStructHTML`、`spendBars` |
 | 备份 | `backupText`、`bkDump`、`bkRestore` |
 
-配色和排版都在 `app_head.html` 顶部的 CSS 变量里：`--accent`（墨绿）、`--gold`、`--bg`、`--ink`。
+配色和排版都在 `app_head.html` 顶部的 CSS 变量里：`--accent`（近黑）、`--gold`（灰）、`--bg`、`--ink`。整套是中性灰白，只留 4 处暗红棕做警示。
 
 ## 可以改的地方
 
