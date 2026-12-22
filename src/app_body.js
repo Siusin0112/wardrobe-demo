@@ -438,15 +438,23 @@ const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
 let PLAN_MEM = null;
 function dayGap(a,b){ const t1=new Date(a+'T00:00:00').getTime(), t2=new Date(b+'T00:00:00').getTime(); return Math.round((t1-t2)/864e5); }
+const COOL_DAYS = 3;   /* 0=当天，3=三天前：这几天穿过的单件不再排，等于至少隔 3 天 */
+const UPN = ['T恤','衬衫','针织','吊带'], DNN = ['裤装','裙子'];
 function planMemory(ds){
   const cur = ds || S.planDate || todayStr();
-  const sets = [], wear = {}, seenAt = {};
+  const sets = [], wear = {}, seenAt = {}, cold = {}, pairs = {};
   const add = (ids,d)=>{
     const v = (ids||[]).filter(i=>itemById(i));
     if(!v.length) return;
+    const g = dayGap(cur,d) || 0;
     /* 只排了一件的日子也算穿过：只进冷却，不当作“一整套” */
-    v.forEach(i=>{ wear[i] = (wear[i]||0)+1; seenAt[i] = Math.max(seenAt[i]||0, 99-(dayGap(cur,d)||0)); });
+    v.forEach(i=>{ wear[i] = (wear[i]||0)+1; seenAt[i] = Math.max(seenAt[i]||0, 99-g); if(g>=0 && g<=COOL_DAYS) cold[i]=1; });
     if(v.length >= 2) sets.push(v);
+    if(g>=0 && g<=PLAN_LOOKBACK){
+      const up = v.map(itemById).find(x=>x&&UPN.includes(x.k));
+      const dn = v.map(itemById).find(x=>x&&DNN.includes(x.k));
+      if(up && dn) pairs[up.i+'|'+dn.i] = 1;
+    }
   };
   Object.keys(PLAN||{}).forEach(d=>{
     const g = dayGap(cur, d);
@@ -463,14 +471,15 @@ function planMemory(ds){
   }catch(e){}
   const hot = {};
   sets.slice(-2).forEach(x=>x.forEach(i=>{ hot[i]=1; }));
-  return {sets, wear, hot, cur};
+  return {sets, wear, hot, cold, pairs, cur};
 }
 function planMem(){ if(!PLAN_MEM) PLAN_MEM = planMemory(); return PLAN_MEM; }
 function planTop(cats, tags, used, anchor, rare, n){
   const sg = planSeasons(S.planDate || todayStr());
-  let cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x) && !(used && used.has(x.i)));
+  const MM = planMem();
+  let cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x) && !(used && used.has(x.i)) && !MM.cold[x.i]);
+  if(!cands.length) cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x) && !(used && used.has(x.i)));
   if(!cands.length) cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x));
-  if(!cands.length) cands = pool().filter(x=>cats.includes(x.k));
   if(!cands.length) return [];
   const M = planMem();
   const scored = cands.map(x=>{
@@ -640,6 +649,7 @@ function renderPlan(){
     + Array.from({length:Math.max(0,MAXSLOT-selList.length)}).map(()=>'<div class="ps" data-act="planpick"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI3MiI+PHJlY3QgeD0iMC41IiB5PSIwLjUiIHdpZHRoPSI1NSIgaGVpZ2h0PSI3MSIgcng9IjEyIiBmaWxsPSIjRkNGQ0ZDIiBzdHJva2U9IiNENkQ2RDYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNSIvPjxwYXRoIGQ9Ik0yOCAyOXYxNE0yMSAzNmgxNCIgc3Ryb2tlPSIjQkVCRUJFIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+"><span>&nbsp;</span></div>').join('')
     +'</div>'
     +'<p class="why">'+esc(planWhy(selList,d))+'</p>'
+    +'<div class="pact"><button data-act="plansavelook">保存</button><button data-act="planlib">方案库</button></div>'
     +'<p class="hint">长按一件浮起来，拖到底部红色区域松手就拿走；\u21bb 换这一件，\uff0b 从衣柜加</p>'
     +'</div>';
 
@@ -649,15 +659,30 @@ function renderPlan(){
     const isSel = sameSet(list);
     return '<div class="pcardx'+(isSel?' on':'')+'" data-act="planuse" data-s="'+conf.k+'">'
       +'<div class="th">'+list.slice(0,4).map(x=>'<img src="'+x.img+'" alt="">').join('')+'</div>'
-      +'<div class="tb"><b>'+esc(conf.k)+'</b><i>'+esc(planWhy(list,d))+'</i></div>'
-      +'<span class="go">'+(isSel?'当前':'换上')+'</span></div>';
+      +'<div class="tb"><b>'+esc(conf.k)+'</b></div>'
+      +'<div class="acts">'
+      +'<button class="b1" data-act="planredo" data-s="'+conf.k+'">重配</button>'
+      +'<button class="b2" data-act="planuse" data-s="'+conf.k+'">'+(isSel?'当前':'换上')+'</button>'
+      +'</div></div>';
   }).join('');
+
+  /* 换一套里也放一条「我的方案」：手滑点了 AI 那套，还能一下换回来 */
+  const myAll = myLooks();
+  const myOne = myAll[0];
+  const mineHTML = '<div class="pcardx mine'+(myOne&&sameSet(myOne.ids.map(i=>itemById(i)).filter(Boolean))?' on':'')+'" data-act="planmine">'
+    +'<div class="th">'+(myOne?myOne.ids.slice(0,3).map(i=>{const it=itemById(i);return it?'<img src="'+it.img+'" alt="">':'';}).join(''):'')+'</div>'
+    +'<div class="tb"><b>我的方案</b>'+(myAll.length?'<i>共 '+myAll.length+' 套</i>':'<i>还没存过</i>')+'</div>'
+    +'<div class="acts">'
+    +(myAll.length
+      ? '<button class="b1" data-act="planlib">全部</button><button class="b2" data-act="planmine">换上</button>'
+      : '<button class="b1" data-act="planlib">去存</button>')
+    +'</div></div>';
 
   sheet.innerHTML = '<div class="sh-grab"><i></i></div><div class="sh-body">'
     +'<div class="sec-title" style="margin-top:2px"><span class="t">安排 '+Number(d.slice(5,7))+' 月 '+Number(d.slice(8))+' 日 · 周'+wdOf(d)+'</span><span class="m">提前排好，早上不用想</span></div>'
     +wxHTML+stage
-    +'<div class="sec-title"><span class="t">换一套</span><span class="m">点一下整组换上</span></div>'
-    +candHTML
+    +'<div class="sec-title"><span class="t">换一套</span><span class="m">重配换新 · 换上穿它</span></div>'
+    +candHTML+mineHTML
     +'<div style="display:flex;gap:8px;margin:12px 0 2px">'
     +'<button class="btn ghost" style="flex:1" data-act="planrefill">重新配一套</button>'
     +'<button class="btn ghost" style="flex:1" data-act="planpick">＋ 自己加一件</button></div>'
@@ -832,8 +857,72 @@ function planAdd(style){
   openPicker('plan');
 }
 function planUse(style){
+  stashLook();   /* 换之前把自己这套悄悄存起来，点错了还能在「我的方案」里点回来 */
   S.planPickStyle = style;
   S.planSel = (S.planCand[style]||[]).map(x=>x.i);
+  renderPlan();
+}
+/* 我的方案：方案库里最近几套（去重、至少两件） */
+function myLooks(){
+  const seen = {}, out = [];
+  LOOKS.map((l,i)=>({l:l, i:i}))
+    .sort((a,b)=>((b.l.at||0)-(a.l.at||0)) || (b.i-a.i))
+    .forEach(o=>{
+      const l = o.l;
+      const ids = (l.ids||[]).filter(i=>itemById(i));
+      if(ids.length < 2) return;
+      const k = ids.slice().sort().join(',');
+      if(seen[k]) return;
+      seen[k] = 1;
+      out.push({t:l.t||'这套', ids:ids, sty:l.sty||''});
+    });
+  return out;
+}
+function lookStyleOf(ids){
+  const k = ids.slice().sort().join(',');
+  const hit = PSTY.find(c=>((S.planCand[c.k]||[]).map(x=>x.i).sort().join(','))===k);
+  return hit ? hit.k : '自己选';
+}
+/* 把待选区这套存进方案库；silent=true 时无声、已存在也不提示 */
+function saveLookNow(silent){
+  const ids = (S.planSel||[]).filter(i=>itemById(i));
+  if(ids.length < 2){ if(!silent) toast('至少两件再存'); return false; }
+  const k = ids.slice().sort().join(',');
+  if(LOOKS.some(l=>(l.ids||[]).slice().sort().join(',')===k)){
+    if(!silent) toast('这套已经在方案库里了');
+    return false;
+  }
+  const sty = lookStyleOf(ids);
+  const d = S.planDate || todayStr();
+  LOOKS.push({t:d.slice(5)+' '+sty, ids:ids.slice(), sty:sty, src:'排期', at:Date.now()});
+  saveLooks();
+  if(!silent) toast('已存进方案库 · '+ids.length+' 件');
+  return true;
+}
+function stashLook(){
+  try{
+    const ids = (S.planSel||[]).filter(i=>itemById(i));
+    if(ids.length < 2) return;
+    const k = ids.slice().sort().join(',');
+    const isAI = PSTY.some(c=>((S.planCand[c.k]||[]).map(x=>x.i).sort().join(','))===k);
+    if(isAI) return;          /* AI 给的那套不用往「我的方案」里塞 */
+    const idx = LOOKS.findIndex(l=>(l.ids||[]).slice().sort().join(',')===k);
+    if(idx >= 0){
+      const x = LOOKS.splice(idx,1)[0];
+      x.at = Date.now();
+      LOOKS.push(x);
+      saveLooks();
+      return;
+    }
+    saveLookNow(true);
+  }catch(e){}
+}
+/* 重配这一条：整套换掉，不再只换一件 */
+function planRedo(style){
+  const cur = S.planCand[style]||[];
+  if(cur.length){ PLAN_BAN.push(cur.map(x=>x.i)); if(PLAN_BAN.length>8) PLAN_BAN.shift(); }
+  PLAN_MEM = null;
+  S.planCand[style] = planFresh([], style, true);
   renderPlan();
 }
 const SLOTORDER = {'外套':0,'上装':1,'下装':2,'配件':3};
@@ -843,11 +932,21 @@ function planFill(keepIds, style, rare, withAcc){
   const used = new Set(keep.map(x=>x.i));
   const have = new Set(keep.map(x=>slotOf(x.k)));
   const cold = coldOf(S.planDate || todayStr());
+  const MM = planMem();
   const out = keep.slice();
   const addSlot = (sl, cats) => {
     if(have.has(sl)) return;
     if(sl==='外套' && !cold) return;
-    const x = planPick(cats, conf.tags, used, keep[0], !!rare);
+    let x = null;
+    if(sl==='下装'){
+      /* 一周内配过的「这件上装 + 这条下装」不再出现，换一条没搭过的下装 */
+      const ups = out.filter(o=>o&&UPN.includes(o.k));
+      const cands = planTop(cats, conf.tags, used, keep[0], !!rare, 6);
+      const bad = d=>ups.some(u=>MM.pairs[u.i+'|'+d.i]);
+      x = cands.find(c=>!bad(c)) || cands[0] || null;
+    }else{
+      x = planPick(cats, conf.tags, used, keep[0], !!rare);
+    }
     if(x){ out.push(x); used.add(x.i); have.add(sl); }
   };
   addSlot('外套', ['外套']);
@@ -955,6 +1054,7 @@ function planAuto(giveNew){
 }
 /* 重新配：留你选的第一件当锚点，其余整层重搭 */
 function planRefill(){
+  stashLook();
   const mine = (S.planMine&&S.planMine.length) ? S.planMine.slice() : (S.planSel||[]).slice();
   if(!mine.length){ openPicker('plan'); return; }
   const style = S.planPickStyle || styleOfItem(itemById(mine[0])||{});
@@ -1022,7 +1122,7 @@ function savePlanDay(){
   }
   const key = ids.slice().map(x=>x).sort().join(',');
   if(!LOOKS.some(l=>(l.ids||[]).slice().sort().join(',')===key)){
-    LOOKS.push({t:d.slice(5)+' '+sty, ids:ids.slice(), sty:sty, src:'排期'});
+    LOOKS.push({t:d.slice(5)+' '+sty, ids:ids.slice(), sty:sty, src:'排期', at:Date.now()});
     saveLooks();
   }
   closeSheet(); S.sel = d; S.tab = 'cal'; setTab('cal');
@@ -2077,12 +2177,12 @@ function openOotdDetail(n){
 /* ---------- 灵感本 ---------- */
 const LS_INSP = 'wardrobe_insp_v1';
 const LS_INSP_SEED = 'wardrobe_insp_seed_v2';
-const SEED_INSP = [];;
+const SEED_INSP = [];
 
-const SEED_INSP3 = [];;
+const SEED_INSP3 = [];
 
-const SEED_INSP4 = [];;
-const SEED_INSP5 = [];;
+const SEED_INSP4 = [];
+const SEED_INSP5 = [];
 
 let INSP = lsGet(LS_INSP, []);
 const LS_INSP_OV = 'wardrobe_insp_ov_v1';
@@ -2625,7 +2725,7 @@ const LS_WISH='wardrobe_wish_v1', LS_DEC='wardrobe_dec_v1';
 let WISH = lsGet(LS_WISH, []);
 let DEC  = lsGet(LS_DEC, []);
 const LS_WISH_SEED='wardrobe_wish_seed_v1';
-const SEED_WISH = [];;
+const SEED_WISH = [];
 const SEED_WISH_V=lsGet(LS_WISH_SEED,'');
 if(SEED_WISH_V!=='v2'){
   const add=[];
@@ -3865,6 +3965,7 @@ document.addEventListener('click', e=>{
   else if(a==='planlib'){ openPlanLib(); }
   else if(a==='planlibuse'){
     const l = planLib()[Number(el.dataset.i)]; if(!l) return;
+    stashLook();
     S.planSel = (l.ids||[]).slice();
     S.planMine = (l.ids||[]).slice();
     if(l.sty) S.planPickStyle = l.sty;
@@ -3873,6 +3974,17 @@ document.addEventListener('click', e=>{
   else if(a==='planauto'){ planAuto(el.dataset.new==='1'); }
   else if(a==='planrefill'){ planRefill(); }
   else if(a==='plansave'){ savePlanDay(); }
+  else if(a==='plansavelook'){ saveLookNow(false); }
+  else if(a==='planredo'){ planRedo(el.dataset.s); }
+  else if(a==='planmine'){
+    const m = myLooks()[0];
+    if(!m){ openPlanLib(); return; }
+    stashLook();
+    S.planSel = m.ids.slice();
+    S.planPickStyle = '';
+    renderPlan();
+    toast('换回「'+m.t+'」');
+  }
   else if(a==='planwear'){
     const d = el.dataset.d;
     openRecord(d);
@@ -4380,7 +4492,10 @@ document.addEventListener('click', e=>{
   else if(a==='bkdump'){ bkDump(el.dataset.v); }
   else if(a==='bkrestore'){ bkRestore(); }
   else if(a==='bkdo'){ bkDo(); }
-  else if(a==='bkcopy') copyTextBox('bkBox', el);
+  else if(a==='bkcopy'){
+    const t=document.getElementById('bkBox'); if(t){ t.select(); try{ document.execCommand('copy'); }catch(e){} }
+    const b=document.querySelector('[data-act=bkcopy]'); if(b){ b.textContent='已复制'; }
+  }
   else if(a==='pclear'){
     if(confirm('清空手机本地的标注/打卡缓存？表格里的数据不受影响，清完以表格为准。')){
       [LS_AN,LS_DT,LS_CK,LS_NEW,LS_DEL].forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
@@ -4388,7 +4503,10 @@ document.addEventListener('click', e=>{
     }
   }
   else if(a==='dump') dumpPending();
-  else if(a==='copydump') copyTextBox('dumpBox', el);
+  else if(a==='copydump'){
+    const box = document.getElementById('dumpBox'); box.select(); document.execCommand('copy');
+    alert('已复制，粘贴到豆包发给我就行');
+  }
 });
 
 S.fselS = ''; S.fselF = ''; S.fselSes = [];
@@ -4448,7 +4566,6 @@ function openLibPlan(li){
     +'<p class="hint">排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。</p>'
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
-
 /* ===== 演示数据：第一次打开时给打卡页灌 3 天排期，方便看到完整效果 ===== */
 if(!localStorage.getItem('wardrobe_plan_v1')){
   try{
