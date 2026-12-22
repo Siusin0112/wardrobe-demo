@@ -1084,6 +1084,7 @@ textarea::placeholder{color:#ADB0A6}
 <nav class="tabbar" id="tabbar"></nav>
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"></div>
+/* ===== 00_head.js · 全局状态与初始化：ITEMS 组装、SEED、localStorage 键、通用小工具 ===== */
 <script>
 const BASE_ITEMS = [{"i": "demo_o101", "c": "O101", "n": "羊毛混纺西装外套 驼", "k": "外套", "cl": "棕", "b": "Atelier Nord", "p": 890, "dt": "2025-10-12", "f": "B 一般", "s": "喜欢", "w": 6, "cs": 148.3, "st": "在穿", "fa": null, "no": "M码 驼色", "fe": null, "sg": ["春秋", "冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%B7%B7%E7%BA%BA%E8%A5%BF%E8%A3%85%E5%A4%96%E5%A5%97%20%E9%A9%BC%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_o102", "c": "O102", "n": "立领短款羽绒服 米白", "k": "外套", "cl": "米", "b": "Plain Works", "p": 620, "dt": "2026-11-03", "f": "A 常穿", "s": "喜欢", "w": 12, "cs": 51.7, "st": "在穿", "fa": null, "no": "修身不臃肿，冬天高频", "fe": null, "sg": ["冬"], "se": ["通勤", "休闲"], "m": ["羽绒"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%AB%8B%E9%A2%86%E7%9F%AD%E6%AC%BE%E7%BE%BD%E7%BB%92%E6%9C%8D%20%E7%B1%B3%E7%99%BD%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_o103", "c": "O103", "n": "复古机车皮衣 黑", "k": "外套", "cl": "黑", "b": "Loom 27", "p": 1280, "dt": "2025-09-20", "f": "C 很少", "s": "一般", "w": 2, "cs": 640.0, "st": "在穿", "fa": null, "no": "好看但场合少", "fe": null, "sg": ["春秋"], "se": ["约会"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%A4%8D%E5%8F%A4%E6%9C%BA%E8%BD%A6%E7%9A%AE%E8%A1%A3%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k101", "c": "K101", "n": "羊绒圆领针织 燕麦", "k": "针织", "cl": "米", "b": "Cedar&Co", "p": 760, "dt": "2026-01-15", "f": "A 常穿", "s": "喜欢", "w": 15, "cs": 50.7, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "约会"], "m": ["羊绒"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E7%BB%92%E5%9C%86%E9%A2%86%E9%92%88%E7%BB%87%20%E7%87%95%E9%BA%A6%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k102", "c": "K102", "n": "马海毛开衫 雾蓝", "k": "针织", "cl": "蓝", "b": "MODE Studio", "p": 420, "dt": "2025-12-08", "f": "B 一般", "s": "喜欢", "w": 7, "cs": 60.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤", "休闲"], "m": ["马海毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%235A7A9E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%A9%AC%E6%B5%B7%E6%AF%9B%E5%BC%80%E8%A1%AB%20%E9%9B%BE%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k103", "c": "K103", "n": "精纺羊毛高领 黑", "k": "针织", "cl": "黑", "b": "Atelier Nord", "p": 530, "dt": "2026-02-11", "f": "A 常穿", "s": "喜欢", "w": 18, "cs": 29.4, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%B2%BE%E7%BA%BA%E7%BE%8A%E6%AF%9B%E9%AB%98%E9%A2%86%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k104", "c": "K104", "n": "亮片短袖针织 银", "k": "针织", "cl": "灰", "b": "Loom 27", "p": 260, "dt": "2025-07-14", "f": "C 很少", "s": "后悔", "w": 0, "cs": 260, "st": "已淘汰", "fa": "材质扎人", "no": "扎，且洗一次就掉片", "fe": null, "sg": ["夏"], "se": ["约会"], "m": ["聚酯纤维"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK104%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E4%BA%AE%E7%89%87%E7%9F%AD%E8%A2%96%E9%92%88%E7%BB%87%20%E9%93%B6%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s101", "c": "S101", "n": "真丝翻领衬衫 象牙白", "k": "衬衫", "cl": "白", "b": "Cedar&Co", "p": 680, "dt": "2026-03-05", "f": "B 一般", "s": "喜欢", "w": 5, "cs": 136.0, "st": "在穿", "fa": null, "no": "要手洗，打理成本高", "fe": null, "sg": ["春", "夏"], "se": ["通勤", "正式场合"], "m": ["真丝"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23F3EFE7%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%9C%9F%E4%B8%9D%E7%BF%BB%E9%A2%86%E8%A1%AC%E8%A1%AB%20%E8%B1%A1%E7%89%99%E7%99%BD%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s102", "c": "S102", "n": "牛津纺衬衫 浅蓝", "k": "衬衫", "cl": "蓝", "b": "Plain Works", "p": 260, "dt": "2025-08-22", "f": "A 常穿", "s": "喜欢", "w": 14, "cs": 18.6, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%235A7A9E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%89%9B%E6%B4%A5%E7%BA%BA%E8%A1%AC%E8%A1%AB%20%E6%B5%85%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s103", "c": "S103", "n": "亚麻宽松衬衫 雾灰", "k": "衬衫", "cl": "灰", "b": "Loom 27", "p": 320, "dt": "2026-06-18", "f": "C 很少", "s": "一般", "w": 2, "cs": 160.0, "st": "在穿", "fa": null, "no": "一穿就皱，出门前要熨", "fe": null, "sg": ["夏"], "se": ["休闲"], "m": ["亚麻"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E4%BA%9A%E9%BA%BB%E5%AE%BD%E6%9D%BE%E8%A1%AC%E8%A1%AB%20%E9%9B%BE%E7%81%B0%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p101", "c": "P101", "n": "高腰直筒牛仔裤 深蓝", "k": "裤装", "cl": "深蓝", "b": "Plain Works", "p": 380, "dt": "2025-11-30", "f": "A 常穿", "s": "喜欢", "w": 22, "cs": 17.3, "st": "在穿", "fa": null, "no": "腰头不勒，久坐舒服", "fe": null, "sg": ["春", "秋", "冬"], "se": ["通勤", "休闲"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%2333475E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%AB%98%E8%85%B0%E7%9B%B4%E7%AD%92%E7%89%9B%E4%BB%94%E8%A3%A4%20%E6%B7%B1%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p102", "c": "P102", "n": "羊毛混纺西裤 炭灰", "k": "裤装", "cl": "灰", "b": "Atelier Nord", "p": 560, "dt": "2026-01-22", "f": "B 一般", "s": "喜欢", "w": 8, "cs": 70.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%B7%B7%E7%BA%BA%E8%A5%BF%E8%A3%A4%20%E7%82%AD%E7%81%B0%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p103", "c": "P103", "n": "灯芯绒阔腿裤 咖", "k": "裤装", "cl": "咖", "b": "Loom 27", "p": 340, "dt": "2025-10-05", "f": "C 很少", "s": "后悔", "w": 1, "cs": 340.0, "st": "在穿", "fa": "版型不合", "no": "裤长偏长，压个子", "fe": null, "sg": ["秋", "冬"], "se": ["休闲"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%236B5442%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%81%AF%E8%8A%AF%E7%BB%92%E9%98%94%E8%85%BF%E8%A3%A4%20%E5%92%96%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d101", "c": "D101", "n": "醋酸缎面半裙 黑", "k": "裙子", "cl": "黑", "b": "MODE Studio", "p": 480, "dt": "2026-04-12", "f": "B 一般", "s": "喜欢", "w": 6, "cs": 80.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["约会"], "m": ["醋酸"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%86%8B%E9%85%B8%E7%BC%8E%E9%9D%A2%E5%8D%8A%E8%A3%99%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d102", "c": "D102", "n": "羊毛格纹中长裙 棕", "k": "裙子", "cl": "棕", "b": "Cedar&Co", "p": 590, "dt": "2025-12-20", "f": "A 常穿", "s": "喜欢", "w": 9, "cs": 65.6, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%A0%BC%E7%BA%B9%E4%B8%AD%E9%95%BF%E8%A3%99%20%E6%A3%95%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d103", "c": "D103", "n": "蕾丝边百褶裙 米", "k": "裙子", "cl": "米", "b": "Loom 27", "p": 310, "dt": "2026-05-08", "f": "C 很少", "s": "一般", "w": 2, "cs": 155.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "夏"], "se": ["约会"], "m": ["聚酯纤维"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E8%95%BE%E4%B8%9D%E8%BE%B9%E7%99%BE%E8%A4%B6%E8%A3%99%20%E7%B1%B3%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh101", "c": "SH101", "n": "真皮乐福鞋 黑", "k": "鞋", "cl": "黑", "b": "House Nine", "p": 720, "dt": "2026-02-28", "f": "A 常穿", "s": "喜欢", "w": 30, "cs": 24.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EHouse%20Nine%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%9C%9F%E7%9A%AE%E4%B9%90%E7%A6%8F%E9%9E%8B%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh102", "c": "SH102", "n": "麂皮切尔西靴 棕", "k": "鞋", "cl": "棕", "b": "House Nine", "p": 860, "dt": "2025-11-12", "f": "B 一般", "s": "喜欢", "w": 11, "cs": 78.2, "st": "在穿", "fa": null, "no": "下雨天不能穿", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "休闲"], "m": ["麂皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EHouse%20Nine%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%BA%82%E7%9A%AE%E5%88%87%E5%B0%94%E8%A5%BF%E9%9D%B4%20%E6%A3%95%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh103", "c": "SH103", "n": "帆布小白鞋", "k": "鞋", "cl": "白", "b": "Plain Works", "p": 290, "dt": "2026-03-19", "f": "A 常穿", "s": "喜欢", "w": 26, "cs": 11.2, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "夏", "秋"], "se": ["休闲", "通勤"], "m": ["帆布"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23F3EFE7%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%B8%86%E5%B8%83%E5%B0%8F%E7%99%BD%E9%9E%8B%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_b101", "c": "B101", "n": "头层牛皮托特包 黑", "k": "包", "cl": "黑", "b": "MODE Studio", "p": 980, "dt": "2025-09-01", "f": "A 常穿", "s": "喜欢", "w": 40, "cs": 24.5, "st": "在穿", "fa": null, "no": "装得下 14 寸电脑", "fe": null, "sg": ["春", "夏", "秋", "冬"], "se": ["通勤"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EB101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%A4%B4%E5%B1%82%E7%89%9B%E7%9A%AE%E6%89%98%E7%89%B9%E5%8C%85%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_b102", "c": "B102", "n": "编织小挎包 卡其", "k": "包", "cl": "卡其", "b": "Cedar&Co", "p": 350, "dt": "2026-07-02", "f": "C 很少", "s": "一般", "w": 3, "cs": 116.7, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["夏"], "se": ["约会"], "m": ["草编"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23B7A182%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EB102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BC%96%E7%BB%87%E5%B0%8F%E6%8C%8E%E5%8C%85%20%E5%8D%A1%E5%85%B6%3C/text%3E%0A%3C/svg%3E", "s2": []}];
 const SEED = {};
@@ -1110,6 +1111,7 @@ window.ITEMS = ITEMS;
 
 const SEED_CHECKS = [{"d": "2026-12-15", "sc": "通勤", "fe": "降温了，高领+羽绒服够了。", "ids": ["demo_k103", "demo_o102", "demo_p101", "demo_sh101"], "ph": ""}, {"d": "2026-12-17", "sc": "约会", "fe": "缎面裙配皮衣，晚上出门刚好。", "ids": ["demo_d101", "demo_o103", "demo_sh102"], "ph": ""}, {"d": "2026-12-18", "sc": "通勤", "fe": "燕麦色针织配炭灰西裤，一身同色系，很省心。", "ids": ["demo_k101", "demo_p102", "demo_o101", "demo_sh101"], "ph": ""}, {"d": "2026-12-20", "sc": "休闲", "fe": "周末随便穿，帆布鞋走路舒服。", "ids": ["demo_s102", "demo_p101", "demo_sh103", "demo_b101"], "ph": ""}, {"d": "2026-12-21", "sc": "通勤", "fe": "外套里塞了两层有点臃肿，但在办公室脱掉外套还算好看。", "ids": ["demo_o102", "demo_s102", "demo_k102", "demo_p101"], "ph": ""}];
 
+/* ===== 05_tags.js · 标签体系：品类 / 风格 / 场景 / 季节 词表与归一 ===== */
 /* ---------- 全局标签（品类 / 风格 / 场景）--------- */
 const LS_TAGS = 'wardrobe_tags_v1';
 const DEFAULT_TAGS = {
@@ -1252,6 +1254,7 @@ function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
 function allChecks(){ return SEED_CHECKS.concat(LOCAL_CK); }
 function checkOn(date){ return allChecks().filter(c=>c.d===date); }
 
+/* ===== 06_tab.js · 顶部 Tab 与视图切换 ===== */
 /* ---------- Tab ---------- */
 const TABS = [
   {k:'wardrobe', n:'衣橱', p:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'},
@@ -1265,6 +1268,7 @@ document.getElementById('tabbar').innerHTML = TABS.map(t=>
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${t.p}</svg>
      <span>${t.n}</span></button>`).join('');
 
+/* ===== 10_closet.js · 衣橱：列表、单品卡、分组 ===== */
 /* ---------- 衣橱 ---------- */
 function renderWardrobe(){
   const el = document.getElementById('v-wardrobe');
@@ -1515,10 +1519,16 @@ function loadWx(){
 }
 function afterWx(){
   if(S.tab==='cal') renderCal();
-  if(S.planDate && sheet.classList.contains('on')) renderPlan();
+  /* 天气是异步回来的：弹层开着、还停在排期视图、手上没有东西在拖，才重绘。
+     否则会把用户刚打开的面板顶掉、把浮起来的卡片刷掉。 */
+  if(!S.planDate) return;
+  if(!sheet.classList.contains('on')) return;
+  if(!document.querySelector('.pstage')) return;
+  if(document.querySelector('.ps.lift, .ps.pressing')) return;   /* 手指还按着 / 已浮起，别刷掉它 */
+  renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12-22';
+const APP_VER = 'demo · 2026-12-23';
 const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
@@ -2351,6 +2361,7 @@ document.addEventListener('pointermove', e=>{
 }, {passive:true});
 document.addEventListener('pointercancel', ()=>{ if(planLP) clearTimeout(planLP); planLP = null; }, {passive:true});
 
+/* ===== 30_calendar.js · 日历与日期工具 ===== */
 /* ---------- 日历 ---------- */
 function renderCal(){
   const {y,m} = S.ym;
@@ -2459,6 +2470,7 @@ function renderDayDetail(){
     </div>`).join('') + `<div style="height:10px"></div><button class="recbtn" data-act="rec" data-d="${d}">再记录一次</button>`;
 }
 
+/* ===== 31_record.js · 记录（当天回写） ===== */
 /* ---------- 记录 ---------- */
 function openRecord(date){
   S.recDate = date; S.picked = []; S.feel = ''; S.scene = '通勤'; S.recPh = '';
@@ -2504,6 +2516,7 @@ function renderRecord(){
 }
 
 
+/* ===== 32_voice.js · 语音输入与转写 ===== */
 /* ---------- 语音 ---------- */
 /* 把口语里的填充词、重复、口头禅压掉，留下能落表的一句 */
 function tidySpeech(s){
@@ -2658,6 +2671,7 @@ function sceneVoice(btn){
 }
 
 
+/* ===== 33_entry.js · 录入单品 ===== */
 /* ---------- 录入单品 ---------- */
 function openAdd(){
   S.addCat = S.addCat || 'T恤';
@@ -2715,6 +2729,7 @@ function saveNew(){
   setTimeout(()=>{ if(!S.q && S.cat==='全部') window.scrollTo({top:0}); },60);
 }
 
+/* ===== 40_sheet.js · 弹层外壳 openSheet / closeSheet ===== */
 /* ---------- 弹层 ---------- */
 const mask = document.getElementById('mask');
 const sheet = document.getElementById('sheet');
@@ -2789,6 +2804,7 @@ function revVoice(btn, rid){
     }
   });
 }
+/* ===== 41_review.js · 点评：从一句话里识别原因 ===== */
 /* ---------- 点评：从一句话里识别原因 ---------- */
 const REV_AUTO = [
   {k:'穿着不太舒服', w:['扎','痒','勒','磨','卡脖子','闷','紧绷','硌','刺']},
@@ -3136,6 +3152,7 @@ function renderAnnot(){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
 
+/* ===== 50_look.js · 搭配：围绕一件搭一套 ===== */
 /* ---------- 搭配 ---------- */
 const SCENE_STYLE = {'通勤':['通勤','正式','中性','休闲'],'约会':['法式','文艺','中性'],'居家':['居家','休闲'],'运动':['运动','休闲'],'正式场合':['正式','通勤']};
 let LSTY = TAGS.styles.filter(s=>s!=='其他');
@@ -3269,6 +3286,7 @@ function renderToday(){
   const df = b.querySelector('.lfold');
   if(df) df.addEventListener('toggle', ()=>{ S.lFoldOpen = df.open; });
 }
+/* ===== 51_ootd.js · OOTD 精选 ===== */
 /* ---------- OOTD（我的精品穿搭） ---------- */
 function ootdList(){
   const all = allChecks();
@@ -3305,6 +3323,7 @@ function openOotdDetail(n){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
 
+/* ===== 52_insp.js · 灵感本 ===== */
 /* ---------- 灵感本 ---------- */
 const LS_INSP = 'wardrobe_insp_v1';
 const LS_INSP_SEED = 'wardrobe_insp_seed_v2';
@@ -3344,6 +3363,7 @@ function saveInspStore(){
   return ok1 && ok2;
 }
 
+/* ===== 53_insp_tags.js · 灵感标签：季节 / 主风格 / 副风格 ===== */
 /* ---------- 灵感标签：季节 / 主风格 / 副风格 ---------- */
 const ISG = ['冬','春秋','夏'];
 let ISTY = TAGS.styles.slice();
@@ -3467,6 +3487,7 @@ function renderInsp(){
     ${arch.length?`<details class="dgroup" style="margin-top:12px"><summary><span>已收起 ${arch.length} 条</span><span class="dd">买过的 / 不感兴趣了</span></summary>
       <div class="inspgrid arch">${arch.map(card).join('')}</div></details>`:''}`;
 }
+/* ===== 54_insp_match.js · 灵感→衣柜：从文字读品类/颜色/材质并对上单品 ===== */
 /* ---------- 灵感 → 衣柜：从文字里读出品类/颜色/材质，找最接近的单品 ---------- */
 const CMAP = [
   ['藏青',['藏青']],['深蓝',['蓝']],['宝蓝',['蓝']],['雾霾蓝',['蓝']],['牛仔蓝',['蓝']],['蓝',['蓝']],
@@ -3851,6 +3872,7 @@ function saveInsp(){
   closeSheet(); renderInsp();
 }
 
+/* ===== 60_buy.js · 买不买：待购清单与深度决策 ===== */
 /* ---------- 买不买：待购清单 + 深度决策 ---------- */
 const LS_WISH='wardrobe_wish_v1', LS_DEC='wardrobe_dec_v1';
 let WISH = lsGet(LS_WISH, []);
@@ -4160,6 +4182,7 @@ function renderLooks(){
     </div>`).join('');
 }
 
+/* ===== 70_me.js · 「我」页面 ===== */
 /* ---------- 我 ---------- */
 function quadOf(x){
   if(x.st==='已淘汰') return null;
@@ -4218,6 +4241,7 @@ function monthItems(){
   return ITEMS.filter(x=>x.dt && x.dt.slice(0,4)===y && Number(x.dt.slice(5,7))===m)
     .sort((a,b)=>b.dt.localeCompare(a.dt));
 }
+/* ===== 71_tagmanage.js · 标签管理 ===== */
 /* ---------- 标签管理 ---------- */
 function syncTags(){
   CATS = ['全部'].concat(TAGS.cats);
@@ -4504,6 +4528,7 @@ function closetStructHTML(){
   </div>`;
 }
 
+/* ===== 72_sortfilter.js · 排序与筛选弹卡 ===== */
 /* ---------- 排序弹卡 ---------- */
 const SORT_OPTS=[['def','默认'],['wear','按穿着次数'],['cost','按单次成本'],['price','按购买价格'],['new','按购买时间']];
 const VIEW_OPTS=[['cat','按分类展示','▦'],['color','按颜色展示','◍']];
@@ -4538,6 +4563,7 @@ function renderFilter(){
   m.onclick=e=>{ if(e.target===m) m.classList.remove('on'); };
 }
 
+/* ===== 80_analysis.js · 分析：年份选择 / 消费 / 结构 / 喜好 / 标签矩阵 ===== */
 /* ---------- 分析：年份选择 ---------- */
 function ypHTML(kind){
   const cur = kind==='sp'?(S.spendYear||'ALL'):kind==='st'?(S.stYear||'ALL'):(S.mxYear||'ALL');
@@ -4694,6 +4720,7 @@ function quadHTML(){
       <button class="mini" data-act="annot">开始标注</button></div></div>`;
 }
 
+/* ===== 81_report.js · 分析报告 ===== */
 /* ---------- 分析：报告 ---------- */
 function rateOf(arr){ const ok=arr.filter(x=>['喜欢','不错'].includes(x.s)).length, e=arr.filter(x=>x.s).length; return e?Math.round(ok/e*100):null; }
 function renderReport(){
@@ -4950,6 +4977,7 @@ function renderMe(){
   const ypm=document.getElementById('yp_sp');
 }
 
+/* ===== 90_export.js · 保存与导出 ===== */
 /* ---------- 保存与导出 ---------- */
 function saveCheck(){
   if(!S.picked.length && !S.feel){ alert('先选几件，或者写一句'); return; }
@@ -4996,6 +5024,7 @@ function dumpPending(){
 }
 
 
+/* ===== 91_backup.js · 备份与恢复 ===== */
 /* ---------- 备份 ---------- */
 function backupText(light){
   const strip = v => light ? JSON.parse(JSON.stringify(v, (k,val)=> (typeof val==='string' && val.slice(0,5)==='data:') ? '' : val)) : v;
@@ -5053,6 +5082,7 @@ function bkDo(){
   }catch(e){ alert('恢复失败，可能是本地空间不够'); }
 }
 
+/* ===== 92_router.js · 路由与全局事件分发（data-act 总入口） ===== */
 /* ---------- 路由 ---------- */
 function refreshTab(){
   if(S.tab==='cal') renderCal();

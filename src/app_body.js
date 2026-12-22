@@ -1,3 +1,4 @@
+/* ===== 00_head.js · 全局状态与初始化：ITEMS 组装、SEED、localStorage 键、通用小工具 ===== */
 <script>
 const BASE_ITEMS = __ITEMS__;
 const SEED = __SEED__;
@@ -24,6 +25,7 @@ window.ITEMS = ITEMS;
 
 const SEED_CHECKS = __CHECKS__;
 
+/* ===== 05_tags.js · 标签体系：品类 / 风格 / 场景 / 季节 词表与归一 ===== */
 /* ---------- 全局标签（品类 / 风格 / 场景）--------- */
 const LS_TAGS = 'wardrobe_tags_v1';
 const DEFAULT_TAGS = {
@@ -166,6 +168,7 @@ function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
 function allChecks(){ return SEED_CHECKS.concat(LOCAL_CK); }
 function checkOn(date){ return allChecks().filter(c=>c.d===date); }
 
+/* ===== 06_tab.js · 顶部 Tab 与视图切换 ===== */
 /* ---------- Tab ---------- */
 const TABS = [
   {k:'wardrobe', n:'衣橱', p:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'},
@@ -179,6 +182,7 @@ document.getElementById('tabbar').innerHTML = TABS.map(t=>
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${t.p}</svg>
      <span>${t.n}</span></button>`).join('');
 
+/* ===== 10_closet.js · 衣橱：列表、单品卡、分组 ===== */
 /* ---------- 衣橱 ---------- */
 function renderWardrobe(){
   const el = document.getElementById('v-wardrobe');
@@ -429,10 +433,16 @@ function loadWx(){
 }
 function afterWx(){
   if(S.tab==='cal') renderCal();
-  if(S.planDate && sheet.classList.contains('on')) renderPlan();
+  /* 天气是异步回来的：弹层开着、还停在排期视图、手上没有东西在拖，才重绘。
+     否则会把用户刚打开的面板顶掉、把浮起来的卡片刷掉。 */
+  if(!S.planDate) return;
+  if(!sheet.classList.contains('on')) return;
+  if(!document.querySelector('.pstage')) return;
+  if(document.querySelector('.ps.lift, .ps.pressing')) return;   /* 手指还按着 / 已浮起，别刷掉它 */
+  renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12-22';
+const APP_VER = 'demo · 2026-12-23';
 const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
@@ -1265,6 +1275,7 @@ document.addEventListener('pointermove', e=>{
 }, {passive:true});
 document.addEventListener('pointercancel', ()=>{ if(planLP) clearTimeout(planLP); planLP = null; }, {passive:true});
 
+/* ===== 30_calendar.js · 日历与日期工具 ===== */
 /* ---------- 日历 ---------- */
 function renderCal(){
   const {y,m} = S.ym;
@@ -1373,6 +1384,7 @@ function renderDayDetail(){
     </div>`).join('') + `<div style="height:10px"></div><button class="recbtn" data-act="rec" data-d="${d}">再记录一次</button>`;
 }
 
+/* ===== 31_record.js · 记录（当天回写） ===== */
 /* ---------- 记录 ---------- */
 function openRecord(date){
   S.recDate = date; S.picked = []; S.feel = ''; S.scene = '通勤'; S.recPh = '';
@@ -1418,6 +1430,7 @@ function renderRecord(){
 }
 
 
+/* ===== 32_voice.js · 语音输入与转写 ===== */
 /* ---------- 语音 ---------- */
 /* 把口语里的填充词、重复、口头禅压掉，留下能落表的一句 */
 function tidySpeech(s){
@@ -1572,6 +1585,7 @@ function sceneVoice(btn){
 }
 
 
+/* ===== 33_entry.js · 录入单品 ===== */
 /* ---------- 录入单品 ---------- */
 function openAdd(){
   S.addCat = S.addCat || 'T恤';
@@ -1629,6 +1643,7 @@ function saveNew(){
   setTimeout(()=>{ if(!S.q && S.cat==='全部') window.scrollTo({top:0}); },60);
 }
 
+/* ===== 40_sheet.js · 弹层外壳 openSheet / closeSheet ===== */
 /* ---------- 弹层 ---------- */
 const mask = document.getElementById('mask');
 const sheet = document.getElementById('sheet');
@@ -1703,6 +1718,7 @@ function revVoice(btn, rid){
     }
   });
 }
+/* ===== 41_review.js · 点评：从一句话里识别原因 ===== */
 /* ---------- 点评：从一句话里识别原因 ---------- */
 const REV_AUTO = [
   {k:'穿着不太舒服', w:['扎','痒','勒','磨','卡脖子','闷','紧绷','硌','刺']},
@@ -2050,6 +2066,7 @@ function renderAnnot(){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
 
+/* ===== 50_look.js · 搭配：围绕一件搭一套 ===== */
 /* ---------- 搭配 ---------- */
 const SCENE_STYLE = {'通勤':['通勤','正式','中性','休闲'],'约会':['法式','文艺','中性'],'居家':['居家','休闲'],'运动':['运动','休闲'],'正式场合':['正式','通勤']};
 let LSTY = TAGS.styles.filter(s=>s!=='其他');
@@ -2183,6 +2200,7 @@ function renderToday(){
   const df = b.querySelector('.lfold');
   if(df) df.addEventListener('toggle', ()=>{ S.lFoldOpen = df.open; });
 }
+/* ===== 51_ootd.js · OOTD 精选 ===== */
 /* ---------- OOTD（我的精品穿搭） ---------- */
 function ootdList(){
   const all = allChecks();
@@ -2219,6 +2237,7 @@ function openOotdDetail(n){
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
 
+/* ===== 52_insp.js · 灵感本 ===== */
 /* ---------- 灵感本 ---------- */
 const LS_INSP = 'wardrobe_insp_v1';
 const LS_INSP_SEED = 'wardrobe_insp_seed_v2';
@@ -2258,6 +2277,7 @@ function saveInspStore(){
   return ok1 && ok2;
 }
 
+/* ===== 53_insp_tags.js · 灵感标签：季节 / 主风格 / 副风格 ===== */
 /* ---------- 灵感标签：季节 / 主风格 / 副风格 ---------- */
 const ISG = ['冬','春秋','夏'];
 let ISTY = TAGS.styles.slice();
@@ -2381,6 +2401,7 @@ function renderInsp(){
     ${arch.length?`<details class="dgroup" style="margin-top:12px"><summary><span>已收起 ${arch.length} 条</span><span class="dd">买过的 / 不感兴趣了</span></summary>
       <div class="inspgrid arch">${arch.map(card).join('')}</div></details>`:''}`;
 }
+/* ===== 54_insp_match.js · 灵感→衣柜：从文字读品类/颜色/材质并对上单品 ===== */
 /* ---------- 灵感 → 衣柜：从文字里读出品类/颜色/材质，找最接近的单品 ---------- */
 const CMAP = [
   ['藏青',['藏青']],['深蓝',['蓝']],['宝蓝',['蓝']],['雾霾蓝',['蓝']],['牛仔蓝',['蓝']],['蓝',['蓝']],
@@ -2765,6 +2786,7 @@ function saveInsp(){
   closeSheet(); renderInsp();
 }
 
+/* ===== 60_buy.js · 买不买：待购清单与深度决策 ===== */
 /* ---------- 买不买：待购清单 + 深度决策 ---------- */
 const LS_WISH='wardrobe_wish_v1', LS_DEC='wardrobe_dec_v1';
 let WISH = lsGet(LS_WISH, []);
@@ -3074,6 +3096,7 @@ function renderLooks(){
     </div>`).join('');
 }
 
+/* ===== 70_me.js · 「我」页面 ===== */
 /* ---------- 我 ---------- */
 function quadOf(x){
   if(x.st==='已淘汰') return null;
@@ -3132,6 +3155,7 @@ function monthItems(){
   return ITEMS.filter(x=>x.dt && x.dt.slice(0,4)===y && Number(x.dt.slice(5,7))===m)
     .sort((a,b)=>b.dt.localeCompare(a.dt));
 }
+/* ===== 71_tagmanage.js · 标签管理 ===== */
 /* ---------- 标签管理 ---------- */
 function syncTags(){
   CATS = ['全部'].concat(TAGS.cats);
@@ -3418,6 +3442,7 @@ function closetStructHTML(){
   </div>`;
 }
 
+/* ===== 72_sortfilter.js · 排序与筛选弹卡 ===== */
 /* ---------- 排序弹卡 ---------- */
 const SORT_OPTS=[['def','默认'],['wear','按穿着次数'],['cost','按单次成本'],['price','按购买价格'],['new','按购买时间']];
 const VIEW_OPTS=[['cat','按分类展示','▦'],['color','按颜色展示','◍']];
@@ -3452,6 +3477,7 @@ function renderFilter(){
   m.onclick=e=>{ if(e.target===m) m.classList.remove('on'); };
 }
 
+/* ===== 80_analysis.js · 分析：年份选择 / 消费 / 结构 / 喜好 / 标签矩阵 ===== */
 /* ---------- 分析：年份选择 ---------- */
 function ypHTML(kind){
   const cur = kind==='sp'?(S.spendYear||'ALL'):kind==='st'?(S.stYear||'ALL'):(S.mxYear||'ALL');
@@ -3608,6 +3634,7 @@ function quadHTML(){
       <button class="mini" data-act="annot">开始标注</button></div></div>`;
 }
 
+/* ===== 81_report.js · 分析报告 ===== */
 /* ---------- 分析：报告 ---------- */
 function rateOf(arr){ const ok=arr.filter(x=>['喜欢','不错'].includes(x.s)).length, e=arr.filter(x=>x.s).length; return e?Math.round(ok/e*100):null; }
 function renderReport(){
@@ -3864,6 +3891,7 @@ function renderMe(){
   const ypm=document.getElementById('yp_sp');
 }
 
+/* ===== 90_export.js · 保存与导出 ===== */
 /* ---------- 保存与导出 ---------- */
 function saveCheck(){
   if(!S.picked.length && !S.feel){ alert('先选几件，或者写一句'); return; }
@@ -3910,6 +3938,7 @@ function dumpPending(){
 }
 
 
+/* ===== 91_backup.js · 备份与恢复 ===== */
 /* ---------- 备份 ---------- */
 function backupText(light){
   const strip = v => light ? JSON.parse(JSON.stringify(v, (k,val)=> (typeof val==='string' && val.slice(0,5)==='data:') ? '' : val)) : v;
@@ -3967,6 +3996,7 @@ function bkDo(){
   }catch(e){ alert('恢复失败，可能是本地空间不够'); }
 }
 
+/* ===== 92_router.js · 路由与全局事件分发（data-act 总入口） ===== */
 /* ---------- 路由 ---------- */
 function refreshTab(){
   if(S.tab==='cal') renderCal();
