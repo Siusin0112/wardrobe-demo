@@ -1220,6 +1220,30 @@ document.addEventListener('error', e=>{
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 
 let ANNOT = lsGet(LS_AN, (SEED&&SEED.annot)||{});
+/* ANNOT 的唯一写盘出口。历史上按钮没带 data-r 时 ANNOT[undefined] 会变成字符串键 "undefined"，
+   还会留下 {fe:''} 这种清空感受后的空壳。这里在落盘前统一挡掉脏键、清掉空壳。 */
+function saveAnnot(){
+  Object.keys(ANNOT).forEach(k=>{
+    if(k==='undefined' || k==='null' || k==='NaN'){ delete ANNOT[k]; return; }
+    const o = ANNOT[k];
+    if(!o || typeof o!=='object'){ delete ANNOT[k]; return; }
+    const alive = Object.keys(o).some(x=>{
+      const v = o[x];
+      if(v==null || v==='') return false;
+      if(Array.isArray(v) && !v.length) return false;
+      return true;
+    });
+    if(!alive) delete ANNOT[k];
+  });
+  return lsSet(LS_AN, ANNOT);
+}
+/* 一次性：清掉只存在于本地、对应单品已从衣橱删除的孤儿标注 */
+(()=>{
+  const K='wardrobe_orphan_clean_v1';
+  if(lsGet(K,'')==='1') return;
+  delete ANNOT['reczz28hRyHni0iz'];
+  saveAnnot(); lsSet(K,'1');
+})();
 let DATEOV = lsGet(LS_DT, (SEED&&SEED.dates)||{});
 let LOCAL_CK = lsGet(LS_CK, (SEED&&SEED.checks)||[]);
 const LS_OOTD = 'wardrobe_ootd_v1';
@@ -1528,7 +1552,7 @@ function afterWx(){
   renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12-23';
+const APP_VER = 'demo · 2026-12-24';
 const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
@@ -1744,7 +1768,6 @@ function renderPlan(){
         +'<img src="'+x.img+'" alt=""><span>'+esc(x.c)+'</span></div>').join('')
     + Array.from({length:Math.max(0,MAXSLOT-selList.length)}).map(()=>'<div class="ps" data-act="planpick"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1NiIgaGVpZ2h0PSI3MiI+PHJlY3QgeD0iMC41IiB5PSIwLjUiIHdpZHRoPSI1NSIgaGVpZ2h0PSI3MSIgcng9IjEyIiBmaWxsPSIjRkNGQ0ZDIiBzdHJva2U9IiNENkQ2RDYiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNSIvPjxwYXRoIGQ9Ik0yOCAyOXYxNE0yMSAzNmgxNCIgc3Ryb2tlPSIjQkVCRUJFIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+"><span>&nbsp;</span></div>').join('')
     +'</div>'
-    +'<p class="why">'+esc(planWhy(selList,d))+'</p>'
     +'<div class="pact"><button data-act="plansavelook">保存</button><button data-act="planlib">方案库</button></div>'
     +'<p class="hint">长按一件浮起来，拖到底部红色区域松手就拿走；\u21bb 换这一件，\uff0b 从衣柜加</p>'
     +'</div>';
@@ -3123,7 +3146,7 @@ function annFeSave(){
   const v = el.value.trim();
   ANNOT[it.i] = ANNOT[it.i] || {};
   ANNOT[it.i].fe = v; it.fe = v;
-  lsSet(LS_AN, ANNOT);
+  saveAnnot();
 }
 function renderAnnot(){
   const it = S.annList[S.annIdx];
@@ -3334,6 +3357,8 @@ const SEED_INSP3 = [];
 const SEED_INSP4 = [];
 const SEED_INSP5 = [];
 
+const SEED_INSP6 = [];
+
 let INSP = lsGet(LS_INSP, []);
 const LS_INSP_OV = 'wardrobe_insp_ov_v1';
 function inspSeedKey(x){ return (x.dt||'')+'|'+String(x.t||'').slice(0,24); }
@@ -3381,7 +3406,7 @@ INSP.forEach(x=>{
 /* 注意：此处不能 saveInspStore()。这时 INSP 里还没有 seed，
    保存会把「只含 seed 的覆盖层 OV」清空，标签/归档标记随之丢失。 */
 
-const SEED_PACKS = [['v2',SEED_INSP],['v3',SEED_INSP3],['v4',SEED_INSP4],['v5',SEED_INSP5]];
+const SEED_PACKS = [['v2',SEED_INSP],['v3',SEED_INSP3],['v4',SEED_INSP4],['v5',SEED_INSP5],['v6',SEED_INSP6]];
 SEED_PACKS.forEach(([v,arr])=>{ arr.forEach((x,i)=>{ x._seed = 1; x._sid = v+':'+i; }); INSP = arr.concat(INSP); });
 INSP = INSP.filter(x=>!(x._seed && INSDEL.indexOf(x._sid) >= 0));
 (()=>{ const OV = lsGet(LS_INSP_OV, {}); INSP.forEach(x=>{ if(x._seed){ const o = OV[x._sid] || OV[inspSeedKey(x)]; if(o) Object.assign(x, o); } }); })();
@@ -4965,8 +4990,8 @@ function renderMe(){
       ${dead.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.fa||'—')} · ${money(x.p)}</span></div></div>`).join('')}`;
     })())}
     ${fold('sync','待同步', pend+' 条', `
-      <div class="pend"><div class="ph-row"><div><b>${pend?`未写回表格 ${pend} 条`:'没有待同步的内容，表里已是最新'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">${pend?'点生成文本发给我写回表格；已经写过就点清空':'表里已是最新，历史缓存已自动忽略'}</span></div>
-      <div style="display:flex;gap:8px"><button class="mini ghost" data-act="dump">导出</button>${pend?'<button class="mini ghost" data-act="pclear">清空本机</button>':''}</div></div></div>`)}
+      <div class="pend"><div class="ph-row"><div><b>${pend?`未写回表格 ${pend} 条`:'衣橱侧没有待同步'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">点导出生成一段文本发给我；灵感、待购、决策也会一起带上</span></div>
+      <div style="display:flex;gap:8px"><button class="mini ghost" data-act="dump">导出全部</button>${pend?'<button class="mini ghost" data-act="pclear">清空本机</button>':''}</div></div></div>`)}
     ${fold('backup','备份 / 恢复', (NEW_ITEMS.length+LOCAL_CK.length+Object.keys(ANNOT).length)+' 条本机记录', `
       <div class="pend"><div class="ph-row"><div><b>本机备份</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">换手机或清缓存前先存一份</span></div>
       <button class="mini" data-act="bkdump">导出备份</button></div></div>
@@ -4990,6 +5015,10 @@ function saveCheck(){
   const dd = document.getElementById('dayDetail');
   if(dd) window.scrollTo({top: dd.offsetTop - 74, behavior:'smooth'});
 }
+/* 唯一导出入口：调 backupText(true)（轻量、不含图片本体，但含灵感/待购/决策）
+   历史上这里另有一套 14 键的格式，缺 insp/wish/dec，导致这几块永远发不出去。已合并。
+   注意：backupText 里的 insp 只装「用户自建 + 覆盖层」，32 条种子在代码里、不进 localStorage。
+   所以这里额外给 inspFull / wishFull / decFull 三个成品数组，回写脚本直接读它们。 */
 async function copyTextBox(id, button){
   const box = document.getElementById(id);
   button.textContent = '复制';
@@ -5016,11 +5045,50 @@ async function copyTextBox(id, button){
 }
 
 function dumpPending(){
-  const txt = JSON.stringify({checks:LOCAL_CK.slice(), annot:ANNOT, dates:DATEOV, items:NEW_ITEMS.slice(), rev:REV, looks:LOOKS, plan:PLAN, cat:CATOVR, sg:SGOVR, seo:SEO, tags:TAGS, sdef:SUBDEF, sord:SUBORD, second:SECOND}, null, 1);
-  openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">把这段发给我</span><span class="m">会写回衣橱账本</span></div>
+  const strip = v => JSON.parse(JSON.stringify(v, (k,val)=>(typeof val==='string' && val.slice(0,5)==='data:') ? '' : val));
+  const base = JSON.parse(backupText(true));
+  const insp = strip((INSP||[]).map(x=>({sid:x._sid||'', seed:x._seed?1:0,
+    dt:x.dt||'', udt:x.udt||'', sc:x.sc||'', t:x.t||'', ids:(x.ids||[]).slice(),
+    ph:x.ph||'', phs:(x.phs||[]).slice(), sg:(x.sg||[]).slice(), sty:x.sty||'', sty2:x.sty2||''})));
+  base.inspFull = insp;
+  base.wishFull = strip(WISH||[]);
+  base.decFull  = strip(DEC||[]);
+  const txt = JSON.stringify(base, null, 1);
+  const kb = (txt.length/1024).toFixed(1);
+  const nI = insp.length, nW = (WISH||[]).length, nD = (DEC||[]).length;
+  const lk = insp.filter(x=>x.ids.length).length;
+  const noPic = insp.filter(x=>x.ph && String(x.ph).slice(0,5)==='data:').length;
+  openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">导出全部</span><span class="m">${kb} KB · 不含图</span></div>
+    <div class="hint" style="margin-bottom:8px">含衣橱、打卡、灵感 ${nI} 条（${lk} 条挂了单品）、待购 ${nW} 条、决策 ${nD} 条。图片只带链接${noPic?`；本机新加的 ${noPic} 张图不带本体`:''}。</div>
     <textarea id="dumpBox" style="min-height:240px;font-size:10.5px;line-height:1.5">${esc(txt)}</textarea>
+    <div id="dumpTip" style="font-size:11px;color:#8A8A8A;margin:2px 2px 0;min-height:16px">点复制，粘到对话里发我就行</div>
     <div class="sh-actions"><button class="btn ghost" data-act="close">关闭</button><button class="btn" data-act="copydump">复制</button></div>
     <div style="height:6px"></div>`);
+}
+/* 复制要有明确反馈：按钮变「已复制 ✓」+ 下面一行状态，不靠 alert（很多手机上 alert 直接被吞） */
+function copyDump(){
+  const box = document.getElementById('dumpBox');
+  const txt = box ? box.value : '';
+  const done = ok=>{
+    const b = document.querySelector('[data-act=copydump]');
+    const t = document.getElementById('dumpTip');
+    if(b){
+      b.textContent = ok ? '已复制 ✓' : '复制失败';
+      b.style.background = ok ? '#5B7A5F' : '#8A5A46';
+      b.style.color = '#fff';
+      setTimeout(()=>{ b.textContent='复制'; b.style.background=''; b.style.color=''; }, 2400);
+    }
+    if(t){ t.textContent = ok ? '已复制 '+ (txt.length/1024).toFixed(0) +' KB。粘到对话里发我。'
+                              : '没复制成功：长按上面的文字，全选后手动复制。'; t.style.color = ok?'#5B7A5F':'#8A5A46'; }
+  };
+  const fallback = ()=>{
+    let ok = false;
+    try{ if(box){ box.removeAttribute('readonly'); box.focus(); box.select(); box.setSelectionRange(0, txt.length); } ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    done(ok);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>done(true)).catch(fallback);
+  } else fallback();
 }
 
 
@@ -5395,7 +5463,7 @@ document.addEventListener('click', e=>{
     const rid = el.dataset.r, v = el.dataset.v, it = itemById(rid);
     ANNOT[rid] = ANNOT[rid] || {};
     if(a==='setf'){ it.f = v; ANNOT[rid].f = v; } else { it.s = v; ANNOT[rid].s = v; }
-    lsSet(LS_AN, ANNOT);
+    saveAnnot();
     openItem(rid);
   }
   else if(a==='around'){ closeSheet(); S.lookMode='item'; S.anchor=el.dataset.r; S.looks=null; setTab('look'); renderToday(); }
@@ -5443,14 +5511,14 @@ document.addEventListener('click', e=>{
     ANNOT[it.i] = ANNOT[it.i] || {};
     if(it.s) ANNOT[it.i].s = it.s;
     if(it.f) ANNOT[it.i].f = it.f;
-    lsSet(LS_AN, ANNOT);
+    saveAnnot();
     if(it.s && it.f){ S.annIdx++; }
     renderAnnot();
   }
   else if(a==='ast'){
     const it = S.annList[S.annIdx];
     const v = el.dataset.v;
-    it.st = v; ANNOT[it.i] = ANNOT[it.i] || {}; ANNOT[it.i].st = v; lsSet(LS_AN, ANNOT);
+    it.st = v; ANNOT[it.i] = ANNOT[it.i] || {}; ANNOT[it.i].st = v; saveAnnot();
     if(v==='已淘汰'){ annFeSave(); S.annIdx++; }
     renderAnnot();
   }
@@ -5462,12 +5530,12 @@ document.addEventListener('click', e=>{
     const box = document.getElementById('nameBox');
     const v = (box && box.value || '').trim();
     if(!v){ alert('名字不能空着'); return; }
-    it.n = v; ANNOT[rid] = ANNOT[rid] || {}; ANNOT[rid].n = v; lsSet(LS_AN, ANNOT);
+    it.n = v; ANNOT[rid] = ANNOT[rid] || {}; ANNOT[rid].n = v; saveAnnot();
     S.nameEdit = null; openItem(rid);
   }
   else if(a==='setst'){
     const it = itemById(el.dataset.r);
-    it.st = el.dataset.v; ANNOT[it.i] = ANNOT[it.i] || {}; ANNOT[it.i].st = it.st; lsSet(LS_AN, ANNOT);
+    it.st = el.dataset.v; ANNOT[it.i] = ANNOT[it.i] || {}; ANNOT[it.i].st = it.st; saveAnnot();
     openItem(it.i,'st');
   }
   else if(a==='askip'){ annFeSave(); S.annIdx++; renderAnnot(); }
@@ -5664,10 +5732,7 @@ document.addEventListener('click', e=>{
     }
   }
   else if(a==='dump') dumpPending();
-  else if(a==='copydump'){
-    const box = document.getElementById('dumpBox'); box.select(); document.execCommand('copy');
-    alert('已复制，粘贴到豆包发给我就行');
-  }
+  else if(a==='copydump'){ copyDump(); }
 });
 
 S.fselS = ''; S.fselF = ''; S.fselSes = [];
@@ -5727,20 +5792,53 @@ function openLibPlan(li){
     +'<p class="hint">排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。</p>'
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
-/* ===== 演示数据：第一次打开时给打卡页灌 3 天排期，方便看到完整效果 ===== */
-if(!localStorage.getItem('wardrobe_plan_v1')){
-  try{
-    var _day = function(n){
-      var t = new Date(); t.setDate(t.getDate()+n);
-      var p2 = function(v){ return String(v).padStart(2,'0'); };
-      return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());
-    };
-    PLAN[_day(0)] = {ids:['demo_o102','demo_s102','demo_k102','demo_p101'], sty:'知性通勤', note:'', t:Date.now()};
-    PLAN[_day(1)] = {ids:['demo_o101','demo_k101','demo_p102'], sty:'优雅知性', note:'', t:Date.now()};
-    PLAN[_day(2)] = {ids:['demo_d101','demo_o103','demo_sh102'], sty:'浪漫约会', note:'', t:Date.now()};
-    savePlanAll();
-  }catch(e){}
-}
 </script>
 </body>
 </html>
+/* ---------- 版本探测：从桌面快捷方式打开时自动跟上新版 ----------
+   构建时 <meta name="app-ver"> 写的是这个文件的版本。
+   启动后偷偷取一次线上 HTML 的头部（只读到 8KB 就掐断），
+   版本对不上就带随机参数重进一次，绕过浏览器/CDN 的旧缓存。
+   同一会话只跳一次，不会循环；正在使用的页面不会被它打断。 */
+(function () {
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  var meta = document.querySelector('meta[name="app-ver"]');
+  if (!meta || !meta.content) return;
+  var CUR = meta.content;
+
+  function probe(url) {
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    var opt = { cache: 'no-store' };
+    if (ctrl) opt.signal = ctrl.signal;
+    return fetch(url, opt).then(function (r) {
+      if (!r.ok || !r.body || !r.body.getReader) return r.text();
+      var rd = r.body.getReader(), got = '', dec = new TextDecoder();
+      function step() {
+        return rd.read().then(function (x) {
+          if (x.done) return got;
+          got += dec.decode(x.value, { stream: true });
+          if (got.length > 8192) { try { ctrl.abort(); } catch (e) {} return got; }
+          return step();
+        });
+      }
+      return step();
+    }).catch(function () { return ''; });
+  }
+
+  function jumpTo(v) {
+    try { sessionStorage.setItem('ver_jumped', v); } catch (e) {}
+    var sep = location.search ? '&' : '?';
+    location.replace(location.pathname + location.search + sep + '_r=' + Date.now() + location.hash);
+  }
+
+  setTimeout(function () {
+    try { if (sessionStorage.getItem('ver_jumped') === CUR) return; } catch (e) {}
+    probe(location.pathname + '?_p=' + Date.now()).then(function (t) {
+      if (!t) return;
+      var m = t.match(/name="app-ver" content="([^"]+)"/);
+      if (!m || !m[1] || m[1] === CUR) return;
+      jumpTo(m[1]);
+    });
+  }, 1500);
+})();
