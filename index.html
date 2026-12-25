@@ -1015,10 +1015,216 @@ textarea::placeholder{color:#ADB0A6}
 .shead b{font-family:var(--serif);font-size:13px}
 .shead span{font-size:10px;color:#A0A0A0}
 
+/* ===== 82_budget · 分析页预算块 ===== */
+.bud{border:1px solid var(--line);border-radius:16px;padding:17px 16px 14px;background:var(--surface)}
+.bud-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.bud-lb{font-size:10.5px;color:var(--sub);margin-bottom:5px;letter-spacing:.02em}
+.bud-big{font-family:var(--serif);font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.bud-big span{font-size:20px;margin-right:3px;font-weight:500}
+.bud-big.ov{color:#B4644E}
+.bud-side{font-size:10px;color:var(--sub);text-align:right;line-height:1.65;white-space:nowrap;padding-top:16px}
+.bud-barline{position:relative;height:11px;background:#E8E8E8;border-radius:999px;margin:16px 0 9px}
+.bud-barline i.fill{position:absolute;left:0;top:0;height:100%;background:#2E6BE6;border-radius:999px;z-index:2}
+.bud-barline u.std{position:absolute;top:-4px;width:2px;height:19px;background:#7A7A7A;border-radius:1px;z-index:4;transform:translateX(-1px);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.bud-barline u.hl{position:absolute;top:-4px;width:2px;height:17px;background:#9A9A9A;border-radius:1px;transform:translateX(-1px);z-index:3}
+.bud-scale{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bud-scale b{font-weight:500;color:#3A3A3A}
+.bud-spent{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:1px solid #EFEFEB;font-size:10.5px;color:#585858;gap:10px}
+.bud-spent b{font-size:15px;font-weight:600;letter-spacing:-.02em;color:#1A1A1A;margin-left:4px;font-variant-numeric:tabular-nums}
+.bud-spent .ov{color:#B4644E;font-weight:500}
+.bud-fold{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-family:inherit;text-align:left}
+.bud-fold .fl{font-size:12.5px;font-weight:600;color:var(--ink)}
+.bud-fold .fr{font-size:10.5px;color:#8A8A8A;white-space:nowrap}
+.bud-fold .arw{display:inline-block;font-size:9px;color:#8A8A8A;margin-left:5px;transition:.18s}
+.bud-fold.open .arw{transform:rotate(180deg)}
+.bud-body{display:none}
+.bud-body.open{display:block}
+.bud-rows{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:2px 14px}
+.bud-row{padding:11px 0;border-bottom:1px solid var(--line)}
+.bud-row:last-child{border-bottom:0}
+.bud-top{display:flex;align-items:baseline;gap:7px}
+.bud-nm{font-size:13.5px;font-weight:500;letter-spacing:.02em}
+.bud-q{font-size:10px;color:var(--sub);letter-spacing:.02em}
+.bud-amt{margin-left:auto;font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.bud-amt.zero{color:#B5B5B5;font-weight:400}
+.bud-bar{height:7px;background:#EDEDED;border-radius:999px;margin:9px 0 6px;overflow:hidden}
+.bud-bar i{display:block;height:100%;border-radius:999px}
+.bud-bar.void{background:#F5F5F5}
+.bud-foot{display:flex;justify-content:space-between;font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bud-tagx{font-size:9px;padding:2px 6px;border-radius:5px;background:#F3EDEA;color:var(--warn);white-space:nowrap}
+.bud-tagv{font-size:9px;padding:2px 6px;border-radius:5px;background:#EFEFEF;color:#7A7A7A;white-space:nowrap}
+.bud-note{font-size:10px;color:#9A9A9A;line-height:1.75;margin:9px 3px 2px}
+
+
+/* ---------- 待购清单 v2（两条清单 + 落灰 + 收纳盒） ---------- */
+.wtabs{display:flex;gap:7px;margin:12px 0 0}
+.wtab{flex:1;padding:9px 8px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+  font-size:12.5px;color:#6F7368;display:flex;align-items:baseline;justify-content:center;gap:5px;cursor:pointer}
+.wtab b{font-weight:600;font-variant-numeric:tabular-nums;font-size:12.5px}
+.wtab.on{background:#2A2521;border-color:#2A2521;color:#fff}
+.wcf{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.wcf::-webkit-scrollbar{display:none}
+.wcf button{flex:0 0 auto;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:11px;color:#7A7364;cursor:pointer;white-space:nowrap}
+.wcf button.on{background:#2A2521;border-color:#2A2521;color:#fff}
+.wsum{font-size:10.5px;color:var(--sub);margin:10px 0 8px;display:flex;gap:7px;flex-wrap:wrap}
+.wsum b{color:#2A2521;font-weight:600;font-variant-numeric:tabular-nums}
+.wsum .hot{color:#B4644E;font-weight:600}
+.wcard{display:flex;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;
+  padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.wcv{width:56px;height:56px;border-radius:9px;flex:0 0 56px;object-fit:cover;background:#EAEAEA;
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:#A0A0A0}
+.wcbody{flex:1;min-width:0}
+.wc1{display:flex;gap:8px;align-items:flex-start}
+.wc1 .n{flex:1;font-size:12.5px;line-height:1.4;font-weight:500;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#2A2521}
+.wc1 .p{flex:0 0 auto;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#2A2521}
+.wc1 .p.no{font-size:10px;font-weight:400;color:#C4BDAD;padding-top:3px}
+.wc2{display:flex;gap:4px;margin-top:5px;overflow:hidden;align-items:center}
+.wtag{font-size:9.5px;padding:1.5px 6px;border-radius:4px;white-space:nowrap;flex:0 0 auto;
+  background:#F2EFE9;color:#8A8375}
+.wtag.insp{background:#EDEFF3;color:#6C7A90;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.wdustb{font-size:9px;color:#9A9184;background:#EDEAE2;border-radius:4px;padding:1.5px 6px;flex:0 0 auto}
+.wage{margin-top:4px;font-size:10px;color:#B3AB9B}
+.wcard.dust{background:#F4F1EA;border-color:#E4DCCB;cursor:default}
+.wcard.dust .wcv{filter:grayscale(.75);opacity:.5}
+.wcard.dust .n{color:#8C8577}
+.wcard.dust .p{color:#B3AB9B}
+.wcard.dust .wtag{opacity:.6}
+.wask{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:9.5px;color:#A79E8D}
+.wask .a{color:#8C8577;border-bottom:1px solid #D8D1C2;padding-bottom:.5px;cursor:pointer}
+.wask .a.go{margin-left:auto;margin-right:14px}
+.wask .a.warn{color:#B4644E;border-bottom-color:#E4C4B5}
+.wcard.deep{background:#EFECE5;border-color:#E0DACB;padding:10px}
+.wcard.deep .wcv{width:40px;height:40px;flex:0 0 40px;filter:grayscale(1);opacity:.4}
+.wcard.deep .n{color:#A79E8D;font-weight:400;-webkit-line-clamp:1}
+.wcard.deep .p{font-size:11px;color:#B3AB9B;font-weight:500}
+.wfold{margin:2px 0 8px}
+.wfold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  padding:9px 11px;border:1px dashed #DCD5C6;border-radius:11px;background:#F7F5F0;
+  font-size:10.5px;color:#8C8577}
+.wfold>summary::-webkit-details-marker{display:none}
+.wfold b{font-weight:600;color:#6E6759}
+.wfold .bd{padding-top:8px}
+.wbox{margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.wbox>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;
+  align-items:center;font-size:12.5px;color:#6F7368}
+.wbox>summary::-webkit-details-marker{display:none}
+.wbox>summary .dd{font-size:11px;color:#A8ABA1}
+.wbox[open]>summary{border-bottom:1px solid var(--line)}
+.wboxin{padding:8px 12px 4px}
+.wsub{font-size:10px;color:#A8ABA1;letter-spacing:.05em;margin:6px 0 7px}
+.wrow2{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid #F2F0EC}
+.wrow2:last-child{border-bottom:0}
+.wrow2 .t{flex:1;min-width:0}
+.wrow2 .t b{display:block;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2A2521}
+.wrow2 .t i{font-style:normal;display:block;font-size:10px;color:#A8ABA1;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow2 .tagx{font-size:9.5px;padding:2px 7px;border-radius:4px;white-space:nowrap;flex:0 0 auto}
+.wrow2 .tagx.buy{background:#EDF2ED;color:#4E7A5E}
+.wrow2 .tagx.no{background:#F1F0ED;color:#8C8577}
+
+
+/* ---------- 预算 v2：全年四行 + 刻度条 ---------- */
+.bud2-rows{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.bud2-item{border-bottom:1px solid #F2F0EC;position:relative;transition:opacity .18s}
+.bud2-item:last-child{border-bottom:0}
+.bud2-row{padding:13px 14px 12px;position:relative;cursor:pointer}
+.bud2-rows.drill .bud2-item:not(.open){opacity:.35}
+.bud2-item.open{z-index:2;background:#fff;border-radius:14px;transform:translateY(-2px);
+  margin:6px -4px;padding:0 4px;border-bottom:0;
+  box-shadow:0 16px 34px -10px rgba(40,35,25,.30),0 3px 8px rgba(40,35,25,.07),0 0 0 1px rgba(40,35,25,.05)}
+.bud2-item.open .bud2-row::before{content:"";position:absolute;left:0;top:12px;bottom:12px;
+  width:2.5px;background:#1A1A1A;border-radius:2px}
+.bud2-item.open .bud2-nm::after{content:"›";font-size:9px;color:#B3AB9B;margin-left:6px;
+  display:inline-block;transform:rotate(-90deg)}
+.bud2-drill{background:#FBFAF7;border-top:1px solid #EFEBE1;border-radius:0 0 14px 14px;padding:0 0 4px}
+.bud2-dh{display:flex;align-items:center;gap:6px;padding:10px 12px 8px}
+.bud2-dh .t{font-size:11.5px;font-weight:600;color:#2A2521}
+.bud2-dh .s{font-size:9.5px;color:#A79E8D;font-variant-numeric:tabular-nums}
+.bud2-dh .x{margin-left:auto;font-size:9.5px;color:#8C8575}
+.bud2-dl{max-height:240px;overflow-y:auto;padding:0 4px 6px}
+.bud2-dl::-webkit-scrollbar{width:3px}
+.bud2-dl::-webkit-scrollbar-thumb{background:#DDD7C9;border-radius:3px}
+.bud2-drow{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:9px}
+.bud2-drow+.bud2-drow{border-top:1px solid #F1EDE3}
+.bud2-drow img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#EDEAE3;flex:0 0 auto}
+.bud2-drow .ph2{width:40px;height:40px;border-radius:8px;background:#EDEAE3;flex:0 0 auto}
+.bud2-drow .m2{flex:1;min-width:0}
+.bud2-drow .m2 b{display:block;font-size:10.5px;font-weight:500;color:#2A2521;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bud2-drow .m2 i{font-style:normal;font-size:9px;color:#B3AB9B}
+.bud2-drow .p2{flex:0 0 auto;text-align:right}
+.bud2-drow .p2 b{display:block;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:#2A2521}
+.bud2-drow .p2 i{font-style:normal;font-size:8.5px;color:#B3AB9B}
+.bud2-dempty{padding:20px 14px 24px;text-align:center}
+.bud2-dempty .e1{font-size:11.5px;color:#8C8575}
+.bud2-dempty .e2{font-size:9.5px;color:#BDB6A5;margin-top:5px}
+.bud2-top{display:flex;align-items:baseline;gap:7px;margin-bottom:9px}
+.bud2-nm{font-size:13px;font-weight:600;color:#2A2521}
+.bud2-q{font-size:9.5px;color:#B3AB9B}
+.bud2-amt{margin-left:auto;font-size:13px;font-weight:600;color:#2A2521;font-variant-numeric:tabular-nums;
+  border-bottom:1px dashed #CFC7B6;padding-bottom:1px;cursor:pointer}
+.bud2-amt.zero{color:#C4BDAD;border-bottom-color:transparent;font-weight:400}
+.bud2-trk{position:relative;height:9px;background:#ECEAE4;border-radius:2px;margin-bottom:7px}
+.bud2-trk i{position:absolute;left:0;top:0;height:100%;background:#2E6BE6;border-radius:2px}
+.bud2-trk i.ov{background:#B4644E;border-radius:2px 0 0 2px}
+.bud2-trk i.sh{background:#D9D3C4;border-radius:2px}
+.bud2-trk .tk{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.85)}
+.bud2-trk em{position:absolute;top:-3.5px;bottom:-3.5px;right:-1px;width:2px;background:#3A3A3A;border-radius:1px}
+.bud2-trk em.hot{background:#B4644E}
+.bud2-foot{display:flex;justify-content:space-between;font-size:9.5px;color:#A79E8D;font-variant-numeric:tabular-nums}
+.bud2-foot b{font-weight:500;color:#4A443A}
+.bud2-foot .ovr{color:#B4644E;font-weight:600}
+.bud2-tip{margin-top:9px;background:#FCF3EE;border:1px solid #F1DDD2;border-radius:8px;
+  padding:7px 9px;font-size:9.5px;color:#A8705A;display:flex;align-items:center;gap:6px}
+.bud2-tip b{font-weight:600}
+.bud2-tip span{margin-left:auto;font-weight:600;color:#8E5A45}
+.bud2-note{margin:10px 0 0;font-size:9.5px;color:#A8ABA1;line-height:1.7}
+/* 预算操作弹层 */
+.buds-pick{background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 13px;margin-bottom:8px;
+  display:flex;align-items:center;gap:10px}
+.buds-pick.on{border:1.5px solid #2A2521;padding:10.5px 12.5px;background:#FCFBF8}
+.buds-pick.dis{background:#F6F4EF;border-color:#EDE8DE}
+.buds-pick .l{flex:1;min-width:0}
+.buds-pick .l b{display:block;font-size:12.5px;font-weight:600;color:#2A2521;margin-bottom:2px}
+.buds-pick.dis .l b{color:#B3AB9B}
+.buds-pick .l i{font-style:normal;font-size:9.5px;color:#A79E8D;font-variant-numeric:tabular-nums}
+.buds-pick .r{font-size:9.5px;color:#B3AB9B;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.buds-pick.on .r{color:#2A2521;font-weight:600}
+.buds-step{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);
+  border-radius:11px;padding:9px 12px;margin-bottom:9px}
+.buds-step .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:0 auto;color:#2A2521}
+.buds-step button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#F8F6F2;
+  font-size:15px;color:#6E6759;font-family:inherit;line-height:1}
+.buds-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.buds-chips button{font-size:9.5px;color:#7A7364;border:1px solid var(--line);background:#fff;
+  border-radius:7px;padding:4px 8px;font-family:inherit}
+
+.bud-fold{display:flex;align-items:center;gap:8px;margin-top:12px;padding:13px 14px;
+  border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.bud-fold .t{font-size:13px;font-weight:600;color:#2A2521}
+.bud-fold .m{margin-left:auto;font-size:9.5px;color:#A79E8D;font-variant-numeric:tabular-nums}
+.bud-fold .ar{font-size:13px;color:#B3AB9B;transition:transform .2s;transform:rotate(90deg)}
+.bud-fold .ar.up{transform:rotate(-90deg)}
+.bud+ .bud2-rows{margin-top:0;border-radius:0 0 14px 14px;border-top:0}
+
+.bud-yr{border-bottom:1px dashed #CFC7B6;padding-bottom:1px;cursor:pointer}
+.bud-sg{display:flex;gap:6px;align-items:center;padding:12px 2px 2px;overflow-x:auto;scrollbar-width:none}
+.bud-sg::-webkit-scrollbar{display:none}
+.bud-sg .lb{font-size:9px;color:#C0B9A8;flex:0 0 auto;margin-right:2px}
+.bud-sg button{flex:0 0 auto;padding:4.5px 10px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:#6E6759;font-size:10px;font-family:inherit;line-height:1.5}
+.bud-sg button.on{background:#1A1A1A;border-color:#1A1A1A;color:#fff;font-weight:500}
+.bud-sg .sum{margin-left:auto;font-size:9.5px;color:#A79E8D;flex:0 0 auto;font-variant-numeric:tabular-nums}
+
 /* ---------- 堆叠条 ---------- */
-.sstabs{display:flex;gap:6px;margin:2px 0 11px}
-.sstab{flex:1;padding:7px 0;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px;color:var(--sub);font-family:inherit}
-.sstab.on{background:var(--ink);color:#F0F0F0;border-color:var(--ink)}
+.sstabs{display:flex;gap:5px;margin:2px 0 6px}
+.sstab{flex:1;padding:7px 0;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:11.5px;color:var(--sub);font-family:inherit;transition:background .12s,color .12s}
+.sstab.on{background:var(--ink);color:#F0F0F0;border-color:var(--ink);font-weight:600}
+.ssghint{font-size:10.5px;color:#A8A8A8;margin:0 2px 10px}
+.wstip{font-size:10.5px;color:#8A8A8A;margin:0 2px 8px;display:flex;gap:8px;align-items:center}
+.wstip a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .ssr{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .ssr .n{width:42px;font-size:11px;color:var(--sub);flex:none}
 .ssr .bar{flex:1;height:13px;border-radius:4px;display:flex;overflow:hidden;background:#EEEEEE}
@@ -1063,6 +1269,163 @@ textarea::placeholder{color:#ADB0A6}
 .slist::-webkit-scrollbar{width:0}
 .ssr .n[data-act],.ssr .v[data-act],.ssr .bar i[data-act]{cursor:pointer}
 .col[data-act="sbar"]{cursor:pointer}
+
+/* ===== 年度报告（83_year.js） ===== */
+.yr-wrap{padding-bottom:6px}
+.yr-cover{padding:6px 0 14px;border-bottom:1px solid #E4E0D8}
+.yr-cover .cv-k{font-size:8.5px;letter-spacing:.22em;color:#A79E8D;font-weight:600}
+.yr-cover .cv-t{font-family:var(--serif);font-size:23px;font-weight:700;letter-spacing:.02em;margin:5px 0 4px}
+.yr-cover .cv-m{font-size:9px;color:#A79E8D}
+.cv-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.cv-kpi div{display:flex;flex-direction:column;gap:2px}
+.cv-kpi b{font-family:var(--serif);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.cv-kpi span{font-size:8.5px;color:#A79E8D}
+.yr-volrow{display:flex;align-items:center;gap:8px;margin-top:14px}
+.yr-volrow .vol{font-family:var(--serif);font-size:11px;letter-spacing:.14em}
+.yr-volrow .ln{flex:1;height:1px;background:#DDD7CB}
+.yr-volrow .no{font-size:9px;color:#A79E8D;letter-spacing:.06em}
+.yr-sec{margin-top:18px}
+.yr-sec .sh{display:flex;align-items:baseline;gap:7px;margin-bottom:9px}
+.yr-sec .sh .n{font-size:9px;color:#B3AB9C;font-weight:600;letter-spacing:.08em}
+.yr-sec .sh .t{font-family:var(--serif);font-size:14.5px;font-weight:700;letter-spacing:.03em}
+.yr-fr{display:flex;align-items:center;gap:7px;padding:6px 0;font-variant-numeric:tabular-nums}
+.yr-fr .n{font-size:10.5px;color:#6B6250;width:36px}
+.yr-fr .t{flex:1;height:7px;background:#EFEBE3;border-radius:4px;overflow:hidden}
+.yr-fr .t i{display:block;height:100%;background:#2A2521;border-radius:4px}
+.yr-fr .v{font-size:10.5px;font-weight:600;width:64px;text-align:right}
+.yr-fr .c{font-size:9px;color:#A79E8D;width:36px;text-align:right}
+.yr-note{font-size:9px;color:#A79E8D;line-height:1.75;margin-top:7px}
+.yr-leg{display:flex;gap:10px;margin-bottom:7px}
+.yr-leg span{display:flex;align-items:center;gap:3px;font-size:8.5px;color:#8B8272}
+.yr-leg i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.yr-flow{display:grid;grid-template-columns:52px 1fr 62px 30px;align-items:center;gap:7px;padding:6px 0}
+.yr-flow .fl{display:flex;flex-direction:column}
+.yr-flow .fl .k{font-size:10.5px}
+.yr-flow .fl .n{font-size:8px;color:#A79E8D}
+.yr-flow .fv{font-size:10.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.yr-flow .fp{font-size:8.5px;color:#A79E8D;text-align:right}
+.yr-bar{display:flex;gap:1.5px;border-radius:3px;overflow:hidden;background:#F1EDE5}
+.yr-bar i{display:block;height:100%}
+.yr-card{background:#fff;border:1px solid #E7E2D8;border-radius:13px;padding:11px 12px;margin-top:9px}
+.yr-card .ch{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px}
+.yr-card .ch .nm{font-size:12px;font-weight:600}
+.yr-card .ch .pct{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.yr-card .ch .pct s{text-decoration:none;color:#C4BDAD;margin:0 1px;font-weight:400}
+.cbar{display:flex;height:9px;border-radius:3px;overflow:hidden}
+.cbar .ok{overflow:hidden}
+.cbar .no{background:#E9E4DA}
+.cbar .ok .yr-bar{background:transparent;border-radius:0}
+.cbar .ok .yr-bar i{border-radius:0}
+.cnum{font-size:9px;color:#A79E8D;margin-top:6px;font-variant-numeric:tabular-nums}
+.ctxt{font-size:10px;line-height:1.75;color:#4A443B;margin:5px 0 0}
+.cwhy{display:flex;gap:5px;align-items:flex-start;margin-top:7px;font-size:9px;color:#7C7365;line-height:1.6}
+.cwhy .wt{flex:none;padding:1.5px 5px;border-radius:4px;font-size:8.5px;background:#F2E7CE;color:#8A6F32}
+.cwhy .wt.g{background:#E6EDE2;color:#5A6F4C}
+.cmore{font-size:9px;color:#B3AB9C;margin-top:7px}
+.yr-ov{display:flex;gap:2px;height:26px;border-radius:5px;overflow:hidden}
+.yr-ov .sg{display:flex;align-items:center;justify-content:center;font-size:8.5px;font-weight:600;color:#F7F5F0;min-width:26px;font-variant-numeric:tabular-nums}
+.yr-hb{padding:4px 12px 8px}
+.yr-sr{padding:9px 0;border-top:1px solid #F2EFE8}
+.yr-sr:first-child{border-top:0}
+.yr-sr .srt{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.yr-sr .srt .nm{font-size:11px;font-weight:600}
+.yr-sr .srt .cnt{font-size:8.5px;color:#A79E8D}
+.yr-sr .srt .dead{margin-left:auto;font-size:9px;font-weight:600}
+.yr-sr .srt .dead.bad{color:#B4644E}
+.yr-sr .srt .dead.mid{color:#B08A5A}
+.yr-sr .srt .dead.good{color:#5C7A56}
+.yr-sr .srn{font-size:8px;color:#B3AB9C;margin-top:4px;font-variant-numeric:tabular-nums}
+.yr-sum{background:#FBF9F4;border:1px dashed #E0D9CB;border-radius:12px;padding:12px;font-size:10px;line-height:1.85;color:#4A443B;margin-top:10px}
+.yr-sum .fine{font-size:8.5px;color:#A79E8D}
+.yr-vdiv{height:2px;background:#C9BFAA;border-radius:1px;margin:24px 0 14px}
+.yr-volhead{display:flex;align-items:center;gap:8px}
+.yr-volhead .vol{font-family:var(--serif);font-size:13px;font-weight:700;letter-spacing:.1em}
+.yr-volhead .ln{flex:1;height:1px;background:#DDD7CB}
+.yr-volhead .no{font-size:9px;color:#A79E8D}
+.yr-vnote{font-size:9px;color:#A79E8D;margin-top:5px}
+.yr-tot{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #E7E2D8;border-radius:12px;padding:11px 0}
+.yr-tot div{text-align:center;border-left:1px solid #F0ECE4}
+.yr-tot div:first-child{border-left:0}
+.yr-tot .k{display:block;font-size:8.5px;color:#A79E8D;margin-bottom:3px}
+.yr-tot b{font-family:var(--serif);font-size:15px;font-variant-numeric:tabular-nums}
+.yr-tot b.red{color:#B4644E}
+.yr-totbar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin-top:10px;gap:2px}
+.yr-totbar i{background:#5A5346;border-radius:4px 0 0 4px}
+.yr-totbar em{background:#EDE7DA;border-radius:0 4px 4px 0}
+.yr-grid{background:#fff;border:1px solid #E7E2D8;border-radius:12px;overflow:hidden}
+.yr-grid .grow{display:grid;grid-template-columns:42px repeat(4,1fr);border-top:1px solid #F2EFE8}
+.yr-grid .grow:first-child{border-top:0}
+.yr-grid .grow.head{background:#FAF8F3}
+.yr-grid .gs{display:flex;align-items:center;justify-content:center;font-size:10px;color:#6B6250}
+.yr-grid .gcell{padding:8px 2px;text-align:center;border-left:1px solid #F6F3EC;position:relative}
+.yr-grid .gcell .a{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.yr-grid .gcell .p{font-size:8px;color:#A79E8D;margin-top:1px}
+.yr-grid .gcell.head{padding:6px 2px}
+.yr-grid .gcell.ck:after{content:"›";position:absolute;top:2px;right:4px;font-size:8px;color:#DBD2C3}
+.yr-grid .grow.sum{background:#FBF9F4}
+.yr-grid .grow.sum .gcell .a{font-weight:700}
+.yr-pri{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #E7E2D8;border-radius:12px;padding:11px 12px;margin-top:8px}
+.yr-pri .pn{width:19px;height:19px;border-radius:50%;background:#2A2521;color:#F7F5F0;font-size:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.yr-pri .pb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.yr-pri .pb b{font-size:11px}
+.yr-pri .pb i{font-size:9px;color:#8B8272;font-style:normal;line-height:1.5}
+.yr-pri .pa{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.yr-red{background:#fff;border:1px solid #E7E2D8;border-radius:12px;padding:4px 12px}
+.yr-red div{display:flex;align-items:baseline;gap:7px;padding:8px 0;border-top:1px solid #F4F1EA;font-size:10.5px}
+.yr-red div:first-child{border-top:0}
+.yr-red s{color:#B4644E;text-decoration:none;font-size:9px}
+.yr-red i{font-style:normal;font-size:9px;color:#A79E8D;margin-left:auto;text-align:right}
+.yr-btnrow{display:flex;gap:8px;margin-top:12px}
+.yr-btn{flex:1;height:38px;border-radius:19px;background:#2A2521;color:#F7F5F0;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.yr-btn.ghost{background:#fff;border:1px solid #DFD8CA;color:#6B6250;font-weight:400}
+.yr-hi{background:#fff;border:1px solid #E7E2D8;border-radius:12px;padding:11px 12px;margin-top:8px}
+.yr-hi .hh{display:flex;align-items:center;gap:6px}
+.yr-hi .hn{font-size:11.5px;font-weight:600}
+.yr-hi .ht{font-size:8px;padding:1px 5px;border-radius:20px;background:#EDE7DA;color:#6B6250}
+.yr-hi .hm{font-size:9px;color:#A79E8D;margin-top:3px}
+.yr-hi .hv{font-size:9px;color:#6B6250;margin-top:6px;font-variant-numeric:tabular-nums}
+.yr-empty{border:1px dashed #DFD8CA;border-radius:12px;padding:16px;text-align:center;font-size:9.5px;color:#B3AB9C;line-height:1.7;margin-top:8px}
+.yr-appx{display:flex;align-items:center;font-size:9px;color:#A79E8D;border-top:1px solid #EEEAE1;padding:12px 0;margin-top:18px}
+.yr-appx span{margin-left:auto;color:#C4BDAD}
+.yr-detail .dh{display:flex;align-items:flex-start;margin-bottom:12px}
+.yr-detail .dt{font-family:var(--serif);font-size:19px;font-weight:700}
+.yr-detail .du{font-size:9.5px;color:#A79E8D;margin-top:3px}
+.yr-detail .dc{margin-left:auto;width:26px;height:26px;border-radius:50%;background:#F2EFE8;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8B8272;flex:none}
+.yr-k4{display:grid;grid-template-columns:repeat(4,1fr);background:#FBF9F4;border-radius:11px;padding:10px 0}
+.yr-k4 div{text-align:center;border-left:1px solid #EDE8DE}
+.yr-k4 div:first-child{border-left:0}
+.yr-k4 span{display:block;font-size:8.5px;color:#A79E8D;margin-bottom:2px}
+.yr-k4 b{font-size:14px;font-variant-numeric:tabular-nums}
+.yr-k4 small{font-size:8.5px;font-weight:400;color:#8B8272;margin-left:1px}
+.yr-slb{display:flex;align-items:baseline;font-size:10.5px;font-weight:600;margin:16px 0 4px}
+.yr-slb em{margin-left:auto;font-style:normal;font-size:8.5px;color:#A79E8D;font-weight:400}
+.yr-sty{display:grid;grid-template-columns:9px 58px 1fr 52px;align-items:center;gap:7px;padding:7px 0;border-top:1px solid #F4F1EA}
+.yr-sty .dot{width:8px;height:8px;border-radius:2px}
+.yr-sty .nm{font-size:10px;color:#4A443B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yr-sty .sb{height:6px;background:#F1EDE5;border-radius:3px;overflow:hidden}
+.yr-sty .sb i{display:block;height:100%;border-radius:3px}
+.yr-sty .sc{display:flex;flex-direction:column;text-align:right;font-variant-numeric:tabular-nums}
+.yr-sty .sc span{font-size:9.5px}
+.yr-sty .sc em{font-style:normal;font-size:8px;color:#A79E8D}
+.yr-kpi-note{font-size:9.5px;line-height:1.8;color:#4A443B;background:#FBF9F4;border-radius:9px;padding:10px;margin-top:12px}
+.yr-gap{background:#FBF9F4;border-radius:11px;padding:11px 12px;margin-top:12px}
+.yr-gap .gt{font-size:10px;font-weight:600;margin-bottom:7px}
+.yr-gap .gr{display:flex;gap:8px;padding:3px 0;font-size:9px;line-height:1.7}
+.yr-gap .gk{flex:none;width:26px;color:#A79E8D}
+.yr-gap .gv{flex:1;color:#4A443B}
+.yr-rec{display:flex;gap:9px;padding:11px 0;border-top:1px solid #F2EFE8}
+.yr-rec:first-of-type{border-top:0}
+.yr-rec .rn{width:17px;height:17px;border-radius:50%;background:#EDE7DA;color:#6B6250;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.yr-rec .rb{flex:1;min-width:0}
+.yr-rec .rt{font-size:11px;font-weight:600;margin-bottom:4px}
+.yr-rec .rz{display:flex;align-items:center;gap:5px;font-size:9px;color:#8B8272;margin-bottom:4px}
+.yr-rec .rz .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+.yr-rec .rr{font-size:9.5px;color:#7C7365;line-height:1.7}
+.yr-link{display:flex;align-items:center;gap:6px;margin-top:10px;padding:9px 11px;background:#F5F2E9;border-radius:9px;font-size:9px;color:#7C7365}
+.yr-lb{font-size:10px;color:#8B8272;margin-top:6px}
+.yr-inp{width:100%;border:0;border-bottom:1.5px solid #2A2521;padding:9px 0;font-size:13px;font-weight:600;background:transparent;outline:0;font-family:var(--sans);color:var(--ink)}
+.yr-ta{width:100%;height:260px;border:1px solid #E1DACD;border-radius:10px;padding:10px;font-size:10px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;color:#4A443B;background:#FCFAF6;resize:none}
+
 </style>
 </head>
 <body>
@@ -1084,8 +1447,8 @@ textarea::placeholder{color:#ADB0A6}
 <nav class="tabbar" id="tabbar"></nav>
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"></div>
-/* ===== 00_head.js · 全局状态与初始化：ITEMS 组装、SEED、localStorage 键、通用小工具 ===== */
 <script>
+/* ===== 00_head.js · 全局状态与初始化：ITEMS 组装、SEED、localStorage 键、通用小工具 ===== */
 const BASE_ITEMS = [{"i": "demo_o101", "c": "O101", "n": "羊毛混纺西装外套 驼", "k": "外套", "cl": "棕", "b": "Atelier Nord", "p": 890, "dt": "2025-10-12", "f": "B 一般", "s": "喜欢", "w": 6, "cs": 148.3, "st": "在穿", "fa": null, "no": "M码 驼色", "fe": null, "sg": ["春秋", "冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%B7%B7%E7%BA%BA%E8%A5%BF%E8%A3%85%E5%A4%96%E5%A5%97%20%E9%A9%BC%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_o102", "c": "O102", "n": "立领短款羽绒服 米白", "k": "外套", "cl": "米", "b": "Plain Works", "p": 620, "dt": "2026-11-03", "f": "A 常穿", "s": "喜欢", "w": 12, "cs": 51.7, "st": "在穿", "fa": null, "no": "修身不臃肿，冬天高频", "fe": null, "sg": ["冬"], "se": ["通勤", "休闲"], "m": ["羽绒"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%AB%8B%E9%A2%86%E7%9F%AD%E6%AC%BE%E7%BE%BD%E7%BB%92%E6%9C%8D%20%E7%B1%B3%E7%99%BD%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_o103", "c": "O103", "n": "复古机车皮衣 黑", "k": "外套", "cl": "黑", "b": "Loom 27", "p": 1280, "dt": "2025-09-20", "f": "C 很少", "s": "一般", "w": 2, "cs": 640.0, "st": "在穿", "fa": null, "no": "好看但场合少", "fe": null, "sg": ["春秋"], "se": ["约会"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EO103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%A4%8D%E5%8F%A4%E6%9C%BA%E8%BD%A6%E7%9A%AE%E8%A1%A3%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k101", "c": "K101", "n": "羊绒圆领针织 燕麦", "k": "针织", "cl": "米", "b": "Cedar&Co", "p": 760, "dt": "2026-01-15", "f": "A 常穿", "s": "喜欢", "w": 15, "cs": 50.7, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "约会"], "m": ["羊绒"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E7%BB%92%E5%9C%86%E9%A2%86%E9%92%88%E7%BB%87%20%E7%87%95%E9%BA%A6%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k102", "c": "K102", "n": "马海毛开衫 雾蓝", "k": "针织", "cl": "蓝", "b": "MODE Studio", "p": 420, "dt": "2025-12-08", "f": "B 一般", "s": "喜欢", "w": 7, "cs": 60.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤", "休闲"], "m": ["马海毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%235A7A9E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%A9%AC%E6%B5%B7%E6%AF%9B%E5%BC%80%E8%A1%AB%20%E9%9B%BE%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k103", "c": "K103", "n": "精纺羊毛高领 黑", "k": "针织", "cl": "黑", "b": "Atelier Nord", "p": 530, "dt": "2026-02-11", "f": "A 常穿", "s": "喜欢", "w": 18, "cs": 29.4, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%B2%BE%E7%BA%BA%E7%BE%8A%E6%AF%9B%E9%AB%98%E9%A2%86%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_k104", "c": "K104", "n": "亮片短袖针织 银", "k": "针织", "cl": "灰", "b": "Loom 27", "p": 260, "dt": "2025-07-14", "f": "C 很少", "s": "后悔", "w": 0, "cs": 260, "st": "已淘汰", "fa": "材质扎人", "no": "扎，且洗一次就掉片", "fe": null, "sg": ["夏"], "se": ["约会"], "m": ["聚酯纤维"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EK104%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E4%BA%AE%E7%89%87%E7%9F%AD%E8%A2%96%E9%92%88%E7%BB%87%20%E9%93%B6%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s101", "c": "S101", "n": "真丝翻领衬衫 象牙白", "k": "衬衫", "cl": "白", "b": "Cedar&Co", "p": 680, "dt": "2026-03-05", "f": "B 一般", "s": "喜欢", "w": 5, "cs": 136.0, "st": "在穿", "fa": null, "no": "要手洗，打理成本高", "fe": null, "sg": ["春", "夏"], "se": ["通勤", "正式场合"], "m": ["真丝"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23F3EFE7%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%9C%9F%E4%B8%9D%E7%BF%BB%E9%A2%86%E8%A1%AC%E8%A1%AB%20%E8%B1%A1%E7%89%99%E7%99%BD%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s102", "c": "S102", "n": "牛津纺衬衫 浅蓝", "k": "衬衫", "cl": "蓝", "b": "Plain Works", "p": 260, "dt": "2025-08-22", "f": "A 常穿", "s": "喜欢", "w": 14, "cs": 18.6, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%235A7A9E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%89%9B%E6%B4%A5%E7%BA%BA%E8%A1%AC%E8%A1%AB%20%E6%B5%85%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_s103", "c": "S103", "n": "亚麻宽松衬衫 雾灰", "k": "衬衫", "cl": "灰", "b": "Loom 27", "p": 320, "dt": "2026-06-18", "f": "C 很少", "s": "一般", "w": 2, "cs": 160.0, "st": "在穿", "fa": null, "no": "一穿就皱，出门前要熨", "fe": null, "sg": ["夏"], "se": ["休闲"], "m": ["亚麻"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ES103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E4%BA%9A%E9%BA%BB%E5%AE%BD%E6%9D%BE%E8%A1%AC%E8%A1%AB%20%E9%9B%BE%E7%81%B0%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p101", "c": "P101", "n": "高腰直筒牛仔裤 深蓝", "k": "裤装", "cl": "深蓝", "b": "Plain Works", "p": 380, "dt": "2025-11-30", "f": "A 常穿", "s": "喜欢", "w": 22, "cs": 17.3, "st": "在穿", "fa": null, "no": "腰头不勒，久坐舒服", "fe": null, "sg": ["春", "秋", "冬"], "se": ["通勤", "休闲"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%2333475E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%AB%98%E8%85%B0%E7%9B%B4%E7%AD%92%E7%89%9B%E4%BB%94%E8%A3%A4%20%E6%B7%B1%E8%93%9D%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p102", "c": "P102", "n": "羊毛混纺西裤 炭灰", "k": "裤装", "cl": "灰", "b": "Atelier Nord", "p": 560, "dt": "2026-01-22", "f": "B 一般", "s": "喜欢", "w": 8, "cs": 70.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "正式场合"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%239A9A94%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EAtelier%20Nord%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%B7%B7%E7%BA%BA%E8%A5%BF%E8%A3%A4%20%E7%82%AD%E7%81%B0%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_p103", "c": "P103", "n": "灯芯绒阔腿裤 咖", "k": "裤装", "cl": "咖", "b": "Loom 27", "p": 340, "dt": "2025-10-05", "f": "C 很少", "s": "后悔", "w": 1, "cs": 340.0, "st": "在穿", "fa": "版型不合", "no": "裤长偏长，压个子", "fe": null, "sg": ["秋", "冬"], "se": ["休闲"], "m": ["棉"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%236B5442%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EP103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%81%AF%E8%8A%AF%E7%BB%92%E9%98%94%E8%85%BF%E8%A3%A4%20%E5%92%96%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d101", "c": "D101", "n": "醋酸缎面半裙 黑", "k": "裙子", "cl": "黑", "b": "MODE Studio", "p": 480, "dt": "2026-04-12", "f": "B 一般", "s": "喜欢", "w": 6, "cs": 80.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["约会"], "m": ["醋酸"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%86%8B%E9%85%B8%E7%BC%8E%E9%9D%A2%E5%8D%8A%E8%A3%99%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d102", "c": "D102", "n": "羊毛格纹中长裙 棕", "k": "裙子", "cl": "棕", "b": "Cedar&Co", "p": 590, "dt": "2025-12-20", "f": "A 常穿", "s": "喜欢", "w": 9, "cs": 65.6, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["秋", "冬"], "se": ["通勤"], "m": ["羊毛"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BE%8A%E6%AF%9B%E6%A0%BC%E7%BA%B9%E4%B8%AD%E9%95%BF%E8%A3%99%20%E6%A3%95%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_d103", "c": "D103", "n": "蕾丝边百褶裙 米", "k": "裙子", "cl": "米", "b": "Loom 27", "p": 310, "dt": "2026-05-08", "f": "C 很少", "s": "一般", "w": 2, "cs": 155.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "夏"], "se": ["约会"], "m": ["聚酯纤维"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23E5DAC8%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ED103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ELoom%2027%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E8%95%BE%E4%B8%9D%E8%BE%B9%E7%99%BE%E8%A4%B6%E8%A3%99%20%E7%B1%B3%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh101", "c": "SH101", "n": "真皮乐福鞋 黑", "k": "鞋", "cl": "黑", "b": "House Nine", "p": 720, "dt": "2026-02-28", "f": "A 常穿", "s": "喜欢", "w": 30, "cs": 24.0, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "秋"], "se": ["通勤"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EHouse%20Nine%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%9C%9F%E7%9A%AE%E4%B9%90%E7%A6%8F%E9%9E%8B%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh102", "c": "SH102", "n": "麂皮切尔西靴 棕", "k": "鞋", "cl": "棕", "b": "House Nine", "p": 860, "dt": "2025-11-12", "f": "B 一般", "s": "喜欢", "w": 11, "cs": 78.2, "st": "在穿", "fa": null, "no": "下雨天不能穿", "fe": null, "sg": ["秋", "冬"], "se": ["通勤", "休闲"], "m": ["麂皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%238A6A4E%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EHouse%20Nine%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E9%BA%82%E7%9A%AE%E5%88%87%E5%B0%94%E8%A5%BF%E9%9D%B4%20%E6%A3%95%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_sh103", "c": "SH103", "n": "帆布小白鞋", "k": "鞋", "cl": "白", "b": "Plain Works", "p": 290, "dt": "2026-03-19", "f": "A 常穿", "s": "喜欢", "w": 26, "cs": 11.2, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["春", "夏", "秋"], "se": ["休闲", "通勤"], "m": ["帆布"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23F3EFE7%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3ESH103%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EPlain%20Works%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%B8%86%E5%B8%83%E5%B0%8F%E7%99%BD%E9%9E%8B%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_b101", "c": "B101", "n": "头层牛皮托特包 黑", "k": "包", "cl": "黑", "b": "MODE Studio", "p": 980, "dt": "2025-09-01", "f": "A 常穿", "s": "喜欢", "w": 40, "cs": 24.5, "st": "在穿", "fa": null, "no": "装得下 14 寸电脑", "fe": null, "sg": ["春", "夏", "秋", "冬"], "se": ["通勤"], "m": ["牛皮"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%232E2E2C%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%23F2EDE6%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EB101%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23D9D0C2%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3EMODE%20Studio%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23D9D0C2%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E5%A4%B4%E5%B1%82%E7%89%9B%E7%9A%AE%E6%89%98%E7%89%B9%E5%8C%85%20%E9%BB%91%3C/text%3E%0A%3C/svg%3E", "s2": []}, {"i": "demo_b102", "c": "B102", "n": "编织小挎包 卡其", "k": "包", "cl": "卡其", "b": "Cedar&Co", "p": 350, "dt": "2026-07-02", "f": "C 很少", "s": "一般", "w": 3, "cs": 116.7, "st": "在穿", "fa": null, "no": "", "fe": null, "sg": ["夏"], "se": ["约会"], "m": ["草编"], "od": "", "img": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22320%22%3E%0A%3Crect%20width%3D%22240%22%20height%3D%22320%22%20fill%3D%22%23B7A182%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22150%22%20font-size%3D%2232%22%20fill%3D%22%238C8071%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20letter-spacing%3D%222%22%3EB102%3C/text%3E%0A%3Cline%20x1%3D%2292%22%20y1%3D%22168%22%20x2%3D%22148%22%20y2%3D%22168%22%20stroke%3D%22%23B7A794%22%20opacity%3D%22.55%22/%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22194%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3ECedar%26Co%3C/text%3E%0A%3Ctext%20x%3D%22120%22%20y%3D%22215%22%20font-size%3D%2213%22%20fill%3D%22%23B7A794%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%3E%E7%BC%96%E7%BB%87%E5%B0%8F%E6%8C%8E%E5%8C%85%20%E5%8D%A1%E5%85%B6%3C/text%3E%0A%3C/svg%3E", "s2": []}];
 const SEED = {};
 const LS_NEW = 'wardrobe_new_v1';
@@ -1106,7 +1469,7 @@ const LS_SE = 'wardrobe_se_v1';
 const SEO = lsGet(LS_SE, (SEED&&SEED.seo)||{});
 function saveSEO(){ try{ lsSet(LS_SE, SEO); }catch(e){} }
 const ITEMS = NEW_ITEMS.concat(BASE_ITEMS);
-ITEMS.forEach(x=>{ x.kc = x.k; x.k = normCat(x.k); if(SEO[x.i]) x.se = SEO[x.i]; if(DEL.indexOf(x.i)>=0) x.del=1; });
+ITEMS.forEach(x=>{ x.kc = x.k; x.k = normCat(x.k); if(x.se1||x.se2) x.se = [x.se1,x.se2].filter(Boolean); else if(SEO[x.i]) x.se = SEO[x.i]; if(DEL.indexOf(x.i)>=0) x.del=1; });
 window.ITEMS = ITEMS;
 
 const SEED_CHECKS = [{"d": "2026-12-15", "sc": "通勤", "fe": "降温了，高领+羽绒服够了。", "ids": ["demo_k103", "demo_o102", "demo_p101", "demo_sh101"], "ph": ""}, {"d": "2026-12-17", "sc": "约会", "fe": "缎面裙配皮衣，晚上出门刚好。", "ids": ["demo_d101", "demo_o103", "demo_sh102"], "ph": ""}, {"d": "2026-12-18", "sc": "通勤", "fe": "燕麦色针织配炭灰西裤，一身同色系，很省心。", "ids": ["demo_k101", "demo_p102", "demo_o101", "demo_sh101"], "ph": ""}, {"d": "2026-12-20", "sc": "休闲", "fe": "周末随便穿，帆布鞋走路舒服。", "ids": ["demo_s102", "demo_p101", "demo_sh103", "demo_b101"], "ph": ""}, {"d": "2026-12-21", "sc": "通勤", "fe": "外套里塞了两层有点臃肿，但在办公室脱掉外套还算好看。", "ids": ["demo_o102", "demo_s102", "demo_k102", "demo_p101"], "ph": ""}];
@@ -1163,10 +1526,13 @@ function subNames(k){
 }
 const RETIRED = '已淘汰';
 function isRet(it){ return it.st===RETIRED || !!it.del; }
-function catCount(c){
-  if(c==='全部') return ITEMS.filter(x=>!isRet(x)).length;
+/* sg：季节筛选键（'全部'/'冬'/'春秋'/'夏'/'未标'），不传或'全部'＝不按季节过滤。
+   衣橱左栏的数字必须跟当前季节筛选同步，否则会出现"筛了秋但数字还是全年"。 */
+function catCount(c, sg){
+  const pass = x => !sg || sg==='全部' || sgMatch(x, sg);
+  if(c==='全部') return ITEMS.filter(x=>!isRet(x) && pass(x)).length;
   if(c===RETIRED) return ITEMS.filter(isRet).length;
-  return ITEMS.filter(x=>!isRet(x) && catOf(x)===c).length;
+  return ITEMS.filter(x=>!isRet(x) && catOf(x)===c && pass(x)).length;
 }
 function orderedSubNames(k){
   const base = subNames(k); const o = SUBORD[k] || [];
@@ -1178,12 +1544,26 @@ function orderedSubNames(k){
     return ia-ib;
   });
 }
-function subList(c){
-  const base = c==='全部' ? ITEMS.filter(x=>!isRet(x)) : ITEMS.filter(x=>catOf(x)===c);
+function subList(c, sg){
+  const pass = x => !sg || sg==='全部' || sgMatch(x, sg);
+  const base = (c==='全部' ? ITEMS.filter(x=>!isRet(x)) : ITEMS.filter(x=>!isRet(x) && catOf(x)===c)).filter(pass);
   const order = orderedSubNames(c);
   const cnt = {};
   base.forEach(x=>{ const s=subOf(x); cnt[s]=(cnt[s]||0)+1; });
   return order.filter(s=>cnt[s]).map(s=>({s, n:cnt[s]}));
+}
+/* App 只露气质词（2026-12-24 用户定：场合不打标、App 里也不要看到场合词）。
+   场合标签仍留在飞书 Base 的存量数据里，不在这里出现。 */
+const ITEM_STY = ['休闲通勤','文艺复古','知性优雅','千金','明媚少女','时尚酷感','利落正式','功能型'];
+const STY_ALIAS = {'休闲':'休闲通勤','通勤':'休闲通勤','街头':'时尚酷感','运动':'休闲通勤','正式':'利落正式','度假':'休闲通勤','居家':'休闲通勤','松弛':'休闲通勤','文艺':'文艺复古','复古':'文艺复古','学院':'文艺复古','知性':'知性优雅','优雅':'知性优雅','中性':'知性优雅','利落':'利落正式','帅气':'时尚酷感','清冷':'知性优雅','温柔':'明媚少女','明媚':'明媚少女','明亮':'明媚少女','少女':'明媚少女'};
+/* 旧词（已从词表移除的场合/气质词）不再占位：读时视为空，并把有效词前移 */
+function styNorm(it){
+  if(!it) return it;
+  let a = ITEM_STY.includes(it.se1)?it.se1:'';
+  let b = ITEM_STY.includes(it.se2)?it.se2:'';
+  if(!a && b){ a=b; b=''; }
+  it.se1=a; it.se2=b; it.se=[a,b].filter(Boolean);
+  return it;
 }
 const SCENES = ['通勤','约会','居家','运动','正式场合'];
 const LS_CK = 'wardrobe_checks_v2';
@@ -1191,10 +1571,10 @@ const LS_AN = 'wardrobe_annot_v1';
 const LS_DT = 'wardrobe_dates_v1';
 const WD = ['一','二','三','四','五','六','日'];
 
-const S = { tab:'wardrobe', cat:'全部', sub:'全部', sort:'def', sortView:'cat', mxYear:null, mxCell:null, stSeason:'冬', q:'', picked:[], scene:'通勤', feel:'', inspSg:[], inspSty:'', inspSty2:'',
+const S = { tab:'wardrobe', cat:'全部', sub:'全部', sort:'def', sortView:'cat', mxYear:null, mxCell:null, stSeasons:[], q:'', picked:[], scene:'通勤', feel:'', inspSg:[], inspSty:'', inspSty2:'',
   recDate:'', pickerCat:'全部', pickerSel:[], pickerBack:'record', limit:30, nameEdit:null, rend:0,
   lsub:'look', lookMode:'scene', anchor:null, anchorWhy:'', anchorTags:[], spendYear:null, spendSel:null, open:{},  inspText:'', inspIds:[], inspPh:'', inspPhs:[], inspRep:-1, inspSc:'通勤', iSg:'全部', iSty:'全部', iLink:false, lSty:[], lSg:'', lEv:'', lFlags:{}, wE:null, wCat:'', wCl:'', wMt:'', wUrl:'', wPrice:'', wTimes:'', wWhy:'', dCat:'针织', dName:'', dPrice:'', dTimes:'', dPh:'', decResult:null,
-  ym:{y:new Date().getFullYear(), m:new Date().getMonth()+1}, sel:'', fselSes:[], incShoes:false };
+  ym:{y:new Date().getFullYear(), m:new Date().getMonth()+1}, sel:'', fselSes:[], incShoes:false, budFold:!!lsGet('wd_budfold',0), budOpen:!!lsGet('wd_budopen',0), budSg:[], budYear:null, budDrill:null };
 
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function money(n){ if(n==null||n==='') return '—'; const v=Number(n); return '¥'+v.toLocaleString('zh-CN',{maximumFractionDigits:v<100?2:0}); }
@@ -1222,7 +1602,10 @@ function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMon
 let ANNOT = lsGet(LS_AN, (SEED&&SEED.annot)||{});
 /* ANNOT 的唯一写盘出口。历史上按钮没带 data-r 时 ANNOT[undefined] 会变成字符串键 "undefined"，
    还会留下 {fe:''} 这种清空感受后的空壳。这里在落盘前统一挡掉脏键、清掉空壳。 */
+const LS_CLEARED = 'wardrobe_cleared_v1';
+let CLEARED = lsGet(LS_CLEARED, []);
 function saveAnnot(){
+  const emptied = [];
   Object.keys(ANNOT).forEach(k=>{
     if(k==='undefined' || k==='null' || k==='NaN'){ delete ANNOT[k]; return; }
     const o = ANNOT[k];
@@ -1233,15 +1616,29 @@ function saveAnnot(){
       if(Array.isArray(v) && !v.length) return false;
       return true;
     });
-    if(!alive) delete ANNOT[k];
+    if(!alive){ emptied.push(k); delete ANNOT[k]; }
   });
+  /* 2026-12-24 修：整条被清空的件必须留痕。
+     原来直接 delete，结果导出里这一条凭空消失，回写时无法区分
+     「这件从没打过标」和「她主动清空了所有标注」，Base 里的旧值就永远清不掉。
+     现在记进 CLEARED，导出成 clr:[...]，回写时按"清空"处理。 */
+  if(emptied.length){
+    const set = new Set(CLEARED);
+    emptied.forEach(k=>set.add(k));
+    CLEARED = Array.from(set);
+  }
+  if(CLEARED.length){
+    const live = new Set(Object.keys(ANNOT));
+    const keep = CLEARED.filter(k=>!live.has(k));   /* 又改回有值的，从清空清单里撤掉 */
+    if(keep.length!==CLEARED.length) CLEARED = keep;
+  }
+  lsSet(LS_CLEARED, CLEARED);
   return lsSet(LS_AN, ANNOT);
 }
 /* 一次性：清掉只存在于本地、对应单品已从衣橱删除的孤儿标注 */
 (()=>{
   const K='wardrobe_orphan_clean_v1';
   if(lsGet(K,'')==='1') return;
-  delete ANNOT['reczz28hRyHni0iz'];
   saveAnnot(); lsSet(K,'1');
 })();
 let DATEOV = lsGet(LS_DT, (SEED&&SEED.dates)||{});
@@ -1251,9 +1648,22 @@ let STARS = lsGet(LS_OOTD, {});
 function ckKey(c){ return (c.d||'')+'|'+((c.ids||[]).slice().sort().join(',')); }
 function isStar(c){ const k=ckKey(c); return STARS[k]!==undefined ? !!STARS[k] : !!c.star; }
 function setStar(c,v){ STARS[ckKey(c)] = v; lsSet(LS_OOTD, STARS); }
+/* 法式 19 件已在 Base 清空、等用户重打：localStorage 里的旧风格值不许复活。
+   只清旧词（含'法式'），她重打写进的新 5 词照常保留。 */
+const STY_STALE_RESET = new Set([]);
+function styStale(rid,v){ return !!v && STY_STALE_RESET.has(rid) && (v==='法式' || !!STY_ALIAS[v]); }
 const BASEV = {};
 ITEMS.forEach(it=>{ BASEV[it.i] = {s:it.s||'', f:it.f||'', fe:it.fe||'', st:it.st||'', dt:it.dt||''}; });
-ITEMS.forEach(it=>{ const a=ANNOT[it.i]; if(a){ if(a.s) it.s=a.s; if(a.f) it.f=a.f; if(a.fe) it.fe=a.fe; if(a.st) it.st=a.st; if(a.n) it.n=a.n; if(a.k) it.k=normCat(a.k); if(a.sub) it.sub=a.sub; } const d=DATEOV[it.i]; if(d) it.dt=d; });
+ITEMS.forEach(it=>{ const a=ANNOT[it.i]; if(a){
+  if(a.s) it.s=a.s; if(a.f) it.f=a.f; if(a.fe) it.fe=a.fe; if(a.st) it.st=a.st;
+  if(a.n) it.n=a.n; if(a.k) it.k=normCat(a.k); if(a.sub) it.sub=a.sub;
+  /* 主/副风格也必须回灌：92_router 打标时写进 ANNOT[rid].se1/se2，但这里长期只回灌 s/f 那几项，
+     结果刷新页面后 it.se1 还是快照里的空值，界面上已标的风格全部"消失"（数据在 localStorage 里，
+     只是没被应用回来）。se1/se2 为空字符串代表"主动清空"，所以 se2 用 !==undefined 判断。 */
+  if(a.se1!==undefined) it.se1 = styStale(it.i,a.se1) ? '' : (STY_ALIAS[a.se1] || a.se1 || '');
+  if(a.se2!==undefined) it.se2 = styStale(it.i,a.se2) ? '' : (STY_ALIAS[a.se2] || a.se2 || '');
+  if(a.se1!==undefined || a.se2!==undefined) it.se=[it.se1,it.se2].filter(Boolean);
+} const d=DATEOV[it.i]; if(d) it.dt=d; });
 
 /* 真正待同步 = 与表内快照不一致的本地改动（历史上传过的旧记录不算） */
 function pendState(){
@@ -1271,7 +1681,7 @@ function pendState(){
 }
 
 function pic(it, cls){
-  if(it.img) return `<img class="${cls}" src="${it.img}" alt="${esc(it.c)}" onerror="this.style.opacity=0">`;
+  if(it.img) return `<img class="${cls}" src="${it.img}" alt="${esc(it.c)}" loading="lazy" decoding="async" onerror="this.style.opacity=0">`;
   return `<div class="${cls} ph"><span>${esc(it.c)}</span></div>`;
 }
 function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
@@ -1296,11 +1706,16 @@ document.getElementById('tabbar').innerHTML = TABS.map(t=>
 /* ---------- 衣橱 ---------- */
 function renderWardrobe(){
   const el = document.getElementById('v-wardrobe');
+  /* 左栏：分类保留全量判断（季节筛完为 0 的分类也不隐藏，只是数字变 0），数字按当前季节筛选 */
+  const sg = S.wsg || '全部';
   const rail = ['全部'].concat(L1.filter(c=>catCount(c))).concat(catCount(RETIRED)?[RETIRED]:[]).map(c=>
-    `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${c}"><span class="rn">${c}</span><span class="rc">${catCount(c)}</span></button>`).join('');
-  const subs = (S.cat==='全部' || S.cat===RETIRED) ? [] : subList(S.cat);
+    `<button class="railitem${c===S.cat?' on':''}" data-act="cat" data-c="${c}"><span class="rn">${c}</span><span class="rc">${catCount(c, sg)}</span></button>`).join('');
+  const subs = (S.cat==='全部' || S.cat===RETIRED) ? [] : subList(S.cat, sg);
+  /* 换季节/换分类后，原来选中的二级类可能在新口径下一件都没有，退回「全部」 */
+  if(S.cat!=='全部' && S.cat!==RETIRED && S.sub && S.sub!=='全部' && !subs.some(o=>o.s===S.sub)) S.sub='全部';
+  const subAll = (S.cat==='全部' || S.cat===RETIRED) ? 0 : ITEMS.filter(x=>!isRet(x) && catOf(x)===S.cat && (!sg || sg==='全部' || sgMatch(x,sg))).length;
   const subHTML = (S.cat==='全部' || S.cat===RETIRED) ? '' :
-    `<div class="subchips" id="subChips">${[{s:'全部',n:ITEMS.filter(x=>catOf(x)===S.cat).length}].concat(subs).map(o=>
+    `<div class="subchips" id="subChips">${[{s:'全部',n:subAll}].concat(subs).map(o=>
       `<button class="subchip${o.s===S.sub?' on':''}" data-act="sub" data-s="${o.s}">${o.s} ${o.n}</button>`).join('')}</div>`;
   el.innerHTML = `
     <div class="wtop">
@@ -1308,12 +1723,13 @@ function renderWardrobe(){
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/></svg>
         <input id="q" placeholder="搜名字、品牌或编号" value="${esc(S.q)}">
       </div>
-      <button class="sortb" data-act="filteropen" aria-label="筛选">筛选${(S.wsg&&S.wsg!=='全部')?'<b class="fdot"></b>':''}</button>
+      <button class="sortb" data-act="filteropen" aria-label="筛选">筛选${((S.wsg&&S.wsg!=='全部')||(S.wsty&&S.wsty!=='全部'))?'<b class="fdot"></b>':''}</button>
       <button class="sortb" data-act="sortopen" aria-label="排序"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>排序</button>
     </div>
     <div class="wbrowse">
       <aside class="rail">${rail}</aside>
       <div class="pane">
+        ${(sg && sg!=='全部')?`<div class="wstip">按「${sg==='未标'?'没标季节':sg}」统计 · <a data-act="wsg" data-k="全部">看全年</a></div>`:''}
         <div class="wfilter" id="wFilter">
         ${subHTML}
         </div>
@@ -1402,6 +1818,7 @@ function filtered(){
   else list = list.filter(x=>!isRet(x));
   if(S.cat!=='全部' && S.cat!==RETIRED && S.sub && S.sub!=='全部') list = list.filter(x=>subOf(x)===S.sub);
   if(S.wsg && S.wsg!=='全部') list = list.filter(x=>sgMatch(x, S.wsg));
+  if(S.wsty && S.wsty!=='全部') list = list.filter(x=>styMatch(x, S.wsty));
   if(S.q){ const q=S.q.toLowerCase(); list = list.filter(x=>(x.n+x.b+x.c).toLowerCase().includes(q)); }
   if(S.sort==='untag') list.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
   if(!S.sort || S.sort==='def') list.sort((a,b)=>(L1.indexOf(catOf(a))-L1.indexOf(catOf(b))) || (b.dt||'').localeCompare(a.dt||''));
@@ -1426,11 +1843,25 @@ function sgLabel(it){
 function sgMatch(it, key){
   if(!key || key==='全部') return true;
   const g = sgArr(it);
-  if(key==='未标') return !g.length;
+  if(key==='未标') return !g.length && !seFree(it);   /* 鞋不用标季节，不算「没标」 */
+  if(seFree(it)) return true;                          /* 鞋四季通用 */
   if(key==='冬') return g.includes('冬');
   if(key==='夏') return g.includes('夏');
   if(key==='春秋') return g.includes('春') || g.includes('秋');
   return true;
+}
+function styArr(it){
+  const v = it.se;
+  if(Array.isArray(v)) return v.filter(Boolean);
+  return v ? [v] : [];
+}
+function sty1Of(it){ return it.se1 || (Array.isArray(it.se)?it.se[0]:it.se) || ''; }
+function sty2Of(it){ return it.se2 || (Array.isArray(it.se)?it.se[1]:'') || ''; }
+function styMatch(it, key){
+  if(!key || key==='全部') return true;
+  const g = styArr(it);
+  if(key==='未标') return !sty1Of(it) && !sty2Of(it);
+  return g.indexOf(key)>=0;
 }
 function cardHTML(it){
   return `<article class="ic" data-act="item" data-r="${it.i}">
@@ -1495,9 +1926,10 @@ const LS_PLAN = 'wardrobe_plan_v1', LS_LOOKS = 'wardrobe_looks_v1';
 let PLAN = lsGet(LS_PLAN, (SEED&&SEED.plan)||{});
 let LOOKS = lsGet(LS_LOOKS, (SEED&&SEED.looks)||[]);
 const PSTY = [
-  {k:'优雅知性', tags:['通勤','正式'], hint:'日常常穿 · 最稳'},
-  {k:'复古文艺', tags:['文艺','法式','复古'], hint:''},
-  {k:'休闲帅气', tags:['休闲','运动','街头','中性'], hint:''}
+  {k:'利落正式', tags:['利落正式'], hint:'见人 · 最正式'},
+  {k:'知性优雅', tags:['知性优雅','千金'], hint:'日常常穿 · 最稳'},
+  {k:'文艺复古', tags:['文艺复古'], hint:''},
+  {k:'休闲日常', tags:['休闲通勤','明媚少女','时尚酷感'], hint:''}
 ];
 const WX = {ready:false, loading:false, err:false, byDate:{}};
 
@@ -1552,7 +1984,7 @@ function afterWx(){
   renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12-24';
+const APP_VER = 'demo · 2026-12-25';
 const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
@@ -2939,13 +3371,16 @@ function openItem(rid, edit){
 
     <button class="foldrow" data-act="folds" data-k="tag">
       <span class="fl">打标</span>
-      <span class="fv"><i>${esc(it.f||'未标频率')}</i><i>${esc(it.s||'未标')}</i>${sgArr(it).map(g=>`<i>${esc(g)}</i>`).join('')}<i>${esc(catOf(it))}${subOf(it)?'·'+esc(subOf(it)):''}</i></span>
+      <span class="fv"><i>${esc(it.f||'未标频率')}</i><i>${esc(it.s||'未标')}</i>${(()=>{const a=ITEM_STY.includes(sty1Of(it))?sty1Of(it):'',b=ITEM_STY.includes(sty2Of(it))?sty2Of(it):'';return (a?`<i>${esc(a)}</i>`:'')+(b?`<i>·${esc(b)}</i>`:'')+(a||b?'':'<i>未标风格</i>');})()}${sgArr(it).map(g=>`<i>${esc(g)}</i>`).join('')}<i>${esc(catOf(it))}${subOf(it)?'·'+esc(subOf(it)):''}</i></span>
       <span class="fch">${F.tag?'收':'›'}</span>
     </button>
     ${F.tag?`<div class="foldbody">
       <div class="opt-row"><div class="or-l">穿的频率</div><div class="ops">${['A 常穿','B 偶尔','C 很少','D 没穿'].map(v=>`<button class="opt${it.f===v?' on':''}" data-act="setf" data-v="${v}" data-r="${it.i}" style="font-size:11.5px">${v.replace(' ','')}</button>`).join('')}</div></div>
       <div class="opt-row"><div class="or-l">喜欢程度</div><div class="ops">${['喜欢','不错','一般','后悔'].map(v=>`<button class="opt${it.s===v?' on':''}" data-act="sets" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>
-      <div class="opt-row"><div class="or-l">还在穿吗</div><div class="ops">${['在穿','闲置','已淘汰'].map(v=>`<button class="opt${it.st===v?' on':''}" data-act="setst" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>
+      <div class="opt-row"><div class="or-l">风格<span style="font-size:10.5px;color:#8A8A8A;font-weight:400">　最多选 2</span></div><div class="ops">
+      ${ITEM_STY.map(v=>`<button class="opt${sty1Of(it)===v||sty2Of(it)===v?' on':''}" data-act="asq" data-v="${v}" data-r="${it.i}" style="font-size:11px;padding:9px 1px"><span>${v}</span></button>`).join('')}</div></div>
+    <div class="opt-row"><div class="or-l">还在穿吗</div><div class="ops">${['在穿','闲置','已淘汰'].map(v=>`<button class="opt${it.st===v?' on':''}" data-act="setst" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>
+      <div class="opt-row"><div class="or-l">风格<span style="font-size:10.5px;color:#8A8A8A;font-weight:400">　最多选 2</span></div><div class="ops">${ITEM_STY.map(v=>`<button class="opt${sty1Of(it)===v||sty2Of(it)===v?' on':''}" data-act="asq" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>
       <div class="opt-row"><div class="or-l">季节</div><div class="ops">${['春','夏','秋','冬'].map(v=>`<button class="opt${sgArr(it).includes(v)?' on':''}" data-act="setsg" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>
       <div class="opt-row"><div class="or-l">品类</div><div class="ops">${L1.map(k=>`<button class="opt${k===catOf(it)?' on':''}" data-act="setk" data-v="${k}" data-r="${it.i}">${k}</button>`).join('')}</div></div>
       ${subNames(catOf(it)).length?`<div class="opt-row"><div class="or-l">子类</div><div class="ops">${subNames(catOf(it)).map(v=>`<button class="opt${v===subOf(it)?' on':''}" data-act="setsub" data-v="${v}" data-r="${it.i}">${v}</button>`).join('')}</div></div>`:''}
@@ -3056,6 +3491,7 @@ function openItem(rid, edit){
 }
 
 function openPicker(back){  S.pickerBack = back || 'record';
+  S.pickerLimit = 48; /* 手机上一次渲染 200+ 张 base64 大图会把页面卡死，改成按批加载 */
   S.pickerCat = '全部';
   S.pickerQ = '';
   S.pickerSort = 'wear';
@@ -3065,13 +3501,29 @@ function openPicker(back){  S.pickerBack = back || 'record';
 }
 function pickerList(){
   const q = (S.pickerQ||'').trim().toLowerCase();
-  let list = ITEMS.filter(x=>x.st!=='已淘汰' && !isRet(x));
-  if(S.pickerCat!=='全部') list = list.filter(x=>x.k===S.pickerCat);
+  let list = ITEMS.filter(x=>!isRet(x));
+  if(S.pickerCat!=='全部') list = list.filter(x=>catOf(x)===S.pickerCat); /* 必须用 catOf 归一：品类字段存的是打底衫/毛衣/西裤这类细分词，直接比 x.k 会让一大半单品在品类筛选里消失 */
   if(q) list = list.filter(x=>((x.n||'')+' '+(x.b||'')+' '+(x.c||'')+' '+(x.cl||'')+' '+(x.k||'')).toLowerCase().includes(q));
   if(S.pickerSort==='wear') list.sort((a,b)=>(b.w||0)-(a.w||0) || (a.c>b.c?1:-1));
   else if(S.pickerSort==='new') list.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
   else list.sort((a,b)=>(a.c>b.c?1:-1));
   return list;
+}
+function pkGridHTML(list){
+  if(!list.length) return '<div style="grid-column:1/-1;text-align:center;padding:26px 0;color:#A0A0A0;font-size:12.5px">没有符合条件的单品<br><span style="font-size:11.5px">换个关键词，或把品类切回「全部」</span></div>';
+  const lim = S.pickerLimit || 48;
+  const shown = list.slice(0, lim);
+  const more = list.length - shown.length;
+  return shown.map(it=>`<div class="pg${S.pickerSel.includes(it.i)?' sel':''}" data-act="ptoggle" data-r="${it.i}">${pic(it,'')}<span class="tick">✓</span><span class="cn">${esc(it.c)}</span></div>`).join('')
+    + (more>0 ? `<button class="pkmore" data-act="morepk" style="grid-column:1/-1;margin:6px 0 10px;padding:11px;border:1px dashed #D8D8D8;border-radius:12px;background:#fff;color:#6B6B6B;font-size:12.5px">还有 ${more} 件，显示更多</button>` : '');
+}
+/* 搜索/筛选后必须同时刷新列表和件数，否则会出现「写着 14 件但格子空白」的假崩 */
+function refreshPickerGrid(){
+  const list = pickerList();
+  const g = document.getElementById('pkGrid');
+  if(g) g.innerHTML = pkGridHTML(list);
+  const c = document.getElementById('pkCount');
+  if(c) c.textContent = list.length + ' 件';
 }
 function renderPicker(){
   const list = pickerList();
@@ -3085,18 +3537,16 @@ function renderPicker(){
     <div class="pk-tabs">${CATS.map(c=>`<button class="chip${S.pickerCat===c?' on':''}" data-act="pcat" data-c="${c}"><span>${c}</span></button>`).join('')}</div>
     <div class="pkbar">
       ${[['wear','常穿优先'],['new','最近买'],['no','按编号']].map(([k,t])=>`<button class="s${S.pickerSort===k?' on':''}" data-act="psort" data-s="${k}">${t}</button>`).join('')}
-      <span style="margin-left:auto;font-size:11px;color:#A0A0A0;align-self:center">${list.length} 件</span>
+      <span id="pkCount" style="margin-left:auto;font-size:11px;color:#A0A0A0;align-self:center">${list.length} 件</span>
     </div>
     ${selNames?`<div class="pksel">${selNames}</div>`:''}
-    <div class="pk-grid" id="pkGrid">${list.map(it=>`<div class="pg${S.pickerSel.includes(it.i)?' sel':''}" data-act="ptoggle" data-r="${it.i}">${pic(it,'')}<span class="tick">✓</span><span class="cn">${esc(it.c)}</span></div>`).join('')}</div>
+    <div class="pk-grid" id="pkGrid">${pkGridHTML(list)}</div>
     <div class="sh-actions pkactions"><button class="btn ghost" data-act="cancelpick">返回</button><button class="btn" data-act="pdone">完成${S.pickerSel.length?' · '+S.pickerSel.length:''}</button></div>
     <div style="height:6px"></div></div>`;
   const q = document.getElementById('pkQ');
   if(q) q.addEventListener('input', e=>{
     S.pickerQ = e.target.value;
-    const list2 = pickerList();
-    const g = document.getElementById('pkGrid');
-    if(g) g.innerHTML = list2.map(it=>`<div class="pg${S.pickerSel.includes(it.i)?' sel':''}" data-act="ptoggle" data-r="${it.i}">${pic(it,'')}<span class="tick">✓</span><span class="cn">${esc(it.c)}</span></div>`).join('');
+    refreshPickerGrid();
   });
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
 }
@@ -3135,9 +3585,10 @@ function saveDates(){
   if(n) alert('已补 '+n+' 件的购买日期');
 }
 
+function annDone(x){ return !!(x.s && x.f && ITEM_STY.includes(sty1Of(x))); }
 function openAnnot(){
-  const un = ITEMS.filter(x=>!x.s && !x.f && x.st!=='已淘汰');
-  if(!un.length){ openSheet(`<div class="empty">247 件都标完了<br>四象限已经是最新的</div><div class="sh-actions"><button class="btn" data-act="close">好</button></div>`); return; }
+  const un = ITEMS.filter(x=>!isRet(x) && !annDone(x));
+  if(!un.length){ S.annList=[]; S.annIdx=0; openSheet(`<div class="empty">在穿的都标完了<br>四象限已经是最新的</div><div class="sh-actions"><button class="btn" data-act="close">好</button></div>`); return; }
   S.annIdx = 0; S.annList = un.slice(0, 300); renderAnnot();
 }
 function annFeSave(){
@@ -3151,12 +3602,17 @@ function annFeSave(){
 function renderAnnot(){
   const it = S.annList[S.annIdx];
   if(!it){ closeSheet(); refreshTab(); return; }
-  const done = ITEMS.length - ITEMS.filter(x=>!x.s&&!x.f&&x.st!=='已淘汰').length;
+  /* 重建 innerHTML 会把滚动位置打回顶部，看着像「卡片飞走了」；先记住再还原 */
+  const _sc0 = S.annReset ? 0 : (sheet.scrollTop || 0);
+  S.annReset = 0;
+  const _base = ITEMS.filter(x=>!isRet(x));
+  const done = _base.filter(annDone).length;
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
-      <span style="font-size:11px;color:#6D6D6D">${esc(it.c)} · 第 ${done+1} / ${ITEMS.length} 件</span>
+      <span style="font-size:11px;color:#6D6D6D">${esc(it.c)} · 第 ${Math.min(done+1,_base.length)} / ${_base.length} 件</span>
       <button style="border:0;background:transparent;color:#8A8A8A;font-size:11.5px" data-act="close">退出</button></div>
-    <div class="ann-prog"><i style="width:${Math.round(done/ITEMS.length*100)}%"></i></div>
+    <div class="ann-prog"><i style="width:${Math.round(done/_base.length*100)}%"></i></div>
+    <div style="font-size:10.5px;color:#A0A0A0;margin:6px 2px 0">← 左滑下一件　右滑上一件</div>
     ${it.img?`<img class="ann-img" src="${it.img}" alt="${esc(it.c)}">`:`<div class="ann-img ph" style="height:38vh;display:flex;align-items:center;justify-content:center;color:#A0A0A0">${esc(it.c)}</div>`}
     <h2 class="ann-name">${esc(it.n)}</h2>
     <span class="sh-brand">${esc(it.b||'—')} · ${money(it.p)} · ${esc(it.dt||'日期未记')}</span>
@@ -3165,33 +3621,149 @@ function renderAnnot(){
       ${['喜欢','不错','一般','后悔'].map(v=>`<button class="opt${it.s===v?' on':''}" data-act="as" data-v="${v}" style="font-size:12px;padding:11px 2px"><span>${v}</span></button>`).join('')}</div></div>
     <div class="opt-row"><div class="or-l">穿的频率</div><div class="ops">
       ${['A 常穿','B 偶尔','C 很少','D 没穿'].map(v=>`<button class="opt${it.f===v?' on':''}" data-act="af" data-v="${v}" style="font-size:11.5px"><span>${v.replace(' ','')}</span></button>`).join('')}</div></div>
+    <div class="opt-row"><div class="or-l">风格<span style="font-size:10.5px;color:#8A8A8A;font-weight:400">　最多选 2</span></div><div class="ops">
+      ${ITEM_STY.map(v=>`<button class="opt${sty1Of(it)===v||sty2Of(it)===v?' on':''}" data-act="asq" data-v="${v}" data-r="${it.i}" style="font-size:11px;padding:9px 1px"><span>${v}</span></button>`).join('')}</div></div>
     <div class="opt-row"><div class="or-l">还在穿吗<span style="font-size:10.5px;color:#8A8A8A;font-weight:400">　淘汰的点一下就跳下一件</span></div><div class="ops">
       ${['在穿','已淘汰'].map(v=>`<button class="opt${(it.st||'在穿')===v?' on':''}" data-act="ast" data-v="${v}" style="font-size:12.5px"><span>${v}</span></button>`).join('')}</div></div>
     <button class="vbtn" data-act="voice" data-t="annFe" data-label="说一句感受"><span class="vdot"></span>说一句感受</button>
     <textarea id="annFe" style="min-height:58px;margin-top:8px;font-size:13px" placeholder="喜欢它哪一点？哪里不够好？不写也行">${esc(it.fe||'')}</textarea>
     <div style="height:10px"></div>
-    <div class="sh-actions"><button class="btn ghost" data-act="askip" style="font-size:13px;padding:11px">这件跳过</button><button class="btn" data-act="anext" style="font-size:13px;padding:11px">下一件</button></div>
+    <div class="sh-actions pkactions"><button class="btn ghost" data-act="askip" style="font-size:13px;padding:11px">这件跳过</button><button class="btn" data-act="anext" style="font-size:13px;padding:11px">下一件</button></div>
     <div style="height:6px"></div></div>`;
   mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+  sheet.scrollTop = _sc0;
+  annSwipeBind();
+}
+
+/* ---------- 左滑下一件 / 右滑上一件（dating app 式），不用滚到底找按钮 ---------- */
+function annSwipeBind(){
+  const body = sheet.querySelector('.sh-body');
+  if(!body || body._sw) return;
+  body._sw = 1;
+  body.style.touchAction = 'pan-y';       /* 纵向仍然交给浏览器滚动 */
+  body.style.willChange = 'transform';
+  let sx=0, sy=0, dx=0, horz=false, live=false, killed=false;
+  const snapBack = ()=>{
+    body.style.transition='transform .18s ease, opacity .18s ease';
+    body.style.transform=''; body.style.opacity='';
+    setTimeout(()=>{ body.style.transition=''; }, 200);
+  };
+  body.addEventListener('pointerdown', e=>{
+    if(e.target.closest('button,textarea,input')) return;  /* 按钮和输入框上不起手 */
+    sx = e.clientX; sy = e.clientY; dx = 0; horz = false; live = true; killed = false;
+  }, {passive:true});
+  body.addEventListener('pointermove', e=>{
+    if(!live || killed) return;
+    dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if(!horz){
+      if(Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)*1.25){ horz = true; try{ body.setPointerCapture(e.pointerId); }catch(_){} }
+      else if(Math.abs(dy) > 14){ killed = true; return; }   /* 判定为纵向滚动，整段手势作废 */
+      else return;
+    }
+    if(e.cancelable) e.preventDefault();
+    body.style.transition = 'none';
+    body.style.transform = 'translateX('+dx+'px) rotate('+(dx/70).toFixed(1)+'deg)';
+    body.style.opacity = String(Math.max(.32, 1 - Math.abs(dx)/520));
+  }, {passive:false});
+  const finish = ()=>{
+    if(!live){ return; }
+    live = false;
+    if(!horz || killed){ horz = false; return; }
+    horz = false;
+    if(Math.abs(dx) < 88){ snapBack(); return; }   /* 没滑够，弹回 */
+    const left = dx < 0;
+    body.style.transition = 'transform .19s ease, opacity .19s ease';
+    body.style.transform = 'translateX('+(left?-125:125)+'%) rotate('+(left?-11:11)+'deg)';
+    body.style.opacity = '0';
+    setTimeout(()=>{
+      annFeSave();
+      if(left){ S.annIdx++; } else { S.annIdx = Math.max(0, S.annIdx - 1); }
+      S.annReset = 1;
+      renderAnnot();
+    }, 180);
+  };
+  body.addEventListener('pointerup', finish);
+  body.addEventListener('pointercancel', finish);
+}
+
+/* ---------- 预淘汰：2027 清还是留（C 很少 / D 没穿）---------- */
+/* 存储挂在 ANNOT[x.i].pre，复用 saveAnnot 的脏键清理，也自动进备份与导出 */
+function preOf(x){ const o=ANNOT[x.i]; return (o&&o.pre)||''; }
+function predelBase(){ return ITEMS.filter(x=>!isRet(x) && (x.f==='C 很少'||x.f==='D 没穿')); }
+function predelStat(){
+  const b = predelBase();
+  const done = b.filter(x=>preOf(x)).length;
+  const clear = b.filter(x=>preOf(x)==='清').length;
+  const watch = b.filter(x=>preOf(x)==='观察').length;
+  return {n:b.length, done, left:b.length-done, clear, watch};
+}
+function predelOpen(all){
+  const b = predelBase();
+  const un = all ? b : b.filter(x=>!preOf(x));
+  if(!un.length){
+    const st = predelStat();
+    openSheet(`<div class="empty">C/D 的 ${st.n} 件都定完去留了<br>清 ${st.clear} 件 · 观察 ${st.watch} 件<br><span style="font-size:11px;color:#8A8A8A">这些标记只存在这台设备上，回传后才会写进飞书</span></div>
+      <div class="sh-actions"><button class="btn ghost" data-act="predelall" style="font-size:13px;padding:11px">重新看一遍</button><button class="btn" data-act="close" style="font-size:13px;padding:11px">好</button></div>`);
+    return;
+  }
+  /* 贵的先看：决策价值最高 */
+  S.preList = un.slice().sort((a,b)=>(b.p||0)-(a.p||0) || String(a.c).localeCompare(String(b.c)));
+  S.preIdx = 0; S.preAll = !!all;
+  renderPredel();
+}
+function renderPredel(){
+  const it = S.preList[S.preIdx];
+  if(!it){ S.preAll = false; closeSheet(); refreshTab(); toast('去留都定完了'); return; }
+  const st = predelStat();
+  const cur = preOf(it);
+  const i = S.preIdx, tot = S.preList.length;
+  const tag = v => cur===v ? (v==='清' ? '#B23A32' : '#B77A20') : null;
+  sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 6px">
+      <span style="font-size:11px;color:#6D6D6D">${esc(it.c)} · 第 ${i+1} / ${tot} 件${S.preAll?' · 回看模式':''}</span>
+      <button style="border:0;background:transparent;color:#8A8A8A;font-size:11.5px" data-act="close">退出</button></div>
+    <div class="ann-prog"><i style="width:${Math.round((st.done/(st.n||1))*100)}%"></i></div>
+    <div style="font-size:11px;color:#8A8A8A;margin:0 0 10px">已定 ${st.done} / ${st.n} 件　清 ${st.clear} · 观察 ${st.watch}</div>
+    ${it.img?`<img class="ann-img" src="${it.img}" alt="${esc(it.c)}">`:`<div class="ann-img ph" style="height:34vh;display:flex;align-items:center;justify-content:center;color:#A0A0A0">${esc(it.c)}</div>`}
+    <h2 class="ann-name">${esc(it.n)}</h2>
+    <span class="sh-brand">${esc(it.b||'—')} · ${money(it.p)} · ${esc(it.k||'')} · ${esc(it.f||'未标频次')}${it.dt?' · 买于 '+esc(String(it.dt).slice(0,7)):''}</span>
+    <div style="height:14px"></div>
+    <div class="opt-row"><div class="or-l">2027 怎么处理</div><div class="ops">
+      <button class="opt${cur==='清'?' on':''}" data-act="apr" data-v="清" style="font-size:13px;padding:13px 2px"><span>清</span></button>
+      <button class="opt${cur==='观察'?' on':''}" data-act="apr" data-v="观察" style="font-size:13px;padding:13px 2px"><span>观察</span></button>
+    </div></div>
+    <div style="font-size:11px;color:#8A8A8A;margin:6px 2px 12px;line-height:1.6">清＝现在就清掉　观察＝留一年，2027 穿不到 5 次再清<br>点一下自动跳下一件</div>
+    <div class="sh-actions"><button class="btn ghost" data-act="prskip" style="font-size:13px;padding:11px">先不定</button><button class="btn ghost" data-act="prclear" style="font-size:13px;padding:11px">清掉标记</button></div>
+    <div style="height:6px"></div></div>`;
+  mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+}
+function preSet(it, v){
+  ANNOT[it.i] = ANNOT[it.i] || {};
+  if(v) ANNOT[it.i].pre = v; else delete ANNOT[it.i].pre;
+  saveAnnot();
+  S.preIdx++;
+  renderPredel();
 }
 
 /* ===== 50_look.js · 搭配：围绕一件搭一套 ===== */
 /* ---------- 搭配 ---------- */
 const SCENE_STYLE = {'通勤':['通勤','正式','中性','休闲'],'约会':['法式','文艺','中性'],'居家':['居家','休闲'],'运动':['运动','休闲'],'正式场合':['正式','通勤']};
-let LSTY = TAGS.styles.filter(s=>s!=='其他');
-const STY_TAGS = {'知性':['通勤','正式'],'千金':['法式','度假'],'休闲':['休闲','运动'],'帅气':['街头','中性'],'复古':['文艺','法式'],'明亮':['度假','文艺'],'清冷':['中性'],'温柔':['法式','文艺']};
+/* 搭配页也只露气质词：场合词（通勤/休闲/正式/度假/居家/运动）2026-12-24 起不进 App */
+let LSTY = ITEM_STY.slice();
+const STY_TAGS = {'功能型':['功能型'],'利落正式':['利落正式','知性优雅','休闲通勤'],'时尚酷感':['时尚酷感','休闲通勤','知性优雅'],'休闲通勤':['休闲通勤','文艺复古','时尚酷感'],'文艺复古':['文艺复古','休闲通勤','知性优雅'],'知性优雅':['知性优雅','千金','文艺复古','时尚酷感','利落正式'],'千金':['千金','知性优雅','明媚少女'],'明媚少女':['明媚少女','千金','休闲通勤']};
 function curSeason(){ const m=new Date().getMonth()+1; return (m>=11||m<=2)?'冬':(m>=6&&m<=8?'夏':'春秋'); }
 function lookSeasons(){ const s=S.lSg||curSeason(); return s==='春秋'?['春','秋']:[s]; }
 function lookTags(){
   const t=[]; (S.lSty||[]).forEach(k=>(STY_TAGS[k]||[]).forEach(x=>{ if(!t.includes(x)) t.push(x); }));
-  return t.length?t:['通勤','休闲','法式'];
+  return t.length?t:ITEM_STY.slice();
 }
-function fitSeason(x){ const w=lookSeasons(); return (x.sg||[]).some(g=>w.includes(g)); }
+function fitSeason(x){ const w=lookSeasons(); return seFree(x) || (x.sg||[]).some(g=>w.includes(g)); }
 function isNew(x){ if(!x.dt) return false; const d=new Date(x.dt); return !isNaN(d) && (Date.now()-d.getTime())/86400000<=95; }
 const LAYER = [['外套',['外套']],['上装',['T恤','衬衫','针织','吊带']],['下装',['裤装','裙子']],['配件',['包','配饰']]];
 const FUNC_RE = /打底|保暖内衣|秋裤|瑜伽裤|安全裤|塑身|衬裙/;
 function isFunc(it){ if(!it) return false; return FUNC_RE.test((it.sub||'')+' '+(it.n||'')); }
-function pool(){ return ITEMS.filter(x=>x.st!=='已淘汰' && x.img); }
+function pool(){ return ITEMS.filter(x=>!isRet(x) && x.img); }
 const NEUTRAL = ['黑','白','灰','米','驼','棕','卡其','裸','藏青','咖'];
 function compat(x, anchor){
   if(!anchor) return 0;
@@ -3392,7 +3964,7 @@ function saveInspStore(){
 /* ---------- 灵感标签：季节 / 主风格 / 副风格 ---------- */
 const ISG = ['冬','春秋','夏'];
 let ISTY = TAGS.styles.slice();
-const SEED_TAGS = {};;
+const SEED_TAGS = {};
 [SEED_INSP, SEED_INSP3, SEED_INSP4].forEach(arr=>arr.forEach(x=>{
   const m = SEED_TAGS[(x.ph||'').split('/').pop()];
   if(m){ x.sg = m[0]; x.sty = m[1]; x.sty2 = m[2]; }
@@ -3580,7 +4152,7 @@ function itemBlob(it){
 function inspMatch(x){
   const fp = inspFingerprint(x);
   const raw = fp.text;
-  const live = ITEMS.filter(it=>it.st!=='已淘汰' && !isRet(it));
+  const live = ITEMS.filter(it=>!isRet(it));
   const rows = live.map(it=>{
     const blob = itemBlob(it);
     const m = Array.isArray(it.m) ? it.m : (it.m ? [String(it.m)] : []);
@@ -3901,17 +4473,49 @@ function saveInsp(){
 /* ---------- 买不买：待购清单 + 深度决策 ---------- */
 const LS_WISH='wardrobe_wish_v1', LS_DEC='wardrobe_dec_v1';
 let WISH = lsGet(LS_WISH, []);
+
 let DEC  = lsGet(LS_DEC, []);
 const LS_WISH_SEED='wardrobe_wish_seed_v1';
 const SEED_WISH = [];
+/* ---------- 飞书 Base 全量待购（构建时注入，见 work_tmp/wish_base.json） ----------
+   App 读不到 Base，所以构建时把 Base 的 29 条打进包里，按 record_id 幂等合并进本地 WISH：
+   Base 的字段（状态/备注/价格/加入日期/灵感关联）以 Base 为准覆盖，本地的照片和 inss 保留。 */
+const WISH_BASE = {};
+const WISH_BASE_ON = !!(WISH_BASE && WISH_BASE.items && WISH_BASE.items.length);
+if(WISH_BASE_ON){
+  const _wb = WISH_BASE.items;
+  const _old = {}; WISH.forEach(w=>{ if(w.rid) _old[w.rid] = w; });
+  const _inBase = {};
+  const _merged = _wb.map(b=>{
+    _inBase[b.rid] = 1;
+    const o = _old[b.rid] || {};
+    return {
+      id: o.id || ('b' + String(b.rid).slice(-6)),
+      rid: b.rid,
+      nm: b.nm, cat: b.cat, cl: b.cl, mt: b.mt, url: b.url || '',
+      price: b.price, times: b.times, why: b.why,
+      st: b.st, dt: b.dt,
+      inspT: b.inspT || o.inspT || '',
+      inspPh: b.inspPh || o.inspPh || '',
+      ph: o.ph || '',
+      inss: (o.inss && o.inss.length) ? o.inss : ((SEED_WISH.filter(x=>x.nm===b.nm)[0]||{}).inss||[]),
+      _base: 1
+    };
+  });
+  /* 本地新加、Base 里还没有的（rid 为空或对不上），原样留在后面 */
+  const _localOnly = WISH.filter(w=>!(w.rid && _inBase[w.rid]));
+  WISH = _merged.concat(_localOnly);
+  const _k = 'wardrobe_wish_sync_v1', _tag = WISH_BASE.at + '_' + WISH_BASE.n;
+  if(lsGet(_k, '') !== _tag){ saveWish(); try{ lsSet(_k, _tag); }catch(e){} }
+}
 const SEED_WISH_V=lsGet(LS_WISH_SEED,'');
-if(SEED_WISH_V!=='v2'){
+if(!WISH_BASE_ON && SEED_WISH_V!=='v2'){
   const add=[];
   if(!SEED_WISH_V) WISH = SEED_WISH.concat(WISH);
   add.forEach(n=>{ if(!WISH.some(w=>w.id===n.id)) WISH.unshift(n); });
   saveWish(); try{ lsSet(LS_WISH_SEED,'v2'); }catch(e){}
 }
-if(lsGet('wardrobe_wish_patch','')!=='v3'){ const t=WISH.find(w=>w.id==='ws2'); if(t){ t.st='不买'; t.why='¥469，2026-12-17 决定不买：风格不算特别喜欢，柜里能搭的少'; saveWish(); } try{ lsSet('wardrobe_wish_patch','v3'); }catch(e){} }
+if(!WISH_BASE_ON && lsGet('wardrobe_wish_patch','')!=='v3'){ const t=WISH.find(w=>w.id==='ws2'); if(t){ t.st='不买'; t.why='¥469，2026-12-17 决定不买：风格不算特别喜欢，柜里能搭的少'; saveWish(); } try{ lsSet('wardrobe_wish_patch','v3'); }catch(e){} }
 /* 待购里的图同样是过期外链，按 token 换回种子内嵌图 */
 (()=>{
   const M = {};
@@ -3962,34 +4566,114 @@ function wishLinkInsp(w, it){
 function wishLive(){ return WISH.filter(w=>!(w.st==='已买'||w.st==='不买'||w.st==='放弃')); }
 function wishDone(){ return WISH.filter(w=>w.st==='已买'||w.st==='不买'||w.st==='放弃'); }
 
+/* ---------- 待购清单 v2：临时规划在前、年度规划在后 ---------- */
+function wishIsTemp(w){ return !!(w && (wishInspList(w).length || (w.inspT && String(w.inspT).trim()))); }
+function wishDays(w){
+  const t = w && w.dt ? Date.parse(w.dt) : NaN;
+  if(isNaN(t)) return 0;
+  return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+}
+function wishCoverHtml(w){
+  const c = wishCover(w);
+  return c ? `<img class="wcv" src="${c}" alt="">` : `<span class="wcv">${esc((w.cat||'待').slice(0,1))}</span>`;
+}
+function wlCard(w){
+  const i = WISH.indexOf(w), days = wishDays(w), temp = wishIsTemp(w);
+  const deep = temp && days >= 60;
+  const dust = temp && days >= 30 && days < 60;
+  if(deep) return `<div class="wcard deep" data-act="wishopen" data-i="${i}">
+      ${wishCoverHtml(w)}
+      <div class="wcbody"><div class="wc1"><span class="n">${esc(w.nm||'未命名')}</span><span class="p">挂了 ${days} 天</span></div></div>
+    </div>`;
+  const tags = [];
+  if(w.cl) tags.push(`<span class="wtag">${esc(w.cl)}</span>`);
+  if(w.mt) tags.push(`<span class="wtag">${esc(w.mt)}</span>`);
+  if(temp){ const l = wishInspList(w)[0]; if(l && l.t) tags.push(`<span class="wtag insp">灵感 · ${esc(String(l.t).slice(0,12))}</span>`); }
+  else if(w.cat) tags.push(`<span class="wtag">${esc(w.cat)}</span>`);
+  const price = w.price ? `<span class="p">¥${esc(String(w.price))}</span>` : `<span class="p no">未填价</span>`;
+  const head = dust ? `<span class="wdustb">挂了 ${days} 天</span>` : '';
+  const age = dust ? '' : `<div class="wage">挂了 ${days} 天</div>`;
+  const ask = dust ? `<div class="wask"><span>还想要吗？</span><span class="a go" data-act="wpush" data-i="${i}">推进</span><span class="a warn" data-act="wcut" data-i="${i}">撤掉</span></div>` : '';
+  return `<div class="wcard${dust?' dust':''}"${dust?'':` data-act="wishopen" data-i="${i}"`}>
+    ${wishCoverHtml(w)}
+    <div class="wcbody">
+      <div class="wc1"><span class="n">${esc(w.nm||'未命名')}</span>${price}</div>
+      <div class="wc2">${head}${tags.join('')}</div>
+      ${age}${ask}
+    </div></div>`;
+}
+function wlBoxRow(w, kind){
+  const i = WISH.indexOf(w);
+  const why = String(w.note||w.why||'').trim();
+  const sub = [w.cl, w.mt, w.dt].filter(Boolean).join(' · ') || (w.cat||'');
+  const tag = kind==='buy'
+    ? `<span class="tagx buy">已买${w.price?' ¥'+esc(String(w.price)):''}</span>`
+    : `<span class="tagx no">${esc(w.st||'不买')}</span>`;
+  return `<div class="wrow2" data-act="wishopen" data-i="${i}">
+    <span class="wcv" style="width:36px;height:36px;flex:0 0 36px;font-size:11px">${esc((w.cat||'待').slice(0,1))}</span>
+    <div class="t"><b>${esc(w.nm||'未命名')}</b><i>${esc(why||sub)}</i></div>
+    ${tag}</div>`;
+}
+
 function renderDecide(){
   const b = document.getElementById('lookBody'); if(!b) return;
-  const open = wishLive(), done = wishDone();
+  const live = wishLive(), done = wishDone();
+  const temps = live.filter(wishIsTemp), years = live.filter(w=>!wishIsTemp(w));
+  const tab = S.wtab || 'temp';
+  if(!Array.isArray(S.wcf)) S.wcf = [];
+  const cf = S.wcf;
+  const pool = tab==='temp' ? temps : years;
+  const shown = cf.length ? pool.filter(w=>cf.includes(w.cat)) : pool.slice();
+
+  const normal=[], dust=[], deep=[];
+  shown.forEach(w=>{
+    const d = wishDays(w);
+    if(tab==='temp' && d>=60) deep.push(w);
+    else if(tab==='temp' && d>=30) dust.push(w);
+    else normal.push(w);
+  });
+  const byDay = (a,c)=>wishDays(a)-wishDays(c);
+  normal.sort(byDay); dust.sort(byDay); deep.sort(byDay);
+  const listArr = normal.concat(dust);
+
+  const cats = [...new Set(pool.map(w=>w.cat).filter(Boolean))];
+  const priced = shown.filter(w=>w.price);
+  const total = priced.reduce((t,w)=>t+(Number(w.price)||0),0);
+  const bought = done.filter(w=>w.st==='已买');
+  const rejected = done.filter(w=>w.st==='不买'||w.st==='放弃');
   const decs = DEC.slice().sort((x,y)=>(y.dt||'').localeCompare(x.dt||''));
-  const row = (w, full)=>{
-    const i = WISH.indexOf(w);
-    const sub = [w.cat, w.cl, full?w.mt:''].filter(Boolean).join(' · ') || '—';
-    const tail = full && w.price ? ' · ¥'+esc(String(w.price)) : '';
-    const from = (full && wishInspList(w).length)
-      ? `<span class="wfrom">灵感 ${wishInspList(w).length} 条：${esc(String(wishInspList(w)[0].t||'').slice(0,14))}</span>` : '';
-    return `<div class="wrow" data-act="wishopen" data-i="${i}">
-      <div class="wlead">${wishCover(w)?`<img src="${wishCover(w)}" alt="">`:`<span class="wph">${esc((w.cat||'待').slice(0,1))}</span>`}</div>
-      <div class="wtx"><b>${esc(w.nm||'未命名')}</b><span>${esc(sub)}${tail}</span>${from}</div>
-      <span class="wst${w.st==='决策中'?' mid':''}">${esc(w.st||'想买')}</span>
-    </div>`;
-  };
+
   b.innerHTML = `
-    <div class="insp-top"><div><span class="t">待购清单</span><span class="m">${open.length} 件想买</span></div></div>
-    ${open.length?`<div class="wlist">${open.map(w=>row(w,true)).join('')}</div>`
-      :`<div class="empty">还没有想买的。<br>在灵感里看到「就差这一件」，<br>点灵感详情里的「这套还缺一件」加进来。</div>`}
-    ${done.length?`<details class="dgroup"><summary><span>已了结 ${done.length} 件</span><span class="dd">点开看是哪几件</span></summary>
-      <div class="wlist">${done.map(w=>row(w,false)).join('')}</div></details>`:''}
-    ${decs.length?`<div class="sec-title" style="margin-top:20px"><span class="t">已决策</span><span class="m">${decs.length} 条 · 全部保留</span></div>
-    <div class="dlist">${decs.map((d,i)=>`
-      <div class="drow2" data-act="decopen" data-i="${i}">
-        <div class="dtx2"><b>${esc(d.nm||'未命名')}</b><span>${esc(d.dt||'')}${d.cost?' · 单次 ¥'+d.cost:''}${d.sets!=null?' · 能搭 '+d.sets+' 套':''}</span>${d.note?`<span class="dnote-in">${esc(d.note)}</span>`:''}</div>
-        <span class="vb ${esc(d.tone||'mid')}">${esc(d.concl||'—')}</span>
-      </div>`).join('')}</div>`:''}
+    <div class="insp-top"><div><span class="t">待购清单</span><span class="m">${live.length} 件想买</span></div></div>
+    <div class="wtabs">
+      <button class="wtab${tab==='temp'?' on':''}" data-act="wtabs" data-s="temp">临时规划 <b>${temps.length}</b></button>
+      <button class="wtab${tab==='year'?' on':''}" data-act="wtabs" data-s="year">年度规划 <b>${years.length}</b></button>
+    </div>
+    ${cats.length>1?`<div class="wcf">
+      <button class="${cf.length?'':'on'}" data-act="wcft" data-c="__all">全部</button>
+      ${cats.map(c=>`<button class="${cf.includes(c)?'on':''}" data-act="wcft" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>`:''}
+    <div class="wsum">
+      <span><b>${shown.length}</b> 件</span>
+      ${priced.length?`<span>已填价 ${priced.length} 件 ¥${total}</span>`:`<span>都还没填价</span>`}
+      ${tab==='temp' && (deep.length+dust.length)?`<span class="hot">${deep.length+dust.length} 件落灰</span>`:``}
+      ${tab==='temp'?`<span>· 不占年度格</span>`:``}
+    </div>
+    ${listArr.length?`<div class="wlist">${listArr.map(wlCard).join('')}</div>`
+      : `<div class="empty">${tab==='temp'?'灵感本里看到「就差这一件」的，点进来会挂在这儿。':'还没定年度要买什么。<br>定了的会长期挂在这儿，跨年不催。'}</div>`}
+    ${deep.length?`<details class="wfold"><summary><span>落灰区 <b>${deep.length} 件</b> · 都超 60 天没动</span><span>▾</span></summary>
+      <div class="bd">${deep.map(wlCard).join('')}</div></details>`:''}
+    ${done.length?`<details class="wbox"><summary><span>收纳盒 ${done.length}</span><span class="dd">已买 ${bought.length} · 没买 ${rejected.length}</span></summary>
+      <div class="wboxin">
+        ${bought.length?`<div class="wsub">买了的 ${bought.length}</div>${bought.map(w=>wlBoxRow(w,'buy')).join('')}`:''}
+        ${rejected.length?`<div class="wsub">没买的 ${rejected.length}</div>${rejected.map(w=>wlBoxRow(w,'no')).join('')}`:''}
+        ${decs.length?`<div class="wsub">决策记录 ${decs.length} 条</div>
+        <div class="dlist">${decs.map((d,i)=>`
+          <div class="drow2" data-act="decopen" data-i="${i}">
+            <div class="dtx2"><b>${esc(d.nm||'未命名')}</b><span>${esc(d.dt||'')}${d.cost?' · 单次 ¥'+d.cost:''}${d.sets!=null?' · 能搭 '+d.sets+' 套':''}</span>${d.note?`<span class="dnote-in">${esc(d.note)}</span>`:''}</div>
+            <span class="vb ${esc(d.tone||'mid')}">${esc(d.concl||'—')}</span>
+          </div>`).join('')}</div>`:''}
+      </div></details>`:''}
     <div style="height:76px"></div>
     <div class="wfab"><button data-act="wishadd">＋ 加一件</button></div>`;
 }
@@ -4231,10 +4915,13 @@ function sgArr(x){
   return String(v).split('').filter(g=>'春夏秋冬'.includes(g));
 }
 function seSel(){ return S.fselSes||[]; }
-function sgHit(x){ const w=seSel(); return !w.length || sgArr(x).some(g=>w.includes(g)); }
+/* 鞋不参与季节打标（用户 2026-12-25 定：鞋除风格外不打任何标），默认四季通用。
+   个别显式标了季节的鞋（如雪地靴）仍然按标注走，不算通用。 */
+function seFree(x){ return catOf(x)==='鞋' && !sgArr(x).length; }
+function sgHit(x){ const w=seSel(); return !w.length || seFree(x) || sgArr(x).some(g=>w.includes(g)); }
 function tagList(){
   const ss=S.fselS, ff=S.fselF;
-  return ITEMS.filter(x=>x.st!=='已淘汰' && (!ss||x.s===ss) && (!ff||x.f===ff) && sgHit(x))
+  return ITEMS.filter(x=>!isRet(x) && (!ss||x.s===ss) && (!ff||x.f===ff) && sgHit(x))
     .sort((a,b)=>(b.w||0)-(a.w||0) || (b.p||0)-(a.p||0));
 }
 function fmtMoney(v){
@@ -4270,7 +4957,7 @@ function monthItems(){
 /* ---------- 标签管理 ---------- */
 function syncTags(){
   CATS = ['全部'].concat(TAGS.cats);
-  LSTY = TAGS.styles.filter(x=>x!=='其他');
+  LSTY = ITEM_STY.slice();
   ISTY = TAGS.styles.slice();
 }
 function scenePool(){
@@ -4525,7 +5212,7 @@ function closetStructHTML(){
   const pk = S.incShoes ? '配饰包鞋' : '配饰包';
   if(tot[pk] && tot[pk] < 12)
     tips.push(`配饰和包只录了 <b>${tot[pk]}</b> 件，这一块数据不全，搭配里补不上收尾。`);
-  const noSg = live.filter(x=>!sgArr(x).length).length;
+  const noSg = live.filter(x=>!sgArr(x).length && !seFree(x)).length;
   if(noSg) tips.push(`另有 <b>${noSg}</b> 件没标季节，不进上面任何一格，结构判断会偏。`);
 
   let pickHTML = '';
@@ -4574,15 +5261,20 @@ function renderSort(){
 
 /* ---------- 筛选弹卡 ---------- */
 const SG_OPTS=[['全部','全部季节'],['冬','冬天'],['春秋','春秋'],['夏','夏天'],['未标','没标季节']];
+const STY_OPTS=[['全部','全部风格'],['未标','没打风格']].concat(ITEM_STY.map(k=>[k,k]));
 function renderFilter(){
   let m=document.getElementById('filterMask');
   if(!m){ m=document.createElement('div'); m.id='filterMask'; m.className='smask'; document.body.appendChild(m); }
   const cur=S.wsg||'全部';
+  const curY=S.wsty||'全部';
   const cnt=k=>ITEMS.filter(x=>!isRet(x) && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && sgMatch(x,k)).length;
+  const cntY=k=>ITEMS.filter(x=>!isRet(x) && (S.cat==='全部'||S.cat===RETIRED||catOf(x)===S.cat) && styMatch(x,k)).length;
   m.innerHTML=`<div class="smod">
     <h4>筛选</h4>
     <div class="sg">季节</div>
     ${SG_OPTS.map(([k,t])=>`<div class="srow${cur===k?' on':''}" data-act="wsgset" data-k="${k}"><span>${t}</span><span style="margin-left:auto;font-size:10.5px;color:#A8A8A8">${cnt(k)}</span><span class="rd" style="margin-left:10px"></span></div>`).join('')}
+    <div class="sg">风格</div>
+    ${STY_OPTS.map(([k,t])=>`<div class="srow${curY===k?' on':''}" data-act="wstyset" data-k="${k}"><span>${t}</span><span style="margin-left:auto;font-size:10.5px;color:#A8A8A8">${cntY(k)}</span><span class="rd" style="margin-left:10px"></span></div>`).join('')}
   </div>`;
   m.classList.add('on');
   m.onclick=e=>{ if(e.target===m) m.classList.remove('on'); };
@@ -4618,11 +5310,24 @@ function spendOf(y){
 }
 
 /* ---------- 分析：结构 ---------- */
+/* 衣柜结构的季节选择：多选，空数组＝全部季节（含没标季节的件）。
+   旧版是单选字符串 S.stSeason，这里统一读成数组，旧值也能接。 */
+const SE_ORDER = ['春','夏','秋','冬'];
+function stSeasons(){
+  let v = S.stSeasons;
+  if(typeof v === 'string') v = v ? v.split('+').filter(Boolean) : [];
+  if(!Array.isArray(v)) v = S.stSeason ? [S.stSeason] : [];
+  return SE_ORDER.filter(x=>v.includes(x));
+}
 const SCOL=['#1A1A1A','#5A5A5A','#8A8A8A','#B0B0B0','#CCCCCC','#E2E2E2'];
+/* season 支持数组：多选时按「满足任一选中季节」计入（不是要求同时满足）。
+   传空数组 = 全部季节，此时不按季节过滤，没标季节的件也会进来。 */
 function structOf(y,season){
+  const seArr = Array.isArray(season) ? season.filter(Boolean) : (season?[season]:[]);
+  const seHit = x => !seArr.length || sgArr(x).some(g=>seArr.includes(g));
   const rowsDef=[['外套',it=>catOf(it)==='外套'],['上装',it=>['T恤','衬衫','针织','吊带'].includes(catOf(it))],
     ['下装',it=>['裤装','裙子'].includes(catOf(it))],['鞋',it=>catOf(it)==='鞋'],['配饰包',it=>['包','配饰'].includes(catOf(it))]];
-  const live=ITEMS.filter(x=>!isRet(x) && (S.incShoes||catOf(x)!=='鞋') && (y==='ALL'||(x.dt||'').slice(0,4)===y) && sgArr(x).includes(season));
+  const live=ITEMS.filter(x=>!isRet(x) && (S.incShoes||catOf(x)!=='鞋') && (y==='ALL'||(x.dt||'').slice(0,4)===y) && seHit(x));
   const keyOf = rn => {
     if(rn==='外套') return x=>subOf(x);
     if(rn==='上装') return x=>catOf(x);
@@ -4691,7 +5396,6 @@ const MX_HAND={
 
 /* ---------- 喜好分析（标签矩阵） ---------- */
 function quadHTML(){
-  const ANNL = ITEMS.filter(x=>x.s||x.f).length;
   return `
       <div class="fql">满意度</div>
       <div class="chips" style="padding:0 0 12px">${['','喜欢','不错','一般','后悔'].map(v=>
@@ -4706,8 +5410,8 @@ function quadHTML(){
         `<button class="chip${seSel().includes(v)?' on':''}" data-act="fse" data-v="${v}"><span>${v}</span></button>`).join('')}</div>
       ${(()=>{
         const mxy = S.mxYear || 'ALL';
-        const scope = ITEMS.filter(x=>x.st!=='已淘汰' && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy));
-        const list  = ITEMS.filter(x=>x.st!=='已淘汰' && (!S.fselS||x.s===S.fselS) && (!S.fselF||x.f===S.fselF) && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy)).sort((a,b)=>(b.w||0)-(a.w||0)||(b.p||0)-(a.p||0));
+        const scope = ITEMS.filter(x=>!isRet(x) && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy));
+        const list  = ITEMS.filter(x=>!isRet(x) && (!S.fselS||x.s===S.fselS) && (!S.fselF||x.f===S.fselF) && sgHit(x) && (mxy==='ALL'||(x.dt||'').slice(0,4)===mxy)).sort((a,b)=>(b.w||0)-(a.w||0)||(b.p||0)-(a.p||0));
         const sum = list.reduce((t,x)=>t+(x.p||0),0);
         const worn = list.reduce((t,x)=>t+(Number(x.w)||0),0);
         const seLbl = seSel().length? seSel().join('+') : '';
@@ -4723,7 +5427,7 @@ function quadHTML(){
         const heat = p => !p ? 'background:#F5F3EC' : `background:rgba(26,26,26,${(0.08+0.5*Math.min(1,p/mx)).toFixed(2)})`;
         const xing = {喜欢:'#1A1A1A', 不错:'#4F4F4F', 一般:'#8A8A8A', 后悔:'#C0C0C0', 未标:'#E0E0E0'};
         const scopeSum = scope.reduce((t,x)=>t+(x.p||0),0);
-        const noseason = seSel().length ? ITEMS.filter(x=>x.st!=='已淘汰' && !sgArr(x).length).length : 0;
+        const noseason = seSel().length ? ITEMS.filter(x=>!isRet(x) && !sgArr(x).length && !seFree(x)).length : 0;
         return `
         <div class="qhead"><b>${ttl}</b><span>${list.length} 件 · ${money(sum)} · 穿过 ${worn} 次</span></div>
         <div class="mtxcap">结构（${seSel().length?seSel().join('+')+'季': '全部季节'} · ${scope.length} 件 · ${money(scopeSum)}）　A 常穿 / B 偶尔 / C 很少 / D 没穿</div>
@@ -4741,8 +5445,21 @@ function quadHTML(){
         ${list.length?`<div class="rlist slist">${list.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.f||'未标频次')} · ${esc(x.s||'未标满意度')} · ${money(x.p)}</span></div><span class="n">${x.w||0} 次</span>${x.s==='喜欢'?FAVICON:''}</div>`).join('')}</div>`
         :`<div class="hint">这个组合下没有衣服。</div>`}`;
       })()}
-      <div class="pend" style="margin-top:10px"><div class="ph-row"><div><b>${ANNL<ITEMS.length?'还有 '+(ITEMS.length-ANNL)+' 件没标注':'全部标完了'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">一件两下</span></div>
-      <button class="mini" data-act="annot">开始标注</button></div></div>`;
+      `;
+}
+
+/* 打标与去留入口：从分析页顶部挪到「设置」区（用户 2026-12-25：放上面太乱） */
+function annotPendHTML(){
+  const base = ITEMS.filter(x=>!isRet(x));
+  const done = base.filter(x=>!!(x.s && x.f && sty1Of(x))).length;
+  const p = predelStat();
+  const lbl = p.left ? '还有 '+p.left+' 件没定去留' : 'C/D 都定完去留了';
+  return `
+    <div class="pend"><div class="ph-row"><div><b>${done<base.length?'还有 '+(base.length-done)+' 件没打标':'全部打完了'}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">满意度 · 频次 · 风格，一件两下</span></div>
+    <button class="mini" data-act="annot">开始打标</button></div>
+    ${p.n?`<div class="ph-row" style="margin-top:10px;padding-top:10px;border-top:1px dashed #E6E2DA"><div><b>${lbl}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">2027 清 ${p.clear} · 观察 ${p.watch}　C 很少 + D 没穿共 ${p.n} 件</span></div>
+    <button class="mini" data-act="${p.left?'predel':'predelall'}">${p.left?'开始判断':'回看'}</button></div>`:''}
+    `;
 }
 
 /* ===== 81_report.js · 分析报告 ===== */
@@ -4843,7 +5560,8 @@ function renderMe(){
   const SP = spendOf(sy);
   const mlist = (S.spendSel && sy!=='ALL') ? monthItems() : [];
   const sty = S.stYear || 'ALL';
-  const season = S.stSeason || '冬';
+  const season = stSeasons();
+  const seasonLbl = season.length ? SE_ORDER.filter(x=>season.includes(x)).join('+') : '全部';
   const ST = structOf(sty, season);
   const my = S.mxYear || 'ALL';
   const MX = mxOf(my);
@@ -4923,9 +5641,10 @@ function renderMe(){
     </div>
 
     <div class="sec-title"><span class="t">衣柜结构</span><span class="m">${ypHTML('st')}</span></div>
-    <div class="sstabs">${['冬','春','夏','秋'].map(x=>`<button class="sstab${season===x?' on':''}" data-act="stseason" data-s="${x}">${x}</button>`).join('')}</div>
+    <div class="sstabs">${[['','全部']].concat(SE_ORDER.map(x=>[x,x])).map(([k,t])=>`<button class="sstab${(k?season.includes(k):!season.length)?' on':''}" data-act="stseason" data-s="${k}">${t}</button>`).join('')}</div>
+    <div class="ssghint">季节可多选 · 同时选春秋＝两季里任一季能穿都算</div>
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px">
-      <div class="sstotal"><b>${season}</b><span>${ST.tot} 件可穿</span></div>
+      <div class="sstotal"><b>${seasonLbl}</b><span>${ST.tot} 件可穿</span></div>
       ${ST.rows.map(r=>{
         const mxv = Math.max(1, ...ST.rows.map(z=>z.n));
         if(!r.n) return `<div class="ssr z"><span class="n">${r.rn}</span><div class="bar"></div><span class="v">0</span></div>`;
@@ -4935,9 +5654,9 @@ function renderMe(){
       ${stList.length?`<div class="mheads" style="margin-top:14px"><b>${stTitle}</b><span>${stList.length} 件 · ¥${Math.round(stList.reduce((t,x)=>t+(Number(x.p)||0),0)).toLocaleString('zh-CN')}</span></div>
       <div class="slist" id="stList">${stList.map(x=>`<div class="t5" data-act="item" data-r="${x.i}">${pic(x,'')}<div class="tx"><b>${esc(x.n)}</b><span>${esc(x.c)} · ${esc(x.f||'未标')} · ${money(x.p)}</span></div><span class="n">${x.w?x.w+' 次':'—'}</span></div>`).join('')}</div>
       <div class="hint" style="margin:6px 2px 0">滚动看全部，点一件进详情</div>`:''}
-      <p class="ssins">${ST.tot===0 ? '这个季节没有可穿的单品。'
-        : ST.tot<25 ? `这年${season}只进了 ${ST.tot} 件：${ST.rows.filter(r=>r.n).map(r=>r.rn+' '+r.n).join('、')}。样本不多，看比例意义有限。`
-        : (season==='冬'&&ST.pants) ? `上装 ${ST.up} 件，裤装只有 ${ST.pants} 条——冬天想穿裤子你只有 ${ST.pants} 个选择，其余靠 ${ST.skirts} 条裙子配打底裤。`
+      <p class="ssins">${ST.tot===0 ? `${seasonLbl==='全部'?'':'这个季节'}没有可穿的单品。`
+        : ST.tot<25 ? `${seasonLbl==='全部'?'全部季节':seasonLbl+'季'}这年只进了 ${ST.tot} 件：${ST.rows.filter(r=>r.n).map(r=>r.rn+' '+r.n).join('、')}。样本不多，看比例意义有限。`
+        : (season.length===1&&season[0]==='冬'&&ST.pants) ? `上装 ${ST.up} 件，裤装只有 ${ST.pants} 条——冬天想穿裤子你只有 ${ST.pants} 个选择，其余靠 ${ST.skirts} 条裙子配打底裤。`
         : `上装 ${ST.up} 件对下装 ${ST.down} 件，比例正常。`}</p>
     </div>
     <div class="hint" style="margin:8px 2px 0">${sty==='ALL'?'全部年份看整个衣柜':'选年份看的是这一年买进、现在还在库的东西'}${S.incShoes?' · 含鞋':' · 不含鞋'}</div>
@@ -4946,22 +5665,22 @@ function renderMe(){
     ${quadHTML()}
     <div class="hint" style="margin:10px 2px 0">${(S.mxYear&&S.mxYear!=='ALL')?S.mxYear+' 年买入':'全部年份'} · 已淘汰不计</div>
 
-    <div class="sec-title"><span class="t">生成报告</span><span class="m">一次性</span></div>
+    <div class="sec-title"><span class="t">预算</span><span class="m">今年花了多少</span></div>
+    ${budHTML()}
+
+    <div class="sec-title"><span class="t">年度报告</span><span class="m">快照 · 可命名留存</span></div>
     <div class="rptcard">
-      <p>这三块是看板：你自己切年份、自己点格子。报告不一样，是一次生成一份完整文档，可以存下来对比。</p>
+      <p>上面几块是看板：你自己切年份、自己点格子。年度报告是一次生成一份完整文档——卷一看这一年发生了什么，卷二看明年怎么花。关键数字留档，以后调出来能跟实际对照。</p>
       <div class="rptlist">
-        <span>各年份花费与满意率</span>
-        <span>品类成功率 · 价格带成功率</span>
-        <span>颜色与花色规律</span>
-        <span>材质结构</span>
-        <span>回本分析（估算 · 口径未定）</span>
-        <span>淘汰记录</span>
+        <span>卷一 · 总账 / 钱流向 / 满意比 / 库存健康度</span>
+        <span>卷二 · 总量 / 十二格 / 先花哪几格 / 红线</span>
       </div>
-      <button class="rptbtn" data-act="rpt">生成报告</button>
+      <button class="rptbtn" data-act="yr">打开年度报告</button>
     </div>
 
     <div class="sec-title"><span class="t">设置</span><span class="m">全局生效</span></div>
-    <div class="setrow" data-act="tagsopen"><div><b>标签管理</b><span>品类 · 风格 · 场景，改一次全 App 跟着变</span></div><i>›</i></div>
+    ${annotPendHTML()}
+    <div class="setrow" data-act="tagsopen" style="margin-top:10px"><div><b>标签管理</b><span>品类 · 风格 · 场景，改一次全 App 跟着变</span></div><i>›</i></div>
 
     ${fold('dead','已淘汰', dead.length+' 件', (()=>{
       if(!dead.length) return '<div class="hint">没有淘汰的衣服。</div>';
@@ -4997,9 +5716,935 @@ function renderMe(){
       <button class="mini" data-act="bkdump">导出备份</button></div></div>
       <div class="pend" style="margin-top:8px"><div class="ph-row"><div><b>从备份恢复</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">粘贴之前存的那段文本</span></div>
       <button class="mini" data-act="bkrestore">恢复</button></div></div>`)}
+    ${fold('ver','检查更新', esc(APP_VER), `
+      <div class="pend"><div class="ph-row"><div><b>当前 ${esc(APP_VER)}</b><span style="display:block;font-size:10.5px;color:#8A8A8A;margin-top:4px">页面会自己检查新版；万一还停在旧版，点右边强制取最新</span></div>
+      <button class="mini" data-act="fresh">检查更新</button></div></div>`)}
     <div class="note">数据来自飞书多维表格「衣橱账本」，共 ${ITEMS.length} 条。页面是本地副本：浏览和标注即时生效，要落到表里得把记录同步回去。</div>
     <div style="height:8px"></div>`;
   const ypm=document.getElementById('yp_sp');
+}
+
+/* ===== 82_budget.js · 分析页「预算」块 v2（全年四行视图） =====
+   口径（用户 2026-12-25 定）：
+   - 硬线 15,000 锁死，不可改；预算总额固定。
+   - 版面只给全年一个视图，四个品类各一行；不分季节块展开，
+     要看单季用筛选另外切（本期先不做季节切，等数据侧季节标签齐）。
+   - 每行：额度 + 已花 + 刻度条（25/50/75 三道刻度 + 右端额度线）。
+   - 「已花」= 当前自然年买入的全部件实付价合计（含已淘汰）。
+   - 超额：条子变红、报「超 X」、给一条「选一格挪过来」。
+   - 不跨年对比：不再出现去年的数。 */
+
+const BUD_TOTAL = 15000;
+const LS_BUD = 'wardrobe_bud_amt_v2';
+
+/* 2027 定稿四类（原 12 格按季糅成全年，季节维度本轮不上） */
+const BUD_PLAN = [
+  { k:'外套',  amt:4295, want:5, ks:['外套','开衫','羽绒服','风衣','夹克','大衣','皮衣','西装'] },
+  { k:'上装',  amt:1815, want:5, ks:['针织','打底衫','针织背心','卫衣','毛衣','打底','罩衫','T恤','短袖','衬衫','吊带'] },
+  { k:'下装',  amt:2551, want:8, ks:['裤装','休闲裤','西裤','短裤','牛仔裤','工装裤','皮裤','裙装'] },
+  { k:'连衣裙', amt:572,  want:2, ks:['连衣裙','吊带裙'] }
+];
+
+const BUD_YEAR = 2027;              /* 定稿的年度预算年份（默认打开这一年） */
+/* 当前在看哪一年：S.budYear 为空时用定稿年 */
+function budYr(){ return String(S.budYear || BUD_YEAR); }
+function budIsPlanYear(y){ return String(y) === String(BUD_YEAR); }
+/* 可选年份：数据里出现过的年份 + 定稿年 + 今年，新的在前 */
+function budYears(){
+  const st = {};
+  const cy0 = new Date().getFullYear();
+  ITEMS.forEach(x=>{
+    const y=(x.dt||'').slice(0,4);
+    if(/^\d{4}$/.test(y) && Number(y) >= cy0-1) st[y]=1;   /* 太旧的年份不占位 */
+  });
+  st[String(BUD_YEAR)] = 1;
+  st[String(new Date().getFullYear())] = 1;
+  const cy = new Date().getFullYear();
+  for(let y=cy; y<=cy+1; y++) st[String(y)] = 1;   /* 留出下一年，元旦就能用 */
+  return Object.keys(st).sort((a,b)=>Number(b)-Number(a));
+}
+
+/* 12 格定稿按季拆（原件），全年额度改过时按比例缩放，保证各季之和=全年额度 */
+const BUD_SEASON = {
+  '夏':  {'外套':1718, '上装':726, '下装':1260, '连衣裙':572},
+  '春秋':{'外套':859,  '上装':363, '下装':315,  '连衣裙':0},
+  '冬':  {'外套':1718, '上装':726, '下装':976,  '连衣裙':0}
+};
+const BUD_SG_KEYS = ['夏','春秋','冬'];
+function budSg(){ return Array.isArray(S.budSg) ? S.budSg : []; }
+function budCapOf(k){
+  const all = budAmts()[k];
+  const sg = budSg();
+  if(!sg.length) return all;
+  const base = (BUD_PLAN.find(p=>p.k===k)||{}).amt || 0;
+  const part = sg.reduce((t,s)=>t+(((BUD_SEASON[s]||{})[k])||0),0);
+  if(!base) return part;
+  return Math.round(part * all / base);
+}
+function budInSg(x){
+  const sg = budSg();
+  if(!sg.length) return true;
+  return sg.some(k=>sgMatch(x,k));
+}
+function budCatOf(x){
+  const k = x.kc || x.k || '';
+  for(const r of BUD_PLAN){ if(r.ks.indexOf(k) >= 0) return r.k; }
+  return '';
+}
+function budSpentCat(k){
+  return ITEMS.filter(x=>budCatOf(x)===k && (x.dt||'').slice(0,4)===budYr() && budInSg(x))
+              .reduce((t,x)=>t+(Number(x.p)||0),0);
+}
+function budSpentAll(){
+  return ITEMS.filter(x=>(x.dt||'').slice(0,4)===budYr())
+              .reduce((t,x)=>t+(Number(x.p)||0),0);
+}
+function budBoughtAll(){
+  return ITEMS.filter(x=>(x.dt||'').slice(0,4)===budYr() && !x.del).length;
+}
+function budBoughtCat(k){
+  return ITEMS.filter(x=>budCatOf(x)===k && (x.dt||'').slice(0,4)===budYr() && budInSg(x)).length;
+}
+
+/* 用户改过的额度（本地覆盖，默认用 BUD_PLAN 定稿值） */
+function budAmts(y){
+  y = String(y || budYr());
+  const all = lsGet(LS_BUD, null) || {};
+  const cut = all[y] || null;
+  const isPlan = budIsPlanYear(y);
+  const r = {};
+  BUD_PLAN.forEach(p=>{
+    if(cut && typeof cut[p.k]==='number') r[p.k] = cut[p.k];
+    else r[p.k] = isPlan ? p.amt : 0;      /* 只有定稿年有默认额度，别的年从 0 起 */
+  });
+  return r;
+}
+function budSetAmt(k, v, y){
+  y = String(y || budYr());
+  const all = lsGet(LS_BUD, null) || {};
+  const cur = Object.assign({}, budAmts(y));
+  cur[k] = Math.max(0, Math.round(Number(v) || 0));
+  all[y] = cur;
+  try{ lsSet(LS_BUD, all); }catch(e){}
+  return cur;
+}
+function budAssigned(){ const a = budAmts(); return Object.keys(a).reduce((t,k)=>t+a[k],0); }
+
+function budHTML(){
+  const y = budYr();
+  const isPlan = budIsPlanYear(y);
+  const assigned = budAssigned();
+  const spent = budSpentAll();
+  /* 池子：定稿年看「已分额度」，别的年份看硬线（当年没做预算） */
+  const base = isPlan ? assigned : BUD_TOTAL;
+  const left = base - spent;
+  const over = left < 0;
+  const pct = base > 0 ? Math.min(100, spent / base * 100) : 0;
+  const stdPct = Math.min(100, assigned / BUD_TOTAL * 100);
+  const rowSum = BUD_PLAN.reduce((t,p)=>t+budSpentCat(p.k),0);
+  const otherSpent = Math.max(0, spent - rowSum);
+
+  const sg = budSg();
+  const rows = BUD_PLAN.map(p=>{
+    const cap = budCapOf(p.k);
+    const sp = budSpentCat(p.k);
+    const overRow = cap > 0 && sp > cap;
+    const ratio = cap > 0 ? sp / cap : 0;
+    const w = cap > 0 ? Math.min(100, Math.round(ratio * 100)) : 0;
+    const got = budBoughtCat(p.k);
+    const qtxt = (isPlan && !sg.length) ? `${p.want} 件 · 已买 ${got}` : `已买 ${got}`;
+    const shW = spent > 0 ? Math.min(100, Math.round(sp / spent * 100)) : 0;
+    const bar = cap > 0
+      ? `<div class="bud2-trk">
+           <i class="${overRow?'ov':''}" style="width:${w}%"></i>
+           <span class="tk" style="left:25%"></span><span class="tk" style="left:50%"></span><span class="tk" style="left:75%"></span>
+           <em class="${overRow?'hot':''}"></em>
+         </div>`
+      : `<div class="bud2-trk">${shW>0?`<i class="sh" style="width:${shW}%"></i>`:''}<em></em></div>`;
+    let right = '';
+    if(cap > 0) right = overRow ? `<span class="ovr">超 ${money(sp - cap)}</span>` : `剩 ${money(cap - sp)}`;
+    else if(!isPlan && spent > 0) right = `占 ${Math.round(sp / spent * 100)}%`;
+    const tip = overRow
+      ? `<div class="bud2-tip">这格超了 <b>${money(sp - cap)}</b><span data-act="budmove" data-k="${esc(p.k)}">选一格挪过来 ›</span></div>`
+      : '';
+    const open = S.budDrill === p.k;
+    return `<div class="bud2-item${open?' open':''}">
+    <div class="bud2-row" data-act="buddrill" data-k="${esc(p.k)}">
+      <div class="bud2-top">
+        <span class="bud2-nm">${esc(p.k)}</span>
+        <span class="bud2-q">${qtxt}</span>
+        <span class="bud2-amt${cap<=0?' zero':''}" data-act="budedit" data-k="${esc(p.k)}">${cap>0?money(cap):(isPlan?'未分配':'—')}</span>
+      </div>
+      ${bar}
+      <div class="bud2-foot"><span>已花 <b>${money(sp)}</b></span><span>${right}</span></div>
+      ${tip}
+    </div>
+    ${open?budDrillHTML(p, cap, sp):''}
+    </div>`;
+  }).join('');
+
+  const sgSum = BUD_PLAN.reduce((t,p)=>t+budCapOf(p.k),0);
+  const sgSpent = BUD_PLAN.reduce((t,p)=>t+budSpentCat(p.k),0);
+
+  return `
+  <div class="bud">
+    <div class="bud-hero-top">
+      <div>
+        <div class="bud-lb">${over?(isPlan?'已经超出额度':'已经超出硬线'):'剩余可花'}</div>
+        <div class="bud-big${over?' ov':''}"><span>¥</span>${Math.abs(Math.round(left)).toLocaleString('zh-CN')}</div>
+      </div>
+      <div class="bud-side"><span class="bud-yr" data-act="budyear">${y} 年 ›</span><br>${isPlan?`已分 ${money(assigned)}`:`硬线 ${money(BUD_TOTAL)}`}</div>
+    </div>
+    <div class="bud-barline">
+      <i class="fill" style="width:${pct}%;${over?'background:#B4644E':''}"></i>
+      ${isPlan?`<u class="std" style="left:${stdPct}%"></u>`:''}
+      <u class="hl" style="left:100%"></u>
+    </div>
+    ${isPlan
+      ? `<div class="bud-scale"><span>已花 <b>${money(spent)}</b></span><span>已分 <b>${money(assigned)}</b></span><span>硬线 ${money(BUD_TOTAL)}</span></div>
+         <div class="bud-spent"><span>${y} 年已买 <b>${budBoughtAll()} 件</b></span><span>未分 ${money(BUD_TOTAL - assigned)}</span></div>`
+      : `<div class="bud-scale"><span>已花 <b>${money(spent)}</b></span><span></span><span>硬线 ${money(BUD_TOTAL)}</span></div>
+         <div class="bud-spent"><span>${y} 年已买 <b>${budBoughtAll()} 件</b></span><span>${over?`超硬线 ${money(-left)}`:'没超硬线'}</span></div>`}
+  </div>
+  <div class="bud-sg">
+    <span class="lb">季节</span>
+    <button class="${!sg.length?'on':''}" data-act="budsg" data-k="全部">全部</button>
+    ${BUD_SG_KEYS.map(k=>`<button class="${sg.indexOf(k)>=0?'on':''}" data-act="budsg" data-k="${k}">${k}</button>`).join('')}
+    <span class="sum">${!sg.length?'全年 ':sg.join('+')+' '}${isPlan?money(sgSum):money(sgSpent)}</span>
+  </div>
+  <div class="bud-fold" data-act="budtoggle">
+    <span class="t">预算详情</span>
+    <span class="m">${BUD_PLAN.length} 类 · ${isPlan?(!sg.length?'已分 ':'本季 ')+money(sgSum):'已花 '+money(sgSpent)}</span>
+    <span class="ar${S.budOpen?' up':''}">›</span>
+  </div>
+  ${S.budOpen?`<div class="bud2-rows${S.budDrill?' drill':''}" style="margin-top:0;border-radius:0 0 14px 14px;border-top:0">${rows}</div>`:''}
+  <p class="bud2-note">${isPlan
+    ? (spent===0?`${y} 年还没开始买，四格额度都在。<br>`:'')+`四行是衣物四类，鞋包配饰不计入这四格。点品类右边的额度能改；总额 ${money(BUD_TOTAL)} 不动，改一格只是重分。`
+    : `${y} 年当年没做预算，四格只报实际花费，加起来 ${money(rowSum)}；另有 ${money(otherSpent)} 是鞋包配饰，不在四行里。`}</p>`;
+}
+
+/* ---------- 改额度 ---------- */
+function openBudEdit(k){
+  const amts = budAmts();
+  const cap = amts[k] || 0;
+  const others = Object.keys(amts).filter(x=>x!==k).reduce((t,x)=>t+amts[x],0);
+  const free = Math.max(0, BUD_TOTAL - others - cap);
+  S.budK = k; S.budV = cap; S.budFree = free;
+  budPaintSheet('edit');
+}
+function budPaintSheet(mode){
+  const k = S.budK, v = S.budV;
+  const amts = budAmts();
+  if(mode==='move'){
+    const src = Object.keys(amts).filter(x=>x!==k);
+    const over = Math.max(0, budSpentCat(k) - (amts[k]||0));
+    S.budNeed = over;
+    const list = src.map(x=>{
+      const sp = budSpentCat(x), cap = amts[x];
+      const rest = cap - sp;
+      const can = rest > 0;
+      return `<div class="buds-pick${can?'':' dis'}${S.budSrc===x?' on':''}" ${can?`data-act="budpick" data-k="${esc(x)}"`:''}>
+        <div class="l"><b>${esc(x)}</b><i>额度 ${money(cap)} · 已花 ${money(sp)} · ${can?`还剩 ${money(rest)}`:'已花满'}</i></div>
+        <div class="r">${can?(S.budSrc===x?`挪后剩 ${money(rest-over)}`:`还剩 ${money(rest)}`):'不可挪'}</div>
+      </div>`;
+    }).join('');
+    sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+      <div class="sec-title" style="margin-top:2px"><span class="t">从哪格挪 ${money(over)}</span><span class="m">总额不变</span></div>
+      <div style="margin-top:10px">${list}</div>
+      <p class="bud2-note" style="margin-top:10px">只有还剩钱的格子能挪，满了的灰掉。挪哪儿、挪多少都由你点。</p>
+      <div style="display:flex;gap:9px;margin-top:14px">
+        <button class="btn ghost" data-act="close" style="flex:0 0 92px">取消</button>
+        <button class="btn" data-act="budmovesave" style="flex:1;${S.budSrc?'':'opacity:.45;pointer-events:none'}">${S.budSrc?`从${S.budSrc}挪 ${money(over)}`:'先选一格'}</button>
+      </div>
+      <div style="height:8px"></div></div>`;
+    mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+    return;
+  }
+  const max = v + S.budFree;
+  const over = Math.max(0, budSpentCat(k) - v);
+  sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div class="sec-title" style="margin-top:2px"><span class="t">改${esc(k)}${budSg().length?'全年':''}额度</span><span class="m">总额 ${money(BUD_TOTAL)} 不变</span></div>
+    <div class="buds-step" style="margin-top:12px">
+      <button data-act="budminus">−</button><span class="v">${money(v)}</span><button data-act="budplus">＋</button>
+    </div>
+    <div class="buds-chips">
+      <button data-act="budstep" data-v="-100">−100</button>
+      <button data-act="budstep" data-v="100">+100</button>
+      <button data-act="budstep" data-v="-500">−500</button>
+      ${(budSpentCat(k)>0&&budSpentCat(k)<v)?`<button data-act="budfull">补足到花满 ${money(budSpentCat(k))}</button>`:''}
+    </div>
+    <p class="bud2-note">${budSg().length?`当前在看 ${budSg().join('+')}，这里改的是这个格子的<b>全年</b>额度，各季按比例分。`:''}${over>0?`这格已经超了 ${money(over)}。`:`这格还剩 ${money(v - budSpentCat(k))}。`}未分配 ${money(S.budFree)}，加到上限是 ${money(max)}。</p>
+    <div style="display:flex;gap:9px;margin-top:14px">
+      <button class="btn ghost" data-act="close" style="flex:0 0 92px">取消</button>
+      <button class="btn" data-act="budsave" style="flex:1">保存</button>
+    </div>
+    <div style="height:8px"></div></div>`;
+  mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+}
+
+/* ---------- 选年份 ---------- */
+function openBudYearPick(){
+  const ys = budYears();
+  const cur = budYr();
+  const rows = ys.map(y=>{
+    const a = Object.keys(budAmts(y)).reduce((t,k)=>t+budAmts(y)[k],0);
+    return `<div class="buds-pick${y===cur?' on':''}" data-act="budyearpick" data-y="${y}">
+      <div class="l"><b>${y} 年</b><i>${a>0?`已分 ${money(a)}`:'未设预算'}</i></div>
+      <div class="r">${y===cur?'在看':''}</div>
+    </div>`;
+  }).join('');
+  sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div class="sec-title" style="margin-top:2px"><span class="t">预算年份</span><span class="m">每年一套额度</span></div>
+    <div style="margin-top:10px">${rows}</div>
+    <p class="bud2-note" style="margin-top:10px">每年各算各的：额度分开存，已花只看当年买的。硬线 ${money(BUD_TOTAL)} 每年重来。</p>
+    <button class="btn ghost" data-act="close" style="width:100%;margin-top:12px">关闭</button>
+    <div style="height:8px"></div></div>`;
+  mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+}
+
+/* ---------- 品类下钻：当年新录入的这件 ---------- */
+function budDrillItems(k){
+  return ITEMS.filter(x=>budCatOf(x)===k && (x.dt||'').slice(0,4)===budYr() && budInSg(x))
+              .sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
+}
+function budDrillHTML(p, cap, sp){
+  const list = budDrillItems(p.k);
+  const tot = list.reduce((t,x)=>t+(Number(x.p)||0),0);
+  const sg = budSg();
+  const sgT = sg.map(v=>v==='夏'?'夏天':(v==='冬'?'冬天':v));
+  const when = `今年${sgT.join('+')}`;
+  let body;
+  if(!list.length){
+    body = `<div class="bud2-dempty"><div class="e1">这季还没买过${esc(p.k)}</div>
+      <div class="e2">${cap>0?`预算 ${money(cap)} 一分没动`:'这年这件没设预算'}</div></div>`;
+  } else {
+    body = `<div class="bud2-dl">${list.map(x=>`
+      <div class="bud2-drow" data-act="item" data-r="${esc(x.i)}">
+        ${x.img?`<img src="${x.img}" alt="">`:`<div class="ph2"></div>`}
+        <div class="m2"><b>${esc(x.n)}</b><i>${esc(x.c)} · ${sgLabel(x)||'未标季'} · ${esc((x.dt||'').slice(5))}</i></div>
+        <div class="p2"><b>${money(x.p)}</b><i>看衣柜 ›</i></div>
+      </div>`).join('')}</div>`;
+  }
+  return `<div class="bud2-drill">
+    <div class="bud2-dh">
+      <span class="t">${when}买的${esc(p.k)}</span>
+      <span class="s">${list.length} 件 · ${money(tot)}</span>
+      <span class="x" data-act="buddrill" data-k="${esc(p.k)}">收起</span>
+    </div>
+    ${body}
+  </div>`;
+}
+
+/* ===== 83_year.js · 年度报告（按 2026-12-25 设计稿落地） =====
+   口径：
+   - 一切派生数字在渲染时现算，不落库、不缓存（改状态后重开即变）。
+   - 件数/件次/金额可复算；不出现单位成本、ROI 这类分母是假设的比率。
+   - 报告是快照：「生成」时把关键数字冻结成一条记录（本机 localStorage，
+     导出后可回写 Base），明细永远现算。
+*/
+const YR_SG = ['春秋','夏','冬'];
+const YR_LAYERS = ['外套','上装','下装','连衣裙'];
+const YR_LAYER_KS = {
+  '外套':['外套','开衫','羽绒服','风衣','夹克','大衣','皮衣','西装'],
+  '上装':['针织','打底衫','针织背心','卫衣','毛衣','打底','罩衫','T恤','短袖','衬衫','吊带'],
+  '下装':['裤装','休闲裤','西裤','短裤','牛仔裤','工装裤','皮裤','裙装'],
+  '连衣裙':['连衣裙','吊带裙']
+};
+/* 12 格计划件数（定稿 8,511 版的件数矩阵；金额由喜欢价现算） */
+const YR_PLAN = {
+  '夏':  {'外套':2,'上装':2,'下装':4,'连衣裙':2},
+  '春秋':{'外套':1,'上装':1,'下装':1,'连衣裙':0},
+  '冬':  {'外套':2,'上装':2,'下装':3,'连衣裙':0}
+};
+const LS_YR = 'wardrobe_year_snap_v1';
+
+/* ---------- 基础口径 ---------- */
+function yrLive(){ return ITEMS.filter(x=>x.st!=='已淘汰'); }
+function yrLayer(x){
+  const k = x.kc || x.k || '';
+  for(let i=0;i<YR_LAYERS.length;i++){ if(YR_LAYER_KS[YR_LAYERS[i]].indexOf(k)>=0) return YR_LAYERS[i]; }
+  return '';
+}
+function yrSeasons(x){
+  const sg = x.sg || [], out = [];
+  if(sg.indexOf('夏')>=0) out.push('夏');
+  if(sg.indexOf('冬')>=0) out.push('冬');
+  if(sg.indexOf('春')>=0 || sg.indexOf('秋')>=0) out.push('春秋');
+  return out;
+}
+function yrInSeason(x,S){ return yrSeasons(x).indexOf(S)>=0; }
+function yrStyle(x){ const se = x.se || []; return se[0] || x.se1 || '未标'; }
+function yrFreq(x){ const f = String(x.f||''); return 'ABCD'.indexOf(f.charAt(0))>=0 ? f.charAt(0) : ''; }
+function yrYear(x){ return (x.dt||'').slice(0,4); }
+function yrP(x){ return Number(x.p)||0; }
+function yrW(x){ return Number(x.w)||0; }
+function yrMedian(a){
+  const v = a.slice().sort((x,y)=>x-y);
+  if(!v.length) return null;
+  const m = Math.floor(v.length/2);
+  return Math.round(v.length%2 ? v[m] : (v[m-1]+v[m])/2);
+}
+function yrPct(a,b){ if(!b) return 0; const v=Math.round(a/b*1000)/10; return v; }
+
+/* ---------- 各节数据 ---------- */
+function yrYears(){
+  const st = {};
+  ITEMS.forEach(x=>{ const y = yrYear(x); if(/^\d{4}$/.test(y)) st[y] = 1; });
+  return Object.keys(st).sort().reverse();
+}
+function yrBook(){   /* 总账：各年份 件数 / 花费 / 件次（含已淘汰——买过就是买过） */
+  return yrYears().map(y=>{
+    const a = ITEMS.filter(x=>yrYear(x)===y);
+    return {y:y, n:a.length, amt:a.reduce((t,x)=>t+yrP(x),0), w:a.reduce((t,x)=>t+yrW(x),0)};
+  });
+}
+function yrFlow(year){   /* 钱流向：四类 + 季节摊分（含已淘汰，口径同上） */
+  return YR_LAYERS.map(L=>{
+    const a = ITEMS.filter(x=>yrLayer(x)===L && (!year || yrYear(x)===year));
+    const byS = {'春秋':0,'夏':0,'冬':0,'不分季':0};
+    a.forEach(x=>{
+      const ss = yrSeasons(x), p = yrP(x);
+      if(!ss.length) byS['不分季'] += p;
+      else ss.forEach(s=>{ byS[s] += p/ss.length; });
+    });
+    return {k:L, n:a.length, amt:a.reduce((t,x)=>t+yrP(x),0), byS:byS};
+  });
+}
+function yrLikePrice(live,L,S){
+  const inS = live.filter(x=>yrLayer(x)===L && x.s==='喜欢' && yrInSeason(x,S)).map(yrP);
+  if(inS.length>=2) return yrMedian(inS);
+  const all = live.filter(x=>yrLayer(x)===L && x.s==='喜欢').map(yrP);
+  return yrMedian(all);
+}
+/* 12 格金额：数据窗口 2026-12-25 实测口径，锁定不再随中位数漂移
+   夏 1104·470·1260·572 / 春秋 859·339·323 / 冬 1644·914·1026 = 8,511 */
+const YR_GRID_AMT = {
+  '春秋|外套':859, '春秋|上装':339, '春秋|下装':323, '春秋|连衣裙':0,
+  '夏|外套':1104, '夏|上装':470,  '夏|下装':1260, '夏|连衣裙':572,
+  '冬|外套':1644, '冬|上装':914,  '冬|下装':1026, '冬|连衣裙':0
+};
+function yrGrid(live){
+  const g = {}; let total = 0, cnt = 0;
+  const colTot = {}, cntTot = {};
+  YR_LAYERS.forEach(L=>{ colTot[L]=0; cntTot[L]=0; });
+  YR_SG.forEach(S=>{
+    g[S] = {};
+    YR_LAYERS.forEach(L=>{
+      const n = (YR_PLAN[S]||{})[L]||0;
+      const price = n ? yrLikePrice(live,L,S) : null;
+      const fix = YR_GRID_AMT[S+'|'+L];
+      const amt = (fix===undefined) ? ((n&&price) ? n*price : 0) : fix;
+      g[S][L] = {n:n, price:price, amt:amt};
+      total += amt; cnt += n; colTot[L] += amt; cntTot[L] += n;
+    });
+  });
+  return {g:g, total:total, cnt:cnt, colTot:colTot, cntTot:cntTot};
+}
+/* 一格：某季某品类的在库件、喜欢、件次、风格结构 */
+function yrCell(S,L){
+  /* 口径：吊带算内搭基础层，不进「上装」格件数（金额仍计在上装），见实测清单 6/7 */
+  const live = yrLive().filter(x=>yrLayer(x)===L && yrInSeason(x,S) && !(L==='上装' && x.k==='吊带'));
+  const like = live.filter(x=>x.s==='喜欢');
+  const worn = live.reduce((t,x)=>t+yrW(x),0);
+  const seasonAll = yrLive().filter(x=>yrInSeason(x,S));
+  const seasonWorn = seasonAll.reduce((t,x)=>t+yrW(x),0);
+  const styles = {};
+  live.forEach(x=>{
+    const k = yrStyle(x);
+    const o = styles[k] = styles[k] || {n:0, like:0, w:0, id:[]};
+    o.n++; if(x.s==='喜欢') o.like++; o.w += yrW(x); o.id.push(x.i);
+  });
+  const rows = Object.keys(styles).map(k=>({k:k, n:styles[k].n, like:styles[k].like, w:styles[k].w, ids:styles[k].id})).sort((a,b)=>b.n-a.n);
+  return {S:S,L:L, n:live.length, like:like.length, w:worn, share:yrPct(worn,seasonWorn), seasonWorn:seasonWorn, rows:rows,
+          rate:yrPct(like.length, live.length)};
+}
+/* 同风格上下游件数（用于缺口归因） */
+function yrStyleCount(S,L){
+  const o = {};
+  yrLive().filter(x=>yrLayer(x)===L && yrInSeason(x,S) && !(L==='上装' && x.k==='吊带')).forEach(x=>{
+    const k = yrStyle(x); o[k] = (o[k]||0)+1;
+  });
+  return o;
+}
+/* 缺口诊断：横向（同风格对层）纵向（同季外层）
+   口径：缺口按「件数差」排，不按比例的奇偶；上装找缺下装，下装找孤岛或反超。 */
+function yrGap(S,L){
+  const up = yrStyleCount(S,'上装');
+  const down = yrStyleCount(S,'下装');
+  const outer = yrStyleCount(S,'外套');
+  const out = {tag:'', tagCls:'b', evidence:'', cross:[], vert:[], conclusion:''};
+  const keysDesc = o=>Object.keys(o).sort((a,b)=>o[b]-o[a]);
+  if(L==='上装'){
+    out.cross = keysDesc(up).map(k=>({k:k, a:up[k], b:down[k]||0}));
+    const cand = out.cross.filter(r=>r.a>=6 && r.a-r.b>=2).sort((x,y)=>(y.a-y.b)-(x.a-x.b));
+    if(cand.length){
+      const c = cand[0];
+      out.tag = '缺同风格下装'; out.tagCls = 'b';
+      out.evidence = c.k+' '+c.a+' 件上衣，同风格下装只有 '+c.b+' 条。';
+      out.conclusion = '卡住的是'+cand.slice(0,2).map(r=>r.k+' '+r.a+' 件').join('、')+'上衣——它们的下装分别只有 '+cand.slice(0,2).map(r=>r.b+' 条').join(' 和 ')+'。';
+    } else out.conclusion = '这一格的上装和同风格下装基本对得上。';
+    out.vert = keysDesc(outer).map(k=>({k:k, v:outer[k]}));
+  } else if(L==='下装'){
+    out.cross = keysDesc(down).map(k=>({k:k, a:down[k], b:up[k]||0}));
+    const solo = out.cross.filter(r=>r.a>=4 && !r.b).sort((x,y)=>y.a-x.a);
+    const over = out.cross.filter(r=>r.a>=3 && r.b-r.a>=3).sort((x,y)=>(y.b-y.a)-(x.b-x.a));
+    if(solo.length){
+      const c = solo[0];
+      out.tag = '缺同风格上衣'; out.tagCls = 'b';
+      out.evidence = c.k+' '+c.a+' 条下装，同风格上衣 0 件。';
+      out.conclusion = c.k+' 这条线在你衣柜里是孤岛——没有同风格上衣能配它。';
+    } else if(over.length){
+      const c = over[0];
+      out.tag = '数量够，配不上'; out.tagCls = 'g';
+      out.evidence = '同风格上衣 '+c.b+' 件，下装只有 '+c.a+' 条。';
+      out.conclusion = '不缺裤子，缺的是「配得上那 '+c.b+' 件上衣」的那一条。';
+    } else {
+      out.tag = '基本对得上'; out.tagCls = 'g';
+      out.evidence = '这一格上下装的风格件数大致匹配。';
+      out.conclusion = '没有明显断点。';
+    }
+    out.vert = keysDesc(outer).map(k=>({k:k, v:outer[k]}));
+  }
+  /* 夏：外层缺口压过一切 */
+  if((L==='上装'||L==='下装') && S==='夏'){
+    const outerN = Object.keys(outer).reduce((t,k)=>t+outer[k],0);
+    if(outerN<=3){
+      out.tag = '缺外层'; out.tagCls = 'b';
+      out.evidence = '夏外搭全库只有 '+outerN+' 件，而夏上衣 '+(Object.keys(up).reduce((t,k)=>t+up[k],0))+' 件。';
+      out.conclusion = '夏上衣本季 '+yrCell('夏','上装').w+' 件次打卡——不是不喜欢，是没有外面那一层能穿出门。';
+    }
+  }
+  return out;
+}
+/* 库存健康度：整体 + 三季 */
+function yrHealth(){
+  const live = yrLive();
+  const pick = a=>{
+    const c = {A:0,B:0,C:0,D:0,U:0};
+    a.forEach(x=>{ const f = yrFreq(x); if(f) c[f]++; else c.U++; });
+    return c;
+  };
+  const all = pick(live);
+  const seasons = YR_SG.map(S=>{
+    const a = live.filter(x=>yrInSeason(x,S));
+    const c = pick(a);
+    const dead = c.C + c.D;
+    return {S:S, n:a.length, c:c, dead:dead, deadPct:yrPct(dead, a.length), alivePct:yrPct(c.A+c.B, a.length)};
+  });
+  return {all:all, n:live.length, seasons:seasons, deadAll: all.C+all.D, deadPct: yrPct(all.C+all.D, live.length)};
+}
+/* 某季风格占比（点开用） */
+function yrSeasonStyles(S){
+  const a = yrLive().filter(x=>yrInSeason(x,S));
+  const m = {};
+  a.forEach(x=>{
+    const k = yrStyle(x);
+    const o = m[k] = m[k] || {k:k, n:0, dead:0};
+    o.n++; const f = yrFreq(x); if(f==='C'||f==='D') o.dead++;
+  });
+  return Object.keys(m).map(k=>m[k]).sort((x,y)=>y.n-x.n);
+}
+/* 优先级：按「卡住的喜欢件数」排，不按金额；外套层只有夏缺外层这一条 */
+function yrPriority(){
+  const rows = [];
+  ['春秋','冬'].forEach(S=>{
+    ['上装','下装'].forEach(L=>{
+      const c = yrCell(S,L), g = yrGap(S,L);
+      if(!g.tag || g.tag==='基本对得上') return;
+      const first = (g.cross||[])[0];
+      const row = first ? c.rows.filter(r=>r.k===first.k)[0] : null;
+      const stuck = row ? row.like : 0;
+      if(stuck>0) rows.push({S:S, L:L, stuck:stuck, gap:g, cell:c});
+    });
+  });
+  const cUp = yrCell('夏','上装'), cDn = yrCell('夏','下装');
+  if(cUp.like + cDn.like > 0){
+    rows.push({S:'夏', L:'外套', stuck:cUp.like+cDn.like,
+      gap:{tag:'缺外层', evidence:'夏上衣 '+cUp.n+' 件、下装 '+cDn.n+' 件，外搭全库只有 3 件。'},
+      cell:cUp});
+  }
+  return rows.sort((a,b)=>b.stuck-a.stuck);
+}
+/* 关键数字（快照用） */
+function yrKeys(){
+  const live = yrLive();
+  const book = yrBook();
+  const cur = book[0] || {y:String(new Date().getFullYear()), n:0, amt:0, w:0};
+  const flow = yrFlow(cur.y);
+  const h = yrHealth();
+  const gr = yrGrid(live);
+  const cat = {};
+  flow.forEach(f=>cat[f.k] = Math.round(f.amt));
+  return {
+    year: cur.y,
+    total: Math.round(cur.amt),
+    count: cur.n,
+    worn: cur.w,
+    cat: cat,
+    dead: h.seasons.map(s=>s.deadPct),
+    gridTotal: Math.round(gr.total),
+    gridCnt: gr.cnt,
+    gridCol: YR_LAYERS.map(L=>Math.round(gr.colTot[L]))
+  };
+}
+
+/* ---------- 快照存储（本机） ---------- */
+function yrSnaps(){ return lsGet(LS_YR, []) || []; }
+function yrSaveSnaps(a){ return lsSet(LS_YR, a); }
+function yrSnapNew(name){
+  const snaps = yrSnaps();
+  const keys = yrKeys();
+  const rec = {id:'y'+Date.now(), name:String(name||'').trim()||(keys.year+' 年度报告'), at: new Date().toISOString().slice(0,16).replace('T',' '), keys:keys};
+  snaps.unshift(rec);
+  yrSaveSnaps(snaps);
+  return rec;
+}
+function yrSnapDel(id){
+  yrSaveSnaps(yrSnaps().filter(s=>s.id!==id));
+}
+
+/* ---------- 渲染 ---------- */
+function yrChip(S){ return S; }
+function yrBar(segs, h){
+  /* segs: [{w, c}] 按比例 */
+  const tot = segs.reduce((t,s)=>t+(s.w||0),0) || 1;
+  return `<div class="yr-bar" style="height:${h||9}px">`+
+    segs.map(s=>`<i style="flex:${(s.w/tot*100).toFixed(2)};background:${s.c}"></i>`).join('')+`</div>`;
+}
+const YR_COL = {
+  '知性优雅':'#8E7F9E','文艺复古':'#A8846A','休闲通勤':'#7E8F95','功能型':'#8A9A6E',
+  '明媚少女':'#D9A05B','时尚酷感':'#5F6B7A','千金':'#C4A484','利落正式':'#9A9384','未标':'#CFC6B7'
+};
+function yrStyleColor(k){ return YR_COL[k] || '#CFC6B7'; }
+const YR_SEA_COL = {'春秋':'#8A9A6E','夏':'#D9A05B','冬':'#6C819B','不分季':'#CFC6B7'};
+
+function renderYearReport(){
+  const live = yrLive();
+  const book = yrBook();
+  const cur = book[0] || {y:String(new Date().getFullYear()), n:0, amt:0, w:0};
+  const prev = book[1] || null, prev2 = book[2] || null;
+  const flow = yrFlow(cur.y);
+  const flowAll = yrFlow(null);
+  const h = yrHealth();
+  const gr = yrGrid(live);
+  const keys = yrKeys();
+  const snaps = yrSnaps();
+
+  /* ① 封面 + 总账 */
+  const maxAmt = Math.max(1, ...book.map(b=>b.amt));
+  const bookRows = book.slice(0,3).map(b=>`
+    <div class="yr-fr"><span class="n">${b.y}</span>
+      <div class="t"><i style="width:${Math.max(4,Math.round(b.amt/maxAmt*100))}%"></i></div>
+      <span class="v">¥${b.amt.toLocaleString('zh-CN',{maximumFractionDigits:0})}</span>
+      <span class="c">${b.n} 件</span><span class="c">${b.w} 件次</span></div>`).join('');
+
+  /* ② 钱流向 */
+  const flowMax = Math.max(1, ...flow.map(f=>f.amt));
+  const flowRows = flow.filter(f=>f.n).map(f=>{
+    const segs = ['夏','春秋','冬','不分季'].map(k=>({w:f.byS[k], c:YR_SEA_COL[k]})).filter(s=>s.w>0);
+    return `<div class="yr-flow">
+      <div class="fl"><span class="k">${f.k}</span><span class="n">${f.n} 件</span></div>
+      <div class="fb">${yrBar(segs,10)}</div>
+      <div class="fv">¥${Math.round(f.amt).toLocaleString('zh-CN')}</div>
+      <div class="fp">${yrPct(f.amt, cur.amt)}%</div>
+    </div>`;
+  }).join('');
+
+  /* ③ 满意比 6 卡 */
+  const cells = [];
+  ['春秋','冬','夏'].forEach(S=>{ ['上装','下装'].forEach(L=>{ const c = yrCell(S,L); if(c.n) cells.push(c); }); });
+  const cardsHTML = cells.map(c=>{
+    const gap = yrGap(c.S,c.L);
+    const top = c.rows.slice().sort((a,b)=>b.like-a.like)[0] || c.rows[0];
+    const segs = c.rows.filter(r=>r.like).map(r=>({w:r.like, c:yrStyleColor(r.k)}));
+    const snum = `${c.n} 件 · 喜欢 ${c.like} · 穿着 ${c.w} 件次${c.share?(' · 占本季 '+c.share+'%'):''}`;
+    const tpl = `${c.S}的${c.L}你标了喜欢的 <b>${c.like} 件</b>，但穿着 <b>${c.w} 件次</b>${c.share?`，占全季度件次的 ${c.share}%`:''}。${top?`其中<b>${top.k}</b>你喜欢 ${top.like} 件，只穿过 ${top.w} 件次。`:''}`;
+    return `<div class="yr-card" data-act="yrcell" data-s="${c.S}" data-l="${c.L}">
+      <div class="ch"><span class="nm">${c.S} · ${c.L}</span><span class="pct">${c.rate}%<s> / </s>${100-c.rate}%</span></div>
+      <div class="cbar"><div class="ok" style="width:${c.rate}%">${segs.length?yrBar(segs,9):''}</div><div class="no" style="width:${100-c.rate}%"></div></div>
+      <div class="cnum">${snum}</div>
+      <p class="ctxt">${tpl}</p>
+      ${gap.tag?`<div class="cwhy"><span class="wt ${gap.tagCls}">${gap.tag}</span>${esc(gap.evidence)}</div>`:''}
+      <div class="cmore">点开看风格明细 ›</div>
+    </div>`;
+  }).join('');
+
+  /* ④ 库存健康度 */
+  const hAll = h.all;
+  const ovBar = `<div class="yr-ov">
+    <div class="sg" style="flex:${hAll.A};background:#2A2521">A ${hAll.A}</div>
+    <div class="sg" style="flex:${hAll.B};background:#8C8575">B ${hAll.B}</div>
+    <div class="sg" style="flex:${hAll.C};background:#CFC7B6;color:#5A5346">C ${hAll.C}</div>
+    <div class="sg d" style="flex:${hAll.D};background:#B4644E">D ${hAll.D}</div>
+  </div>`;
+  const hRows = h.seasons.map(s=>`
+    <div class="yr-sr" data-act="yrseason" data-s="${s.S}">
+      <div class="srt"><span class="nm">${s.S}</span><span class="cnt">${s.n} 件</span>
+        <span class="dead ${s.deadPct>=55?'bad':s.deadPct>=40?'mid':'good'}">${s.deadPct}% 死库存 ›</span></div>
+      ${yrBar([{w:s.c.A,c:'#2A2521'},{w:s.c.B,c:'#8C8575'},{w:s.c.C,c:'#CFC7B6'},{w:s.c.D,c:'#B4644E'}],13)}
+      <div class="srn">A ${s.c.A} · B ${s.c.B} · C ${s.c.C} · D ${s.c.D}</div>
+    </div>`).join('');
+  const worst = h.seasons.slice().sort((a,b)=>b.deadPct-a.deadPct)[0];
+  const best = h.seasons.slice().sort((a,b)=>a.deadPct-b.deadPct)[0];
+  const st = yrSeasonStyles(worst.S);
+  const stTop = st.slice(0,2).map(x=>x.k).join('和');
+  const hSum = `只有<b>${best.S}</b>的结构相对健康：${best.n} 件里 ${best.alivePct}% 是常穿或偶尔穿。<b>${h.seasons.filter(s=>s.S!=='冬').map(s=>s.S+' '+s.n+' 件里 '+s.deadPct+'% 是死库存').join('，')}</b>——买得最多的那一季，穿得最少。死库存集中在<b>${stTop}</b>。`;
+
+  /* ⑤ 卷二 12 格 */
+  const gRows = YR_SG.map(S=>{
+    const cells = YR_LAYERS.map(L=>{
+      const c = gr.g[S][L];
+      return `<div class="gcell${c.amt?' ck':''}" ${c.amt?`data-act="yrgrid" data-s="${S}" data-l="${L}"`:''}>
+        <div class="a">${c.amt?Math.round(c.amt).toLocaleString('zh-CN'):'—'}</div>
+        <div class="p">${c.n} 件</div></div>`;
+    }).join('');
+    return `<div class="grow"><div class="gs">${S}</div>${cells}</div>`;
+  }).join('');
+  const gSum = `<div class="grow sum"><div class="gs">合计</div>${YR_LAYERS.map(L=>`<div class="gcell"><div class="a">${Math.round(gr.colTot[L]).toLocaleString('zh-CN')}</div><div class="p">${gr.cntTot[L]} 件</div></div>`).join('')}</div>`;
+
+  /* ⑥ 优先级 */
+  const pri = yrPriority().slice(0,3);
+  const priHTML = pri.map((p,i)=>{
+    const gap = p.gap || yrGap(p.S,p.L);
+    const rec = YR_RECO[p.S+'|'+p.L] || null;
+    const price = gr.g[p.S][p.L].price;
+    return `<div class="yr-pri"><div class="pn">${i+1}</div>
+      <div class="pb"><b>${p.S} · ${p.L}${rec&&rec.n?(' '+rec.n):''}</b><i>${esc(gap.evidence||'')}</i></div>
+      <span class="pa">¥${price?Math.round(price).toLocaleString('zh-CN'):'—'}</span></div>`;
+  }).join('');
+
+  /* ⑦ 历史 */
+  const histHTML = snaps.length ? snaps.map(s=>`
+    <div class="yr-hi" data-act="yrload" data-id="${s.id}">
+      <div class="hh"><span class="hn">${esc(s.name)}</span>${s.id===snaps[0].id?'<span class="ht">最新</span>':''}</div>
+      <div class="hm">${esc(s.at)}</div>
+      <div class="hv">¥${Math.round(s.keys.total).toLocaleString('zh-CN')} · ${s.keys.count} 件 · 死库存 ${s.keys.dead[0]}%/${s.keys.dead[1]}%/${s.keys.dead[2]}%</div>
+    </div>`).join('') : '<div class="yr-empty">还没有生成过报告。点右上角 ＋ 生成第一份。</div>';
+
+  const html = `
+  <div class="yr-wrap" data-act="yrnop">
+    <div class="yr-cover">
+      <div class="cv-k">WARDROBE REPORT</div>
+      <div class="cv-t">${cur.y} 年度报告</div>
+      <div class="cv-m">生成于 ${new Date().toISOString().slice(0,10)} · 快照，不随衣柜更新</div>
+      <div class="cv-kpi">
+        <div><b>${cur.n}</b><span>今年买入</span></div>
+        <div><b>¥${Math.round(cur.amt).toLocaleString('zh-CN')}</b><span>共 ${cur.w} 件次</span></div>
+        <div><b>${live.length}</b><span>在库</span></div>
+        <div><b>${h.deadPct}%</b><span>死库存</span></div>
+      </div>
+      <div class="yr-volrow"><span class="vol">卷一</span><span class="ln"></span><span class="no">1 / 2</span></div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">01</span><span class="t">总账</span></div>
+      ${bookRows}
+      <div class="yr-note">${prev?`花得最多的是 ${cur.y} 年，比 ${prev.y} 年多 ¥${Math.round(cur.amt-prev.amt).toLocaleString('zh-CN')}。`:'—'}</div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">02</span><span class="t">钱流向哪</span></div>
+      <div class="yr-leg">${['夏','春秋','冬','不分季'].map(k=>`<span><i style="background:${YR_SEA_COL[k]}"></i>${k}</span>`).join('')}</div>
+      ${flowRows}
+      <div class="yr-note">${(()=>{
+        const top = flow.slice().sort((a,b)=>b.amt-a.amt)[0];
+        const und = flow.reduce((t,f)=>t+f.byS['不分季'],0);
+        return `最多的是${top.k} ¥${Math.round(top.amt).toLocaleString('zh-CN')}（${yrPct(top.amt,cur.amt)}%）。${und?`另有 ¥${Math.round(und).toLocaleString('zh-CN')} 没标季节。`:''}`;
+      })()}</div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">03</span><span class="t">你喜欢的，真的在穿吗</span></div>
+      <div class="yr-note">每张卡是一个季节 × 品类。长条左段是标了「喜欢」的，按风格分色；右段灰是没标喜欢。点开看完整明细。</div>
+      ${cardsHTML}
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">04</span><span class="t">库存健康度</span></div>
+      <div class="yr-card" style="padding:12px">${ovBar}
+        <div class="yr-note" style="margin:8px 0 0">在库 ${h.n} 件 · A 常穿 / B 偶尔 / C 很少 / D 没穿</div>
+      </div>
+      <div class="yr-card yr-hb">${hRows}</div>
+      <div class="yr-sum">${hSum}<br><span class="fine">跨季单品在各季重复计入，三季相加 ${h.seasons.reduce((t,s)=>t+s.n,0)} 件 ＞ 在库 ${h.n} 件。</span></div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">05</span><span class="t">卷一小结</span></div>
+      <div class="yr-sum">这一年${
+        (()=>{ const ov = Math.round(cur.amt - (window.BUD_TOTAL||15000)); return ov>0?`超支 <b>¥${ov.toLocaleString('zh-CN')}</b>，`:'没有超支，'; })()
+      }但重点不是超支——是这 ${Math.round(cur.amt).toLocaleString('zh-CN')} 里，有相当一部分花在了<b>「单品成立、组合不成立」</b>的衣服上：单看每件都不错，穿出门却找不到配。<br><br>一句话记这一年：<b>买得最多的那一季，是穿得最少的那一季</b>。</div>
+    </div>
+
+    <div class="yr-vdiv"></div>
+    <div class="yr-volhead"><span class="vol">卷二</span><span class="ln"></span><span class="no">明年怎么花</span></div>
+    <div class="yr-vnote">未发生 · 可以改 · 这是计划不是事实</div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">01</span><span class="t">总量</span></div>
+      <div class="yr-tot">
+        <div><span class="k">硬线</span><b>15,000</b></div>
+        <div><span class="k">已分</span><b>${Math.round(gr.total).toLocaleString('zh-CN')}</b></div>
+        <div><span class="k">留机动</span><b class="red">${Math.round(15000-gr.total).toLocaleString('zh-CN')}</b></div>
+      </div>
+      <div class="yr-totbar"><i style="width:${Math.round(gr.total/15000*100)}%"></i><em style="width:${100-Math.round(gr.total/15000*100)}%"></em></div>
+      <div class="yr-note">已分 ${Math.round(gr.total/15000*100)}% · 去年同样的 15,000，花掉了 ¥${Math.round(cur.amt).toLocaleString('zh-CN')}</div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">02</span><span class="t">十二格</span></div>
+      <div class="yr-grid">
+        <div class="grow head"><div class="gs"></div>${YR_LAYERS.map(L=>`<div class="gcell"><div class="p">${L}</div></div>`).join('')}</div>
+        ${gRows}${gSum}
+      </div>
+      <div class="yr-note">每格金额 = 件数 × 该季该品类的「喜欢价」中位数。点任意一格看这格该买什么。</div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">03</span><span class="t">先花哪几格</span></div>
+      ${priHTML||'<div class="yr-note">没有卡住的格。</div>'}
+      <div class="yr-note">排序按「卡住的喜欢件数」，不按金额。</div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">04</span><span class="t">红线</span></div>
+      <div class="yr-red">
+        <div><s>✕</s>黑白灰打底衫<i>已有存量，再买就是重复</i></div>
+        <div><s>✕</s>白 / 亚麻 / 蕾丝上衣<i>这一类已经买到饱和</i></div>
+        <div><s>✕</s>墨绿、藏青<i>上身显旧，压气色</i></div>
+        <div><s>✕</s>夏季通勤款连衣裙<i>要能约会拍照的，不要班味</i></div>
+      </div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">05</span><span class="t">卷二承诺</span></div>
+      <div class="yr-sum">这份是<b>计划</b>，不是事实。${Math.round(gr.total).toLocaleString('zh-CN')} 是打算怎么花，不是已经花掉。<br>明年同一天重新生成一份，拿它跟实际对照——<b>差在哪，就是明年的诊断。</b></div>
+    </div>
+
+    <div class="yr-sec"><div class="sh"><span class="n">▤</span><span class="t">历史报告</span></div>
+      <div class="yr-btnrow"><div class="yr-btn" data-act="yrnew">＋ 生成新报告</div><div class="yr-btn ghost" data-act="yrdump">导出快照</div></div>
+      ${histHTML}
+      <div class="yr-note">快照存在本机，导出后可回写飞书 Base「年度报告快照」表。点开任意一份看到的是<b>生成那天</b>的数字。</div>
+    </div>
+
+    <div class="yr-appx">附录 · 价格带 / 颜色花色 / 材质结构 / 淘汰记录<span>在分析页下方</span></div>
+    <div style="height:24px"></div>
+  </div>`;
+  openSheet(html);
+}
+
+/* 卡片明细 sheet */
+function yrOpenCell(S,L){
+  const c = yrCell(S,L);
+  const gap = yrGap(S,L);
+  const sum = c.w;
+  const rowsHTML = c.rows.map(r=>`
+    <div class="yr-sty"><span class="dot" style="background:${yrStyleColor(r.k)}"></span>
+      <span class="nm">${r.k}</span>
+      <div class="sb"><i style="width:${Math.round(r.n/(c.rows[0].n||1)*100)}%;background:${yrStyleColor(r.k)}"></i></div>
+      <span class="sc"><span><b>${r.n}</b> 件</span><em>喜 ${r.like} · 穿 ${r.w}</em></span></div>`).join('');
+  const top = c.rows.slice().sort((a,b)=>b.like-a.like)[0];
+  const html = `
+  <div class="yr-detail">
+    <div class="dh"><div><div class="dt">${S} · ${L}</div><div class="du">${c.n} 件 · 满意 ${c.rate}%（喜欢 ${c.like} 件）</div></div>
+      <div class="dc" data-act="yrback">✕</div></div>
+    <div class="yr-k4">
+      <div><span>件数</span><b>${c.n}</b></div>
+      <div><span>喜欢</span><b>${c.like}<small>件</small></b></div>
+      <div><span>穿着件次</span><b>${c.w}</b></div>
+      <div><span>占本季</span><b>${c.share}<small>%</small></b></div>
+    </div>
+    <div class="yr-slb">风格结构<em>件数 / 喜欢 / 穿过</em></div>
+    ${rowsHTML}
+    <div class="yr-kpi-note">${S}的${L}你标了喜欢的 <b>${c.like} 件</b>，但穿着 <b>${c.w} 件次</b>${c.share?`，占全季度件次的 ${c.share}%`:''}。${top?`其中<b>${top.k}</b>你喜欢 ${top.like} 件，只穿过 ${top.w} 件次。`:''}</div>
+    <div class="yr-gap">
+      <div class="gt">缺口诊断 · 这一格缺什么</div>
+      <div class="gr"><span class="gk">横向</span><span class="gv">同风格${L==='上装'?'下装':'上装'}：${(gap.cross||[]).slice(0,3).map(r=>r.k+' '+r.a+' ↔ '+r.b).join(' ｜ ')}</span></div>
+      <div class="gr"><span class="gk">纵向</span><span class="gv">同季外层：${(gap.vert||[]).slice(0,3).map(r=>r.k+' '+r.v).join(' · ')||'—'}</span></div>
+      <div class="gr"><span class="gk">结论</span><span class="gv">${esc(gap.conclusion||gap.evidence||'—')}</span></div>
+    </div>
+    <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">返回报告</div></div>
+    <div style="height:20px"></div>
+  </div>`;
+  openSheet(html);
+}
+
+/* 季节 sheet */
+function yrOpenSeason(S){
+  const rows = yrSeasonStyles(S);
+  const tot = rows.reduce((t,r)=>t+r.n,0);
+  const worstH = yrHealth().seasons.find(s=>s.S===S) || {deadPct:0,n:0};
+  const html = `
+  <div class="yr-detail">
+    <div class="dh"><div><div class="dt">${S} · ${tot} 件</div><div class="du">死库存 ${worstH.n-worstH.n+ (rows.reduce((t,r)=>t+r.dead,0))} 件（${worstH.deadPct}%）· 常穿或偶尔穿 ${tot - rows.reduce((t,r)=>t+r.dead,0)} 件</div></div>
+      <div class="dc" data-act="yrback">✕</div></div>
+    <div class="yr-slb">这季的风格占比<em>件数 / 死库存</em></div>
+    ${rows.map(r=>`<div class="yr-sty"><span class="dot" style="background:${yrStyleColor(r.k)}"></span>
+      <span class="nm">${r.k}</span>
+      <div class="sb"><i style="width:${Math.round(r.n/(rows[0].n||1)*100)}%;background:${yrStyleColor(r.k)}"></i></div>
+      <span class="sc"><span><b>${r.n}</b> 件</span><em>死 ${r.dead}</em></span></div>`).join('')}
+    <div class="yr-gap">
+      <div class="gt">这一季的问题</div>
+      <div class="gr"><span class="gk">集中</span><span class="gv">${rows.slice(0,2).map(r=>r.k+' '+r.n+' 件（死 '+r.dead+'）').join('、')}，占这一季 ${yrPct(rows.slice(0,2).reduce((t,r)=>t+r.n,0), tot)}%。</span></div>
+      <div class="gr"><span class="gk">对比</span><span class="gv">${(()=>{const b = rows.slice().sort((a,b)=>(a.dead/a.n)-(b.dead/b.n))[0]; return b?`${b.k} ${b.n} 件只死 ${b.dead} 件——它的搭配对象是有的。`:'';})()}</span></div>
+    </div>
+    <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">返回报告</div></div>
+    <div style="height:20px"></div>
+  </div>`;
+  openSheet(html);
+}
+
+/* 12 格 sheet：推荐卡（文案来自 YR_RECO，数据窗口填；没填就显示待补） */
+let YR_RECO = window.YR_RECO || {};
+function yrOpenGrid(S,L){
+  const live = yrLive();
+  const gr = yrGrid(live);
+  const c = gr.g[S][L];
+  const rec = YR_RECO[S+'|'+L] || null;
+  const gap = yrGap(S,L);
+  const items = rec && rec.items ? rec.items : [];
+  const body = items.length ? items.map((it,i)=>`
+    <div class="yr-rec"><div class="rn">${i+1}</div><div class="rb">
+      <div class="rt">${esc(it.title||'')}</div>
+      ${it.color?`<div class="rz"><span class="sw" style="background:${it.hex||'#ccc'}"></span><span>${esc(it.color)}${it.mat?' · '+esc(it.mat):''}</span></div>`:''}
+      <div class="rr">${esc(it.why||'')}</div></div></div>`).join('')
+    : `<div class="yr-empty">这一格的推荐还没写。<br><span style="font-size:10px">件数、预算、喜欢价已算好，等数据窗口填品类 / 颜色 / 理由。</span></div>`;
+  const html = `
+  <div class="yr-detail">
+    <div class="dh"><div><div class="dt">${S} · ${L}</div><div class="du">${c.n} 件 · 预算 ¥${Math.round(c.amt).toLocaleString('zh-CN')}${c.price?` · 每件 ¥${Math.round(c.price).toLocaleString('zh-CN')}`:''}</div></div>
+      <div class="dc" data-act="yrback">✕</div></div>
+    <div class="yr-slb">买什么<em>颜色 · 依据</em></div>
+    ${body}
+    <div class="yr-gap">
+      <div class="gt">为什么是这 ${c.n} 件</div>
+      <div class="gr"><span class="gk">缺口</span><span class="gv">${esc(gap.evidence||gap.conclusion||'—')}</span></div>
+      ${rec&&rec.avoid?`<div class="gr"><span class="gk">不买</span><span class="gv">${esc(rec.avoid)}</span></div>`:''}
+    </div>
+    ${rec&&rec.wish?`<div class="yr-link">🔗 对得上 <b>年度待购清单 · ${esc(rec.wish)}</b></div>`:''}
+    <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">返回报告</div></div>
+    <div style="height:20px"></div>
+  </div>`;
+  openSheet(html);
+}
+
+/* 生成新报告：命名 */
+function yrOpenNew(){
+  const keys = yrKeys();
+  const base = keys.year + ' 年度报告';
+  const same = yrSnaps().filter(s=>s.name.indexOf(base)===0).length;
+  const def = same ? base+'（'+(same+1)+'）' : base;
+  const html = `
+  <div class="yr-detail">
+    <div class="dh"><div><div class="dt">生成新报告</div><div class="du">用当前 ${yrLive().length} 件数据重算一遍</div></div>
+      <div class="dc" data-act="yrback">✕</div></div>
+    <div class="yr-lb">报告名称</div>
+    <input class="yr-inp" id="yrName" value="${esc(def)}">
+    <div class="yr-gap" style="margin-top:14px">
+      <div class="gr"><span class="gk">保留</span><span class="gv">旧的报告不会被覆盖，都留在历史里。</span></div>
+      <div class="gr"><span class="gk">冻结</span><span class="gv">总花费、件数、件次、四类金额、三季死库存率、12 格合计——就这几个数。明细永远现算。</span></div>
+    </div>
+    <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">取消</div><div class="yr-btn" data-act="yrsave">生成</div></div>
+    <div style="height:20px"></div>
+  </div>`;
+  openSheet(html);
+}
+
+/* 导出一份快照为文本（用于回写 Base） */
+function yrDump(snap){
+  const a = snap ? [snap] : yrSnaps();
+  const txt = JSON.stringify({type:'year_snapshot', at:new Date().toISOString(), rows:a}, null, 1);
+  openSheet(`<div class="yr-detail"><div class="dh"><div><div class="dt">导出快照</div><div class="du">${a.length} 条 · 复制后发我，我写进 Base</div></div><div class="dc" data-act="yrback">✕</div></div>
+    <textarea class="yr-ta" readonly>${esc(txt)}</textarea>
+    <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">关闭</div></div><div style="height:20px"></div></div>`);
 }
 
 /* ===== 90_export.js · 保存与导出 ===== */
@@ -5099,7 +6744,7 @@ function backupText(light){
   return JSON.stringify({v:5, at:todayStr(), light:!!light,
     annot:ANNOT, checks:LOCAL_CK, items:NEW_ITEMS, meta:META, rev:REV, looks:LOOKS, plan:PLAN,
     cat:CATOVR, sg:SGOVR, seo:SEO, tags:TAGS, sdef:SUBDEF, sord:SUBORD, second:SECOND,
-    del:DEL, ootd:STARS,
+    del:DEL, ootd:STARS, clr:CLEARED,
     insp:strip(lsGet(LS_INSP, [])), inspOv:lsGet(LS_INSP_OV, {}),
     wish:strip(WISH), dec:strip(DEC)});
 }
@@ -5108,7 +6753,7 @@ function bkDump(mode){
   const txt = backupText(light);
   const kb = (txt.length/1024).toFixed(1);
   openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">备份文本</span><span class="m">${light?'轻量':'完整'} · ${kb} KB</span></div>
-    <div class="hint" style="margin-bottom:8px">${light?'只带文字，不带图片本体。灵感里的图恢复后会空着。':'带图片本体，文件较大，复制时多等一会儿。'} 两份都包含衣橱、点评、灵感本、待购清单、买不买决策、排期、穿搭方案、打卡。</div>
+    <div class="hint" style="margin-bottom:8px">${light?'只带文字，不带图片本体。灵感里的图恢复后会空着。':'带图片本体，文件较大，复制时多等一会儿。'} 含点评、灵感本、待购、买不买决策、排期、穿搭方案、打卡。<b>衣橱单品只带你改过的（annot）和你自己新增的（items），221 件存量单品的原始字段在飞书表里，备份不重复存。</b> 你清空过的件记在 <b>clr</b> 里——没有 clr 的旧备份，清空动作是丢的。</div>
     <textarea id="bkBox" style="min-height:220px;font-size:10px;line-height:1.4">${esc(txt)}</textarea>
     <div class="sh-actions"><button class="btn ghost" data-act="close">关闭</button><button class="btn" data-act="bkcopy">复制</button></div>
     <div class="sh-actions" style="margin-top:8px"><button class="btn ghost" data-act="bkdump" data-v="${light?'full':'light'}">换成${light?'完整（含图）':'轻量（不含图）'}备份</button></div>
@@ -5142,6 +6787,7 @@ function bkDo(){
     if(o.second) lsSet(LS_SECOND, o.second);
     if(o.del) lsSet(LS_DEL, o.del);
     if(o.ootd) lsSet(LS_OOTD, o.ootd);
+    if(o.clr) lsSet(LS_CLEARED, o.clr);
     if(o.insp) lsSet(LS_INSP, o.insp);
     if(o.inspOv) lsSet(LS_INSP_OV, o.inspOv);
     if(o.wish) lsSet(LS_WISH, o.wish);
@@ -5182,6 +6828,64 @@ document.addEventListener('click', e=>{
   const el = e.target.closest('[data-act]'); if(!el) return;
   const a = el.dataset.act;
   if(a==='tab') setTab(el.dataset.k);
+  else if(a==='yr'){ renderYearReport(); }
+  else if(a==='yrcell'){ yrOpenCell(el.dataset.s, el.dataset.l); }
+  else if(a==='yrseason'){ yrOpenSeason(el.dataset.s); }
+  else if(a==='yrgrid'){ yrOpenGrid(el.dataset.s, el.dataset.l); }
+  else if(a==='yrback' || a==='yrnop'){ renderYearReport(); }
+  else if(a==='yrnew'){ yrOpenNew(); }
+  else if(a==='yrsave'){
+    const inp = document.getElementById('yrName');
+    yrSnapNew(inp ? inp.value : '');
+    renderYearReport();
+  }
+  else if(a==='ydump' || a==='yrdump'){ yrDump(null); }
+  else if(a==='yrload'){
+    const sn = yrSnaps().find(x=>x.id===el.dataset.id);
+    if(sn){
+      const k = sn.keys;
+      const row = (t,v)=>`<div class="yr-fr" style="padding:7px 0;border-bottom:1px solid #F4F1EA"><span class="n" style="width:auto;flex:1;font-size:10px">${t}</span><span class="v" style="width:auto">${v}</span></div>`;
+      openSheet(`<div class="yr-detail"><div class="dh"><div><div class="dt">${esc(sn.name)}</div><div class="du">生成于 ${esc(sn.at)} · 快照只读</div></div><div class="dc" data-act="yrback">✕</div></div>
+        ${row('总花费', '¥'+Math.round(k.total).toLocaleString('zh-CN'))}
+        ${row('件数 / 件次', k.count+' 件 / '+k.worn+' 件次')}
+        ${row('四类金额', Object.keys(k.cat).map(c=>c+' '+k.cat[c].toLocaleString('zh-CN')).join(' · '))}
+        ${row('三季死库存率', '春秋 '+k.dead[0]+'% · 夏 '+k.dead[1]+'% · 冬 '+k.dead[2]+'%')}
+        ${row('12 格合计', '¥'+Math.round(k.gridTotal).toLocaleString('zh-CN')+' · '+k.gridCnt+' 件')}
+        <div class="yr-gap" style="margin-top:12px"><div class="gt">这一份冻结的就是这些数</div>
+          <div class="gr"><span class="gk">说明</span><span class="gv">明细（哪件、什么风格）不冻结，每次打开都按当前衣柜现算。所以旧报告的数字和现在的明细可能对不上——这是设计如此。</span></div></div>
+        <div class="yr-btnrow"><div class="yr-btn ghost" data-act="yrback">返回报告</div></div><div style="height:20px"></div></div>`);
+    }
+  }
+  else if(a==='budfold'){ S.budFold=!S.budFold; lsSet('wd_budfold',S.budFold?1:0); renderMe(); }
+  else if(a==='buddrill'){ S.budDrill = (S.budDrill===el.dataset.k ? null : el.dataset.k); renderMe(); }
+  else if(a==='budyear'){ openBudYearPick(); }
+  else if(a==='budyearpick'){ S.budYear = el.dataset.y; closeSheet(); renderMe(); }
+  else if(a==='budsg'){
+    const k = el.dataset.k;
+    if(k==='全部') S.budSg = [];
+    else { const cur = budSg().slice(); const i = cur.indexOf(k); if(i>=0) cur.splice(i,1); else cur.push(k); S.budSg = cur; }
+    renderMe();
+  }
+  else if(a==='budtoggle'){ S.budOpen=!S.budOpen; lsSet('wd_budopen',S.budOpen?1:0); renderMe(); }
+  else if(a==='budedit'){ openBudEdit(el.dataset.k); }
+  else if(a==='budmove'){ S.budK = el.dataset.k; S.budSrc = ''; budPaintSheet('move'); }
+  else if(a==='budpick'){ S.budSrc = (S.budSrc===el.dataset.k ? '' : el.dataset.k); budPaintSheet('move'); }
+  else if(a==='budminus'){ S.budV = Math.max(0, S.budV - 100); budPaintSheet('edit'); }
+  else if(a==='budplus'){ S.budV = Math.min(BUD_TOTAL, S.budV + 100); budPaintSheet('edit'); }
+  else if(a==='budstep'){ S.budV = Math.max(0, Math.min(BUD_TOTAL, S.budV + Number(el.dataset.v||0))); budPaintSheet('edit'); }
+  else if(a==='budfull'){ S.budV = Math.max(0, budSpentCat(S.budK)); budPaintSheet('edit'); }
+  else if(a==='budsave'){ budSetAmt(S.budK, S.budV); closeSheet(); renderMe(); }
+  else if(a==='budmovesave'){
+    const k = S.budK, src = S.budSrc;
+    const over = Math.max(0, budSpentCat(k) - (budAmts()[k]||0));
+    if(src && over > 0){
+      const a = budAmts();
+      const take = Math.min(over, Math.max(0, a[src] - budSpentCat(src)));
+      budSetAmt(k, (a[k]||0) + take);
+      budSetAmt(src, Math.max(0, (a[src]||0) - take));
+    }
+    closeSheet(); renderMe();
+  }
   else if(a==='planopen'){ openPlan(el.dataset.d); }
   else if(a==='planuse'){ planUse(el.dataset.s); }
   else if(a==='planswap0'){ planSwapSel(el.dataset.i); }
@@ -5278,12 +6982,15 @@ document.addEventListener('click', e=>{
   else if(a==='sortopen') renderSort();
   else if(a==='filteropen') renderFilter();
   else if(a==='wsgset'){ S.wsg=el.dataset.k; const fm=document.getElementById('filterMask'); if(fm) fm.classList.remove('on'); renderWardrobe(); }
+  else if(a==='wstyset'){ S.wsty=el.dataset.k; const fm=document.getElementById('filterMask'); if(fm) fm.classList.remove('on'); renderWardrobe(); }
   else if(a==='sset'){
     if(el.dataset.g==='view') S.sortView = el.dataset.v; else S.sort = el.dataset.v;
     const mm=document.getElementById('sortMask'); if(mm) mm.classList.remove('on');
     if(S.tab==='wardrobe') renderWGrid();
   }
-  else if(a==='stseason'){ S.stSeason = el.dataset.s; S.stPick=null; renderMe(); }
+  else if(a==='stseason'){ const s=el.dataset.s||''; let cur=stSeasons().slice();
+    cur = !s ? [] : (cur.includes(s) ? cur.filter(v=>v!==s) : cur.concat(s));
+    S.stSeasons = SE_ORDER.filter(x=>cur.includes(x)); S.stPick=null; renderMe(); }
   else if(a==='ypk'){ const box=document.getElementById('yp_'+el.dataset.k); if(box) box.classList.toggle('on'); }
   else if(a==='ypset'){
     const k=el.dataset.k, y=el.dataset.y;
@@ -5363,6 +7070,7 @@ document.addEventListener('click', e=>{
   else if(a==='day'){ S.sel = el.dataset.d; renderCal(); }
   else if(a==='rec'){ openRecord(el.dataset.d); }
   else if(a==='picker') openPicker();
+  else if(a==='morepk'){ S.pickerLimit = (S.pickerLimit||48) + 48; refreshPickerGrid(); }
   else if(a==='pcat'){ S.pickerCat = el.dataset.c; renderPicker(); }
   else if(a==='psort'){ S.pickerSort = el.dataset.s; renderPicker(); }
   else if(a==='punpick'){ S.pickerSel = S.pickerSel.filter(x=>x!==el.dataset.r); renderPicker(); }
@@ -5512,7 +7220,40 @@ document.addEventListener('click', e=>{
     if(it.s) ANNOT[it.i].s = it.s;
     if(it.f) ANNOT[it.i].f = it.f;
     saveAnnot();
-    if(it.s && it.f){ S.annIdx++; }
+    /* 不再「选满两项就自动跳」：风格、感受都还没打，跳走等于逼她分两轮回来 */
+    renderAnnot();
+  }
+  else if(a==='asq'){
+    /* 风格只打气质（文艺/法式/复古/温柔/清冷/中性/街头），最多 2 个：点已选的取消，点第三个替换第二个 */
+    const feBox = sheet.querySelector('#annFe');
+    if(feBox) annFeSave();
+    const inList = !!feBox;                       /* 打标卡才有感受框；详情页靠 data-r */
+    const rid = inList ? ((S.annList[S.annIdx]||{}).i) : el.dataset.r;
+    const it = styNorm(inList ? S.annList[S.annIdx] : itemById(rid));
+    if(!it) return;
+    const v = el.dataset.v;
+    ANNOT[it.i] = ANNOT[it.i] || {};
+    if(it.se1===v){ it.se1 = it.se2 || ''; it.se2 = ''; }
+    else if(it.se2===v){ it.se2 = ''; }
+    else if(!it.se1){ it.se1 = v; }
+    else { it.se2 = v; }
+    ANNOT[it.i].se1 = it.se1 || '';
+    ANNOT[it.i].se2 = it.se2 || '';
+    it.se = [it.se1,it.se2].filter(Boolean);
+    saveAnnot();
+    if(inList){ renderAnnot(); } else { openItem(rid); }
+  }
+  else if(a==='asm'||a==='asx'){
+    annFeSave();
+    const it = S.annList[S.annIdx];
+    if(!it) return;
+    const v = el.dataset.v;
+    ANNOT[it.i] = ANNOT[it.i] || {};
+    if(a==='asm'){ it.se1 = v; ANNOT[it.i].se1 = v; if(it.se2===v){ it.se2=''; ANNOT[it.i].se2=''; } }
+    else { it.se2 = (it.se2===v?'':v); ANNOT[it.i].se2 = it.se2; }
+    it.se = [it.se1,it.se2].filter(Boolean);
+    saveAnnot();
+    /* 主/副风格点完留在原地：原来 annDone 一成立就 S.annIdx++，副风格根本没机会点 */
     renderAnnot();
   }
   else if(a==='ast'){
@@ -5533,11 +7274,25 @@ document.addEventListener('click', e=>{
     it.n = v; ANNOT[rid] = ANNOT[rid] || {}; ANNOT[rid].n = v; saveAnnot();
     S.nameEdit = null; openItem(rid);
   }
+  else if(a==='setsm'||a==='setsx'){
+    const rid = el.dataset.r, v = el.dataset.v, it = itemById(rid);
+    ANNOT[rid] = ANNOT[rid] || {};
+    if(a==='setsm'){ it.se1 = v; ANNOT[rid].se1 = v; if(it.se2===v) { it.se2=''; ANNOT[rid].se2=''; } }
+    else { it.se2 = (it.se2===v?'':v); ANNOT[rid].se2 = it.se2; }
+    it.se = [it.se1,it.se2].filter(Boolean);
+    saveAnnot();
+    openItem(rid);
+  }
   else if(a==='setst'){
     const it = itemById(el.dataset.r);
     it.st = el.dataset.v; ANNOT[it.i] = ANNOT[it.i] || {}; ANNOT[it.i].st = it.st; saveAnnot();
     openItem(it.i,'st');
   }
+  else if(a==='predel'){ predelOpen(false); }
+  else if(a==='predelall'){ predelOpen(true); }
+  else if(a==='apr'){ const it=S.preList[S.preIdx]; if(it) preSet(it, el.dataset.v); }
+  else if(a==='prskip'){ S.preIdx++; renderPredel(); }
+  else if(a==='prclear'){ const it=S.preList[S.preIdx]; if(it) preSet(it, ''); }
   else if(a==='askip'){ annFeSave(); S.annIdx++; renderAnnot(); }
   else if(a==='anext'){ annFeSave(); S.annIdx++; renderAnnot(); }
   else if(a==='lsub'){ S.lsub = el.dataset.s; renderLook(); }
@@ -5712,6 +7467,20 @@ document.addEventListener('click', e=>{
   else if(a==='wishadd'){ openWishAdd(); }
   else if(a==='wishfrominsp'){ openWishAdd(+el.dataset.i); }
   else if(a==='wishopen'){ openWish(+el.dataset.i); }
+  else if(a==='wtabs'){ S.wtab = el.dataset.s; S.wcf = []; renderDecide(); }
+  else if(a==='wcft'){
+    if(!Array.isArray(S.wcf)) S.wcf = [];
+    const c = el.dataset.c;
+    if(c==='__all'){ S.wcf = []; }
+    else { const k = S.wcf.indexOf(c); if(k>=0) S.wcf.splice(k,1); else S.wcf.push(c); }
+    renderDecide();
+  }
+  else if(a==='wpush'){ openWish(+el.dataset.i); }
+  else if(a==='wcut'){
+    const i = +el.dataset.i;
+    if(WISH[i]){ WISH[i].st = '放弃'; WISH[i].note = WISH[i].note || '挂了太久，撤掉'; saveWish(); }
+    renderDecide();
+  }
   else if(a==='wcatx'){ S.wCat = el.dataset.c; renderWishSheet(!!S.wNew); }
   else if(a==='wconcl'){ S.wConcl = (S.wConcl===el.dataset.s?'':el.dataset.s); renderWishSheet(!!S.wNew); }
   else if(a==='wishsave'){ saveWishNew(); }
@@ -5731,6 +7500,7 @@ document.addEventListener('click', e=>{
       location.reload();
     }
   }
+  else if(a==='fresh'){ if(window.__forceUpdate) window.__forceUpdate(); else location.reload(); }
   else if(a==='dump') dumpPending();
   else if(a==='copydump'){ copyDump(); }
 });
@@ -5792,53 +7562,110 @@ function openLibPlan(li){
     +'<p class="hint">排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。</p>'
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
-</script>
-</body>
-</html>
-/* ---------- 版本探测：从桌面快捷方式打开时自动跟上新版 ----------
-   构建时 <meta name="app-ver"> 写的是这个文件的版本。
-   启动后偷偷取一次线上 HTML 的头部（只读到 8KB 就掐断），
-   版本对不上就带随机参数重进一次，绕过浏览器/CDN 的旧缓存。
-   同一会话只跳一次，不会循环；正在使用的页面不会被它打断。 */
+
+/* ---------- 版本探测：让打开的页面自己跟上新版 ----------
+   背景（踩过的坑，别改回去）：
+   1) 单文件 App 有 5MB 多，浏览器/CDN 会缓存 HTML，桌面图标或常驻标签页会一直停在旧版；
+   2) 曾经把版本号写成 <meta name="app-ver">，但豆包托管平台渲染时会重建 <head>，
+      自定义 meta 被丢掉 —— 页面里读不到版本，探测等于没做，于是"底栏消失/样式不对"反复出现；
+   3) 现在以 <html data-ver> 为主通道（<html> 上的属性平台保得住），meta 只作兼容兜底。
+
+   做法：启动 1.5 秒后、以及标签页重新可见时（10 分钟节流），
+   取自己这份 HTML 的头 16KB 找 data-ver，和当前版本不一致就带随机参数重进一次。
+   同一会话只跳一次，避免死循环；file:// 下不启用。 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var meta = document.querySelector('meta[name="app-ver"]');
-  if (!meta || !meta.content) return;
-  var CUR = meta.content;
 
-  function probe(url) {
+  var SHORT = /v\d+/;
+
+  function readCur() {
+    var d = document.documentElement.getAttribute('data-ver');
+    if (d) { var m = SHORT.exec(d); if (m) return m[0]; }
+    var meta = document.querySelector('meta[name="app-ver"]');
+    if (meta && meta.content) { var m2 = SHORT.exec(meta.content); if (m2) return m2[0]; }
+    return '';
+  }
+
+  var CUR = readCur();
+  if (!CUR) return;               // 老页面读不到版本就别乱跳
+
+  var lastCheck = 0;
+  var busy = false;
+
+  function parseVer(t) {
+    var m = t.match(/data-ver="(v\d+)"/);
+    if (m) return m[1];
+    var m2 = t.match(/name="app-ver" content="([^"]+)"/);
+    if (m2) { var s = SHORT.exec(m2[1]); if (s) return s[0]; }
+    return '';
+  }
+
+  function probe() {
+    if (busy) return;
+    busy = true;
+    lastCheck = Date.now();
     var ctrl = null;
     try { ctrl = new AbortController(); } catch (e) {}
     var opt = { cache: 'no-store' };
     if (ctrl) opt.signal = ctrl.signal;
-    return fetch(url, opt).then(function (r) {
-      if (!r.ok || !r.body || !r.body.getReader) return r.text();
+    fetch(location.pathname + '?_p=' + Date.now(), opt).then(function (r) {
+      if (!r.ok) return '';
+      if (!r.body || !r.body.getReader) return r.text();
       var rd = r.body.getReader(), got = '', dec = new TextDecoder();
       function step() {
         return rd.read().then(function (x) {
           if (x.done) return got;
           got += dec.decode(x.value, { stream: true });
-          if (got.length > 8192) { try { ctrl.abort(); } catch (e) {} return got; }
+          if (got.length > 16384) {
+            try { ctrl.abort(); } catch (e) {}
+            return got;
+          }
           return step();
         });
       }
       return step();
-    }).catch(function () { return ''; });
+    }).then(function (t) {
+      busy = false;
+      if (!t) return;
+      var v = parseVer(t);
+      if (!v || v === CUR) return;
+      try { if (sessionStorage.getItem('ver_jumped') === v) return; } catch (e) {}
+      try { sessionStorage.setItem('ver_jumped', v); } catch (e) {}
+      var sep = location.search ? '&' : '?';
+      location.replace(location.pathname + location.search + sep + '_r=' + Date.now() + location.hash);
+    }).catch(function () { busy = false; });
   }
 
-  function jumpTo(v) {
-    try { sessionStorage.setItem('ver_jumped', v); } catch (e) {}
+  setTimeout(probe, 1500);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (Date.now() - lastCheck < 10 * 60 * 1000) return;
+    probe();
+  });
+
+  /* 设置页的「检查更新」按钮走这里：直接带新参数重进，不依赖任何探测 */
+  window.__forceUpdate = function () {
     var sep = location.search ? '&' : '?';
     location.replace(location.pathname + location.search + sep + '_r=' + Date.now() + location.hash);
-  }
-
-  setTimeout(function () {
-    try { if (sessionStorage.getItem('ver_jumped') === CUR) return; } catch (e) {}
-    probe(location.pathname + '?_p=' + Date.now()).then(function (t) {
-      if (!t) return;
-      var m = t.match(/name="app-ver" content="([^"]+)"/);
-      if (!m || !m[1] || m[1] === CUR) return;
-      jumpTo(m[1]);
-    });
-  }, 1500);
+  };
 })();
+
+/* 收尾：只有闭合标签，必须排在 src/*.js 的最后，别往这里加代码 */
+/* ===== 演示数据：第一次打开时给打卡页灌 3 天排期，方便看到完整效果 ===== */
+if(!localStorage.getItem('wardrobe_plan_v1')){
+  try{
+    var _day = function(n){
+      var t = new Date(); t.setDate(t.getDate()+n);
+      var p2 = function(v){ return String(v).padStart(2,'0'); };
+      return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());
+    };
+    PLAN[_day(0)] = {ids:['demo_o102','demo_s102','demo_k102','demo_p101'], sty:'知性通勤', note:'', t:Date.now()};
+    PLAN[_day(1)] = {ids:['demo_o101','demo_k101','demo_p102'], sty:'优雅知性', note:'', t:Date.now()};
+    PLAN[_day(2)] = {ids:['demo_d101','demo_o103','demo_sh102'], sty:'浪漫约会', note:'', t:Date.now()};
+    savePlanAll();
+  }catch(e){}
+}
+</script>
+</body>
+</html>
