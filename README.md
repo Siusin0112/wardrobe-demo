@@ -1,6 +1,6 @@
 # Wardrobe · 单文件电子衣橱
 
-一个不用后端、不用框架、不装依赖的衣橱管理 App。整个应用就是一个 HTML 文件，双击就能跑，数据存在浏览器 localStorage 里。
+一个不用后端、不用框架、不装依赖的衣橱管理 App。本仓库是脱敏演示版，数据全为虚构示例。整个应用就是一个 HTML 文件，双击就能跑，数据存在浏览器 localStorage 里。
 
 | 衣橱 | 打卡 |
 | --- | --- |
@@ -26,7 +26,7 @@ python3 src/build.py     # 读 src/ + data/，输出根目录 index.html
 index.html          # 构建产物：唯一需要交付的文件
 src/
   app_head.html     # <head> + 全部 CSS
-  app_body.js       # 全部逻辑（约 3800 行，一个 <script>）
+  app_body.js       # 全部逻辑（约 8300 行，一个 <script>）
   build.py          # 把上面两个 + data 拼成 index.html
 data/
   items.json        # 单品数据
@@ -118,7 +118,7 @@ const SEED_CHECKS = __CHECKS__;
 | 我（统计） | `renderMe`、`closetStructHTML`、`spendBars` |
 | 备份 | `backupText`、`bkDump`、`bkRestore` |
 
-配色和排版都在 `app_head.html` 顶部的 CSS 变量里：`--accent`（近黑）、`--gold`（灰）、`--bg`、`--ink`。整套是中性灰白，只留 4 处暗红棕做警示。
+配色和排版都在 `app_head.html` 顶部的 CSS 变量里：`--accent`（近黑）、`--gold`（灰）、`--bg`、`--ink`。界面走中性灰白，只有「钱流向哪」「衣柜结构」等分析图表用一组低饱和复古色（`SCOL`：铁锈 / 驼 / 橄榄 / 灰蓝 / 梅 / 暖灰）。
 
 ## 可以改的地方
 

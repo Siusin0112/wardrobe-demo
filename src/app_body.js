@@ -25,6 +25,129 @@ window.ITEMS = ITEMS;
 
 const SEED_CHECKS = __CHECKS__;
 
+/* ===== 04_idb.js · 打卡照片仓库（IndexedDB）===== */
+/* 背景：打卡照片原本是 canvas 的 data URI，直接整条塞进 localStorage，
+   localStorage 每域只有约 5MB，十几张就把配额撑爆（实测抛 QuotaExceededError），
+   而 lsSet 失败是静默的 → "打卡打完、刷新就没了"。
+   现在照片改存 IndexedDB（额度几十 MB 起），localStorage 里只留一个 'idb:key' 引用。
+   兼容：老记录里的 data URI 原样还能显示；07_ck_slim 会把它们一次性搬进 IDB。 */
+
+const IDB_NAME = 'wardrobe_ph_v1', IDB_STORE = 'ph';
+let IDB_P = null;
+
+function idbOpen(){
+  if(IDB_P) return IDB_P;
+  IDB_P = new Promise((res, rej)=>{
+    try{
+      if(!window.indexedDB) return rej(new Error('no-indexeddb'));
+      const r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = ()=>{
+        const db = r.result;
+        if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      r.onsuccess = ()=>res(r.result);
+      r.onerror = ()=>rej(r.error || new Error('idb-open-fail'));
+    }catch(e){ rej(e); }
+  });
+  return IDB_P;
+}
+function idbPut(key, val){
+  return idbOpen().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(val, key);
+    tx.oncomplete = ()=>res(key);
+    tx.onerror = ()=>rej(tx.error || new Error('idb-put-fail'));
+    tx.onabort = ()=>rej(tx.error || new Error('idb-abort'));
+  }));
+}
+function idbGet(key){
+  return idbOpen().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const rq = tx.objectStore(IDB_STORE).get(key);
+    rq.onsuccess = ()=>res(rq.result == null ? '' : rq.result);
+    rq.onerror = ()=>rej(rq.error || new Error('idb-get-fail'));
+  }));
+}
+function idbDel(key){
+  return idbOpen().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).delete(key);
+    tx.oncomplete = ()=>res(1);
+    tx.onerror = ()=>rej(tx.error || new Error('idb-del-fail'));
+  }));
+}
+function idbSize(){
+  return idbOpen().then(db=>new Promise((res)=>{
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const rq = tx.objectStore(IDB_STORE).count();
+    rq.onsuccess = ()=>res(rq.result || 0);
+    rq.onerror = ()=>res(-1);
+  })).catch(()=>-1);
+}
+
+/* ---- 引用格式 ---- */
+function isIdbPh(ph){ return typeof ph === 'string' && ph.slice(0, 4) === 'idb:'; }
+function phKeyOf(ph){ return String(ph).slice(4); }
+
+/* dataURI → Blob（老照片进 IDB 用） */
+function dataURLtoBlob(d){
+  const parts = String(d).split(',');
+  const head = (parts[0] || '').match(/:(.*?);/);
+  const bstr = atob(parts[1] || '');
+  const u8 = new Uint8Array(bstr.length);
+  for(let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+  return new Blob([u8], { type: head ? head[1] : 'image/jpeg' });
+}
+
+/* ---- 渲染：HTML 片段 + 异步回填 ---- */
+const PH_URL_CACHE = {};
+function idbURL(key){
+  if(PH_URL_CACHE[key]) return Promise.resolve(PH_URL_CACHE[key]);
+  return idbGet(key).then(v=>{
+    if(!v) return '';
+    try{
+      const u = (typeof v === 'string') ? URL.createObjectURL(dataURLtoBlob(v)) : URL.createObjectURL(v);
+      PH_URL_CACHE[key] = u;
+      return u;
+    }catch(e){ return ''; }
+  }).catch(()=>'');
+}
+/* 传 ph 值，返回 <img> 片段；IDB 引用先占位，由 hydratePh 异步补 src */
+function phImg(ph, cls, lazy){
+  if(!ph) return '';
+  const c = cls || '';
+  if(isIdbPh(ph)){
+    return `<img class="${c}" data-phk="${esc(phKeyOf(ph))}"${lazy ? ' loading="lazy"' : ''} alt="">`;
+  }
+  return `<img class="${c}" src="${ph}"${lazy ? ' loading="lazy"' : ''} alt="">`;
+}
+function hydratePh(){
+  const nodes = document.querySelectorAll('img[data-phk]');
+  for(let i = 0; i < nodes.length; i++){
+    const el = nodes[i];
+    if(el._phDone) continue;
+    el._phDone = 1;
+    idbURL(el.getAttribute('data-phk')).then(u=>{
+      if(u) el.src = u;
+      else el.setAttribute('data-phmiss', '1');
+    });
+  }
+}
+
+/* 页面里任何地方新渲染出 <img data-phk>，自动从 IndexedDB 取图回填。
+   用一个 debounce 的 MutationObserver 兜住所有渲染入口，不用逐个页面改。 */
+(function(){
+  if(!window.MutationObserver) return;
+  let t = null;
+  const mo = new MutationObserver(()=>{
+    if(t) return;
+    t = setTimeout(()=>{ t = null; hydratePh(); }, 120);
+  });
+  const start = ()=>mo.observe(document.documentElement, { childList:true, subtree:true });
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
 /* ===== 05_tags.js · 标签体系：品类 / 风格 / 场景 / 季节 词表与归一 ===== */
 /* ---------- 全局标签（品类 / 风格 / 场景）--------- */
 const LS_TAGS = 'wardrobe_tags_v1';
@@ -123,7 +246,7 @@ const LS_DT = 'wardrobe_dates_v1';
 const WD = ['一','二','三','四','五','六','日'];
 
 const S = { tab:'wardrobe', cat:'全部', sub:'全部', sort:'def', sortView:'cat', mxYear:null, mxCell:null, stSeasons:[], q:'', picked:[], scene:'通勤', feel:'', inspSg:[], inspSty:'', inspSty2:'',
-  recDate:'', pickerCat:'全部', pickerSel:[], pickerBack:'record', limit:30, nameEdit:null, rend:0,
+  recDate:'', ckAsk:null, pickerCat:'全部', pickerSel:[], pickerBack:'record', limit:30, nameEdit:null, rend:0,
   lsub:'look', lookMode:'scene', anchor:null, anchorWhy:'', anchorTags:[], spendYear:null, spendSel:null, open:{},  inspText:'', inspIds:[], inspPh:'', inspPhs:[], inspRep:-1, inspSc:'通勤', iSg:'全部', iSty:'全部', iLink:false, lSty:[], lSg:'', lEv:'', lFlags:{}, wE:null, wCat:'', wCl:'', wMt:'', wUrl:'', wPrice:'', wTimes:'', wWhy:'', dCat:'针织', dName:'', dPrice:'', dTimes:'', dPh:'', decResult:null,
   ym:{y:new Date().getFullYear(), m:new Date().getMonth()+1}, sel:'', fselSes:[], incShoes:false, budFold:!!lsGet('wd_budfold',0), budOpen:!!lsGet('wd_budopen',0), budSg:[], budYear:null, budDrill:null };
 
@@ -194,6 +317,19 @@ function saveAnnot(){
 })();
 let DATEOV = lsGet(LS_DT, (SEED&&SEED.dates)||{});
 let LOCAL_CK = lsGet(LS_CK, (SEED&&SEED.checks)||[]);
+/* 已删除的打卡：本地一条墓碑，既挡住表里带回来的旧种子，也让导出的 ckDel 能在回写时删 Base 记录。
+   键＝日期|单品ID集合|感受，和 Base 记录的天然身份一致，不依赖 record_id。 */
+const LS_CKDEL = 'wardrobe_ck_del_v1';
+let CKDEL = lsGet(LS_CKDEL, []);
+function ckK(c){ return (c.d||'')+'|'+((c.ids||[]).slice().sort().join(','))+'|'+(c.fe||''); }
+function ckDeleted(c){ return CKDEL.indexOf(ckK(c))>=0; }
+function dropCheck(c){
+  const k = ckK(c);
+  if(CKDEL.indexOf(k)<0){ CKDEL.push(k); lsSet(LS_CKDEL, CKDEL); }
+  const at = LOCAL_CK.findIndex(x=>ckK(x)===k);
+  if(at>=0){ LOCAL_CK.splice(at,1); lsSet(LS_CK, LOCAL_CK); }
+  delete STARS[ckKey(c)]; lsSet(LS_OOTD, STARS);
+}
 const LS_OOTD = 'wardrobe_ootd_v1';
 let STARS = lsGet(LS_OOTD, {});
 function ckKey(c){ return (c.d||'')+'|'+((c.ids||[]).slice().sort().join(',')); }
@@ -236,7 +372,7 @@ function pic(it, cls){
   return `<div class="${cls} ph"><span>${esc(it.c)}</span></div>`;
 }
 function itemById(rid){ return ITEMS.find(x=>x.i===rid); }
-function allChecks(){ return SEED_CHECKS.concat(LOCAL_CK); }
+function allChecks(){ return SEED_CHECKS.concat(LOCAL_CK).filter(c=>!ckDeleted(c)); }
 function checkOn(date){ return allChecks().filter(c=>c.d===date); }
 
 /* ===== 06_tab.js · 顶部 Tab 与视图切换 ===== */
@@ -252,6 +388,59 @@ document.getElementById('tabbar').innerHTML = TABS.map(t=>
   `<button class="tab${t.k===S.tab?' on':''}" data-act="tab" data-k="${t.k}">
      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${t.p}</svg>
      <span>${t.n}</span></button>`).join('');
+
+/* ===== 07_ck_slim.js · 本地用量读数 + 老打卡照片一次性搬进 IndexedDB ===== */
+/* 背景：打卡照片原本是 canvas 出来的 data URI，整条塞进 localStorage；
+   localStorage 每域只有约 5MB，十几张就写满，而 lsSet 失败是静默的，
+   表现为"打卡打完、刷新就没了"。
+   现在：①新照片直接进 IndexedDB（见 04_idb.js / saveCheck）
+        ②这里把存量 data URI 一次性搬进 IDB，localStorage 只留 'idb:key' 引用。 */
+function lsUsage(){
+  let n = 0;
+  try{
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      n += k.length + (localStorage.getItem(k) || '').length;
+    }
+  }catch(e){}
+  return n;
+}
+
+(function(){
+  const K = 'wardrobe_ck_idb_v1';
+  if(lsGet(K, '') === '1') return;
+  const list = (LOCAL_CK || []).filter(c => c.ph && !isIdbPh(c.ph));
+  if(!list.length){ lsSet(K, '1'); return; }
+
+  /* 等首屏渲染完再跑，别抢资源 */
+  setTimeout(()=>{
+    let moved = 0;
+    function step(i){
+      if(i >= list.length){
+        if(moved && lsSet(LS_CK, LOCAL_CK)){
+          lsSet(K, '1');
+          try{ renderCal(); }catch(e){}
+          toast('已把 ' + moved + ' 张打卡照片挪进更大的存储，本地空间腾出来了', 3200);
+          console.log('[ck-idb] moved ' + moved + ' photos to IndexedDB');
+        }else if(moved){
+          console.log('[ck-idb] 搬完了但引用写不进 localStorage');
+        }
+        return;
+      }
+      const c = list[i];
+      const key = 'ck_' + String(c.d || 'x') + '_' + i;
+      idbPut(key, c.ph).then(()=>{
+        c.ph = 'idb:' + key;
+        moved++;
+        step(i + 1);
+      }).catch(err=>{
+        console.log('[ck-idb] skip one: ' + (err && err.message));
+        step(i + 1);
+      });
+    }
+    step(0);
+  }, 700);
+})();
 
 /* ===== 10_closet.js · 衣橱：列表、单品卡、分组 ===== */
 /* ---------- 衣橱 ---------- */
@@ -473,15 +662,87 @@ window.addEventListener('scroll', ()=>{
 }, {passive:true});
 
 /* ================= 排期（提前安排下一周） ================= */
-const LS_PLAN = 'wardrobe_plan_v1', LS_LOOKS = 'wardrobe_looks_v1';
+const LS_PLAN = 'wardrobe_plan_v1', LS_LOOKS = 'wardrobe_looks_v1', LS_PSTY = 'wardrobe_plansty_v1';
 let PLAN = lsGet(LS_PLAN, (SEED&&SEED.plan)||{});
 let LOOKS = lsGet(LS_LOOKS, (SEED&&SEED.looks)||[]);
-const PSTY = [
-  {k:'利落正式', tags:['利落正式'], hint:'见人 · 最正式'},
-  {k:'知性优雅', tags:['知性优雅','千金'], hint:'日常常穿 · 最稳'},
-  {k:'文艺复古', tags:['文艺复古'], hint:''},
-  {k:'休闲日常', tags:['休闲通勤','明媚少女','时尚酷感'], hint:''}
-];
+/* 云端排期注入（2026-12-28）：只补本地还没有的日期，绝不覆盖她自己排的；按 SEED.planRev 只注入一次 */
+const LS_PLAN_SEED = 'wardrobe_plan_seed_rev';
+(function(){
+  const rev = (SEED && SEED.planRev) || 0;
+  if(!rev || lsGet(LS_PLAN_SEED, 0) >= rev) return;
+  let added = 0;
+  const repl = lsGet('wardrobe_plan_replaced_v1', {});
+  Object.keys((SEED && SEED.plan) || {}).forEach(function(d){
+    const ent = SEED.plan[d];
+    if(!ent) return;
+    if(ent.force){
+      if(PLAN[d] && JSON.stringify(PLAN[d].ids) !== JSON.stringify(ent.ids)){ repl[d] = PLAN[d]; }
+      PLAN[d] = ent; added++;
+    } else if(!PLAN[d]){ PLAN[d] = ent; added++; }
+  });
+  if(added){ lsSet(LS_PLAN, PLAN); lsSet('wardrobe_plan_replaced_v1', repl); }
+  lsSet(LS_PLAN_SEED, rev);
+})();
+/* 穿搭库预置：用户确认过的一套，只注入一次；她删掉后不再复活 */
+const LS_LOOKS_SEED = 'wardrobe_looks_seed_v1';
+const SEED_LOOKS_V1 = [];
+(function(){
+  if(lsGet(LS_LOOKS_SEED,'') === 'v2') return;
+  const k = l => (l.ids||[]).slice().sort().join(',');
+  const have = LOOKS.map(k);
+  let add = 0;
+  SEED_LOOKS_V1.forEach(l=>{ if(have.indexOf(k(l)) < 0){ LOOKS.push(l); add++; } });
+  if(add) saveLooks();
+  lsSet(LS_LOOKS_SEED, 'v2');
+})();
+/* 排期风格：按衣橱实际打的主风格动态生成，用户勾哪几个就只排哪几个（2026-12-26 改，原来硬编码 4 组） */
+function buildPSTY(){
+  const list = (typeof ITEM_STY!=='undefined' ? ITEM_STY : ['知性优雅','文艺复古','休闲通勤','千金','明媚少女','时尚酷感','利落正式'])
+    .filter(k=>k!=='功能型' && k!=='居家');
+  return list.map(k=>({k:k, tags:[k], hint:''}));
+}
+let PSTY = buildPSTY();
+let PSTY_SEL = (()=>{ const v=lsGet(LS_PSTY,null); return Array.isArray(v) ? v.slice() : null; })();
+let PSTY_STRICT = null;   /* 当前正在配的自定义标签：只从那批衣服里挑 */
+
+function planStyStat(k){
+  const isMain = pstyIsMain(k);
+  const live = ITEMS.filter(x=>!isRet(x) && (isMain ? sty1Of(x)===k : (x.se||[]).includes(k)));
+  const up = live.filter(x=>['T恤','衬衫','针织','吊带'].includes(x.k)).length;
+  const dn = live.filter(x=>['裤装','裙装','裙子'].includes(x.k)).length;
+  const dress = live.filter(x=>x.k==='连衣裙').length;
+  const days = Math.min(up, dn) + dress;
+  let why = '';
+  if(!live.length) why = '没打标';
+  else if(!up) why = '缺上装';
+  else if(!dn && !dress) why = '缺下装';
+  return {n:live.length, up:up, dn:dn, dress:dress, days:days, why:why};
+}
+/* 没存过就按数据自动勾（能凑出一套的才算）；存过就尊重她的勾选，包括全关 */
+function pstyOn(){
+  if(PSTY_SEL) return PSTY_SEL;
+  // 没存过设置时的默认：只勾「件数够多、还能排出 3 套以上」的风格，避免一上来就排满 7 版
+  return PSTY.filter(c=>{ const st=planStyStat(c.k); return st.n>=15 && st.days>=3; }).map(c=>c.k);
+}
+function pstyEnabled(){ const on=pstyOn(); return pstyAll().filter(c=>on.indexOf(c.k)>=0); }
+/* 主风格 = ITEM_STY 里那 7 档；自定义标签 = 标签管理里她自己建的风格词（至少被打过 1 件才列出来） */
+function pstyIsMain(k){ return PSTY.some(p=>p.k===k); }
+function pstyExtra(){
+  const mainK = PSTY.map(p=>p.k), cnt = {};
+  ITEMS.forEach(x=>{ if(isRet(x)) return; (x.se||[]).forEach(v=>{
+    v = String(v||''); if(!v) return;
+    if(mainK.indexOf(v)>=0 || v==='功能型' || v==='居家' || v==='混搭') return;
+    cnt[v] = (cnt[v]||0) + 1;
+  }); });
+  return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(v=>({k:v, tags:[v], hint:'', ex:true, n:cnt[v]}));
+}
+function pstyAll(){ return PSTY.concat(pstyExtra()); }
+function pstyConf(k){ const a=pstyAll(); return a.find(p=>p.k===k) || null; }
+function pstyToggle(k){
+  const on=pstyOn().slice(); const i=on.indexOf(k);
+  if(i>=0) on.splice(i,1); else on.push(k);
+  PSTY_SEL = on; lsSet(LS_PSTY,on); return on;
+}
 const WX = {ready:false, loading:false, err:false, byDate:{}};
 
 function savePlanAll(){ return lsSet(LS_PLAN, PLAN); }
@@ -535,14 +796,14 @@ function afterWx(){
   renderPlan();
 }
 /* ===== 排期记忆：过去一周穿过什么，用来错开重复 ===== */
-const APP_VER = 'demo · 2026-12-25';
+const APP_VER = 'demo · 2026-12-31';
 const WX_CITY = '上海';   // 需要改城市就改这里
 const PLAN_LOOKBACK = 7;
 let PLAN_BAN = [];          /* 本次会话已出过的套，避免连点“换一套”来回跳 */
 let PLAN_MEM = null;
 function dayGap(a,b){ const t1=new Date(a+'T00:00:00').getTime(), t2=new Date(b+'T00:00:00').getTime(); return Math.round((t1-t2)/864e5); }
 const COOL_DAYS = 3;   /* 0=当天，3=三天前：这几天穿过的单件不再排，等于至少隔 3 天 */
-const UPN = ['T恤','衬衫','针织','吊带'], DNN = ['裤装','裙子'];
+const UPN = ['T恤','衬衫','针织','吊带'], DNN = ['裤装','裙装','裙子'];
 function planMemory(ds){
   const cur = ds || S.planDate || todayStr();
   const sets = [], wear = {}, seenAt = {}, cold = {}, pairs = {};
@@ -584,6 +845,8 @@ function planTop(cats, tags, used, anchor, rare, n){
   if(!cands.length) cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x) && !(used && used.has(x.i)));
   if(!cands.length) cands = pool().filter(x=>cats.includes(x.k) && !isFunc(x));
   if(!cands.length) return [];
+  /* 勾的是自定义标签（比如「游泳衣服」）：只从那批衣服里挑，不做风格倾斜 */
+  if(PSTY_STRICT){ const st=cands.filter(x=>(x.se||[]).includes(PSTY_STRICT)); if(!st.length) return []; cands = st; }
   const M = planMem();
   const scored = cands.map(x=>{
     let sc = (x.f==='A 常穿'?3:0) + (x.f==='B 偶尔'?1:0) + (x.s==='喜欢'?2:0) + (x.s==='不错'?1:0);
@@ -608,14 +871,14 @@ function planPick(cats, tags, used, anchor, rare){
   return t.length ? t[0] : null;
 }
 function planBuild(style, extra, rare){
-  const conf = PSTY.find(p=>p.k===style) || PSTY[0];
+  const conf = pstyConf(style) || pstyEnabled()[0] || PSTY[0];
   const used = new Set(extra||[]);
   const cold = coldOf(S.planDate || todayStr());
   const out = [];
   if(cold){ const c = planPick(['外套'], conf.tags, used, null, rare); if(c){ out.push(c); used.add(c.i); } }
   const up = planPick(['T恤','衬衫','针织','吊带'], conf.tags, used, null, rare);
   if(up){ out.push(up); used.add(up.i); }
-  const dn = planPick(['裤装','裙子'], conf.tags, used, null, rare);
+  const dn = planPick(['裤装','裙装','裙子'], conf.tags, used, null, rare);
   if(dn){ out.push(dn); used.add(dn.i); }
   return out;
 }
@@ -627,7 +890,7 @@ function styleOfItem(it){
   return '优雅知性';
 }
 function planAround(anchor, style, extraEx, rare){
-  const conf = PSTY.find(p=>p.k===style) || PSTY[0];
+  const conf = pstyConf(style) || pstyEnabled()[0] || PSTY[0];
   const used = new Set([anchor.i].concat(extraEx||[]));
   const slot = slotOf(anchor.k);
   const cold = coldOf(S.planDate || todayStr());
@@ -635,7 +898,7 @@ function planAround(anchor, style, extraEx, rare){
   ['外套','上装','下装'].forEach(sl=>{
     if(sl===slot) return;
     if(sl==='外套' && !cold) return;
-    const cats = sl==='外套' ? ['外套'] : (sl==='上装' ? ['T恤','衬衫','针织','吊带'] : ['裤装','裙子']);
+    const cats = sl==='外套' ? ['外套'] : (sl==='上装' ? ['T恤','衬衫','针织','吊带'] : ['裤装','裙装','裙子']);
     const x = planPick(cats, conf.tags, used, anchor, !!rare);
     if(x){ out.push(x); used.add(x.i); }
   });
@@ -646,7 +909,7 @@ function planWhy(list, ds){
   const w = WX.byDate[ds];
   const coat = list.find(x=>x.k==='外套');
   const up = list.find(x=>['T恤','衬衫','针织','吊带'].includes(x.k));
-  const dn = list.find(x=>['裤装','裙子'].includes(x.k));
+  const dn = list.find(x=>['裤装','裙装','裙子'].includes(x.k));
   const seg = [];
   if(coat) seg.push('外面 '+coat.c+' 挡风');
   if(up && dn) seg.push(up.c+' 配 '+dn.c);
@@ -725,10 +988,12 @@ function renderPlan(){
   if(!S.planCand) S.planCand = {};
   if(!S.planSel) S.planSel = [];
   const allUsed = [];
-  PSTY.forEach(conf=>{
+  pstyEnabled().forEach(conf=>{
+    PSTY_STRICT = conf.ex ? conf.k : null;
     if(!S.planCand[conf.k]) S.planCand[conf.k] = planBuild(conf.k, allUsed.slice(), false);
     (S.planCand[conf.k]||[]).forEach(x=>{ if(allUsed.indexOf(x.i)<0) allUsed.push(x.i); });
   });
+  PSTY_STRICT = null;
 
   const wxHTML = '<div class="pwx"><div class="big">'+(w? w.min+'<i>° / '+w.max+'°</i>' : '—°')+'</div>'
     +'<div class="m">'+(w ? (WX_CITY+' · '+wxText(w.code)+' · 风 '+w.wind+' km/h') : (WX.err?'没取到天气，按季节估':'正在取天气…'))+'</div></div>';
@@ -756,7 +1021,8 @@ function renderPlan(){
     +'</div>';
 
   /* 下方三套：点一下整组换进待选区 */
-  const candHTML = PSTY.map(conf=>{
+  const enabledSty = pstyEnabled();
+  const candHTML = enabledSty.length ? enabledSty.map(conf=>{
     const list = S.planCand[conf.k]||[];
     const isSel = sameSet(list);
     return '<div class="pcardx'+(isSel?' on':'')+'" data-act="planuse" data-s="'+conf.k+'">'
@@ -766,7 +1032,7 @@ function renderPlan(){
       +'<button class="b1" data-act="planredo" data-s="'+conf.k+'">重配</button>'
       +'<button class="b2" data-act="planuse" data-s="'+conf.k+'">'+(isSel?'当前':'换上')+'</button>'
       +'</div></div>';
-  }).join('');
+  }).join('') : '<div class="hint" style="margin:0 2px 12px">还没勾选任何风格，先去「我的 · 设置 · 排期风格」勾几个，再回来换一套。</div>';
 
   /* 换一套里也放一条「我的方案」：手滑点了 AI 那套，还能一下换回来 */
   const myAll = myLooks();
@@ -938,7 +1204,7 @@ function planSwap(style){
   PLAN_BAN.push(cur.map(x=>x.i));   /* 刚看过的那套算“已出过” */
   if(PLAN_BAN.length>8) PLAN_BAN.shift();
   /* 换一套 = 保留大部分，只换一件；挑替代品最多的一层来换，才换得动 */
-  const catsOf = k=>{ const sl=slotOf(k); return sl==='外套'?['外套']:(sl==='上装'?['T恤','衬衫','针织','吊带']:(sl==='下装'?['裤装','裙子']:['包','配饰'])); };
+  const catsOf = k=>{ const sl=slotOf(k); return sl==='外套'?['外套']:(sl==='上装'?['T恤','衬衫','针织','吊带']:(sl==='下装'?['裤装','裙装','裙子']:['包','配饰'])); };
   let tgt=null, bestN=-1;
   cur.forEach(x=>{
     const n = pool().filter(o=>catsOf(x.k).includes(o.k) && !isFunc(o) && o.i!==x.i).length;
@@ -1074,7 +1340,7 @@ function planRedo(style){
 }
 const SLOTORDER = {'外套':0,'上装':1,'下装':2,'配件':3};
 function planFill(keepIds, style, rare, withAcc){
-  const conf = PSTY.find(p=>p.k===style) || PSTY[0];
+  const conf = pstyConf(style) || pstyEnabled()[0] || PSTY[0];
   const keep = (keepIds||[]).map(itemById).filter(Boolean);
   const used = new Set(keep.map(x=>x.i));
   const have = new Set(keep.map(x=>slotOf(x.k)));
@@ -1098,7 +1364,7 @@ function planFill(keepIds, style, rare, withAcc){
   };
   addSlot('外套', ['外套']);
   addSlot('上装', ['T恤','衬衫','针织','吊带']);
-  addSlot('下装', ['裤装','裙子']);
+  addSlot('下装', ['裤装','裙装','裙子']);
   if(withAcc) addSlot('配件', ['配饰']);
   out.sort((a,b)=>(SLOTORDER[slotOf(a.k)]??9)-(SLOTORDER[slotOf(b.k)]??9));
   return out;
@@ -1134,7 +1400,7 @@ function planFromInsp(keepIds, style){
 }
 /* 生成一套，再跟过去一周逐套比对：重合越低分越高，只换用户没手选的那几件 */
 function planFresh(keepIds, style, wantNew, withAcc){
-  const conf = PSTY.find(p=>p.k===style) || PSTY[0];
+  const conf = pstyConf(style) || pstyEnabled()[0] || PSTY[0];
   const keep = (keepIds||[]).slice();
   const M = planMem();
   const hist = ()=>M.sets.concat(PLAN_BAN);
@@ -1154,7 +1420,7 @@ function planFresh(keepIds, style, wantNew, withAcc){
       .sort((a,b)=>((M.wear[b.i]||0)-(M.wear[a.i]||0)));
     for(const t of sw){
       const sl = slotOf(t.k);
-      const cats = sl==='外套' ? ['外套'] : (sl==='上装' ? ['T恤','衬衫','针织','吊带'] : (sl==='下装' ? ['裤装','裙子'] : ['包','配饰']));
+      const cats = sl==='外套' ? ['外套'] : (sl==='上装' ? ['T恤','衬衫','针织','吊带'] : (sl==='下装' ? ['裤装','裙装','裙子'] : ['包','配饰']));
       const used = new Set(bestIds);
       const cands = planTop(cats, conf.tags, used, keep.length?itemById(keep[0]):null, true, 5);
       for(const c of cands){
@@ -1343,11 +1609,12 @@ function lpClear(){ document.querySelectorAll('.pressing').forEach(x=>x.classLis
 document.addEventListener('pointerdown', e=>{
   const item = e.target.closest('.pitem');
   const card = e.target.closest('.pcard');
-  if(!item && !card) return;
+  const lcard = e.target.closest('.libcard') || e.target.closest('.dcard');
+  if(!item && !card && !lcard) return;
   if(e.target.closest('.del') || e.target.closest('button:not(.pitem)')) return;
   planLPFired = false;
   lpStart = {x:e.clientX, y:e.clientY};
-  const lpEl = item || card;
+  const lpEl = item || card || lcard;
   if(planLP) clearTimeout(planLP);
   lpEl.classList.add('pressing');
   planLP = setTimeout(()=>{
@@ -1356,6 +1623,7 @@ document.addEventListener('pointerdown', e=>{
     lpEl.classList.add('lpact');
     setTimeout(()=>lpEl.classList.remove('lpact'), 520);
     if(item && item.dataset.act==='planitem'){ openPlanItemMenu(Number(item.dataset.i)); }
+    else if(lcard){ S.lpBlock = Date.now(); openLibPlan(Number(lcard.dataset.li)); }
     else if(card){ S.planEdit = true; renderCal(); }
   }, 520);
 }, {passive:true});
@@ -1400,7 +1668,7 @@ function renderCal(){
         if(!d) return `<div class="cell blank"></div>`;
         const cs = checkOn(d);
         const c0 = cs[0];
-        const img = c0 && c0.ph ? `<img src="${c0.ph}" loading="lazy" alt="">` : '';
+        const img = c0 && c0.ph ? phImg(c0.ph, '', true) : '';
         const cnt = cs.length ? `<span class="cnt">${cs.length}</span>` : '';
         const cls = [ 'cell', cs.length?'has':'', d===today?'today':'', d===S.sel?'sel':'', d>today?'future':'' ].join(' ');
         return `<div class="${cls}" data-act="day" data-d="${d}"><span class="dn">${Number(d.slice(8))}</span>${img}${cnt}</div>`;
@@ -1413,6 +1681,11 @@ function renderCal(){
       <div class="mcard"><span class="mv">${sum.wears}</span><span class="ml">上身件次</span></div>
     </div>
     <div class="sumcard">${sum.lines.length ? sum.lines.map(l=>`<p>${l}</p>`).join('') : '<p style="color:#9A9A9A">这个月还没有穿搭记录。</p>'}</div>
+    ${(()=>{ const kb = Math.round(lsUsage()/1024);
+      if(kb < 1200) return '';
+      const mb = (kb/1024).toFixed(1), tight = kb > 3600;
+      return `<p class="lsuse${tight?' warn':''}">本地已占 ${mb} MB / 上限约 5 MB${tight?' · 空间快满了，打卡会存不下，先去导出备份再清旧照片':''}</p>`;
+    })()}
     <div style="height:16px"></div>`;
 }
 function monthSummary(list){
@@ -1468,11 +1741,13 @@ function renderDayDetail(){
       <button class="recbtn" data-act="rec" data-d="${d}">记录这一天</button>
     </div>`;
   }
+  const asking = (i)=>!!(S.ckAsk && S.ckAsk.d===d && S.ckAsk.i===i);
   return cs.map((c,ci)=>`<div class="daycard">
-      <div class="dh"><b>${Number(d.slice(5,7))} 月 ${dn} 日 · 周${wd}</b><span class="dhr"><em>${esc(c.sc||'未填场合')}</em><button class="starmini${isStar(c)?' on':''}" data-act="ckstar" data-d="${d}" data-i="${ci}" title="设为 OOTD">${isStar(c)?'★':'☆'}</button></span></div>
-      ${c.ph?`<img class="bigphoto" src="${c.ph}" loading="lazy" alt="">`:''}
+      <div class="dh"><b>${Number(d.slice(5,7))} 月 ${dn} 日 · 周${wd}</b><span class="dhr"><em>${esc(c.sc||'未填场合')}</em><button class="starmini${isStar(c)?' on':''}" data-act="ckstar" data-d="${d}" data-i="${ci}" title="设为 OOTD">${isStar(c)?'★':'☆'}</button><button class="ckdel" data-act="ckask" data-d="${d}" data-i="${ci}" title="删掉这次打卡">删</button></span></div>
+      ${c.ph?phImg(c.ph, 'bigphoto', true):''}
       <div class="dayrow">${(c.ids||[]).map(r=>{const it=itemById(r); return it?`<div class="lk" data-act="item" data-r="${r}">${pic(it,'')}<span class="c">${esc(it.c)}</span></div>`:'';}).join('')}</div>
       ${c.fe?`<p>${esc(c.fe)}</p>`:''}
+      ${asking(ci)?`<div class="ckask"><button class="btn ghost" data-act="ckcancel">算了</button><button class="btn" data-act="ckdo" data-d="${d}" data-i="${ci}">确认删掉这次打卡</button></div>`:''}
     </div>`).join('') + `<div style="height:10px"></div><button class="recbtn" data-act="rec" data-d="${d}">再记录一次</button>`;
 }
 
@@ -1480,6 +1755,7 @@ function renderDayDetail(){
 /* ---------- 记录 ---------- */
 function openRecord(date){
   S.recDate = date; S.picked = []; S.feel = ''; S.scene = '通勤'; S.recPh = '';
+  S.recWhy = []; S.recWhyNote = '';
   renderRecord();
 }
 function renderRecord(){
@@ -1496,11 +1772,16 @@ function renderRecord(){
     <div class="chips" style="padding-top:0">${SCENES.map(s=>`<button class="chip${S.scene===s?' on':''}" data-act="scene" data-s="${s}"><span>${s}</span></button>`).join('')}</div>
     <div class="sec-title"><span class="t">一句感受</span><span class="m">可留空 · 也可以说</span></div>
     <textarea id="feel" placeholder="好穿吗？为什么穿这套？">${esc(S.feel)}</textarea>
+    <div class="sec-title"><span class="t">这套好在哪</span><span class="m">可跳过 · 四选</span></div>
+    <div class="chips" style="padding-top:0">${WHY_TAGS.map(t=>`<button class="chip${(S.recWhy||[]).indexOf(t)>=0?' on':''}" data-act="rwtg" data-t="${t}"><span>${t}</span></button>`).join('')}</div>
+    <textarea id="recWhy" placeholder="补一句为什么（可不填）：两块料都是粗的，互相应和">${esc(S.recWhyNote||'')}</textarea>
+    <div class="hint" style="margin-top:-6px">点一下就好，不用打字。这句会变成一条规则草稿。</div>
     <button class="vbtn" data-act="voice" data-t="feel" data-label="语音记一句"><span class="vdot"></span>语音记一句</button>
     <div style="height:14px"></div>
     <button class="btn" data-act="save">存下这条</button>
     <div style="height:6px"></div></div>`;
   const f = document.getElementById('feel'); if(f) f.addEventListener('input', e=>{ S.feel = e.target.value; });
+  const rw = document.getElementById('recWhy'); if(rw) rw.addEventListener('input', e=>{ S.recWhyNote = e.target.value; });
   const rf = document.getElementById('recPhFile');
   if(rf) rf.addEventListener('change', e=>{
     const file = e.target.files && e.target.files[0]; if(!file) return;
@@ -1508,10 +1789,10 @@ function renderRecord(){
     fr.onload = ev=>{
       const im = new Image();
       im.onload = ()=>{
-        const w = Math.min(760, im.width), h = Math.round(im.height*w/im.width);
+        const w = Math.min(620, im.width), h = Math.round(im.height*w/im.width);
         const cv = document.createElement('canvas'); cv.width=w; cv.height=h;
         cv.getContext('2d').drawImage(im,0,0,w,h);
-        S.recPh = cv.toDataURL('image/jpeg',0.66);
+        S.recPh = cv.toDataURL('image/jpeg',0.5);
         renderRecord();
       };
       im.src = ev.target.result;
@@ -1734,6 +2015,162 @@ function saveNew(){
   closeSheet(); setTab('wardrobe'); renderWardrobe();
   setTimeout(()=>{ if(!S.q && S.cat==='全部') window.scrollTo({top:0}); },60);
 }
+
+/* ============ 未来 7 天：长按把某天那套拖到另一天，没落到位就弹回 ============ */
+(function(){
+  const HOLD = 420;
+  let timer = null, ctx = null, hoverEl = null, sx = 0, sy = 0, moved = false, guard = false;
+
+  function clearTimer(){ if(timer){ clearTimeout(timer); timer = null; } }
+  function dLabel(d){ return Number(d.slice(5,7)) + '/' + Number(d.slice(8)); }
+  function dropClean(){ if(hoverEl){ hoverEl.classList.remove('drophint'); hoverEl = null; } }
+
+  function dayElAt(x, y){
+    const el = document.elementFromPoint(x, y);
+    const p = el && el.closest ? el.closest('.pday') : null;
+    if(!p || !p.dataset.d) return null;
+    if(ctx && p === ctx.el) return null;
+    return p;
+  }
+
+  /* 搬家：目标空着就移过去；目标已有排期，两边对调 */
+  function movePlanDay(from, to){
+    const a = PLAN[from];
+    if(!a || !a.ids || !a.ids.length) return false;
+    const b = PLAN[to];
+    if(b && b.ids && b.ids.length) PLAN[from] = b; else delete PLAN[from];
+    PLAN[to] = a;
+    savePlanAll();
+    return true;
+  }
+
+  /* 长按 -> 造一张跟着手指走的浮层，原卡留半透明占位 */
+  function begin(el){
+    const p = planOf(el.dataset.d);
+    if(!p || !p.ids || !p.ids.length) return;
+    const r = el.getBoundingClientRect();
+    const g = el.cloneNode(true);
+    g.classList.add('dragghost');
+    g.removeAttribute('data-act');
+    g.style.width = r.width + 'px';
+    g.style.height = r.height + 'px';
+    g.style.left = r.left + 'px';
+    g.style.top = r.top + 'px';
+    document.body.appendChild(g);
+    el.classList.add('srchollow');
+    ctx = {el: el, ghost: g, from: el.dataset.d, rect: r, ax: sx, ay: sy};
+    document.body.classList.add('dragmode');
+    if(navigator.vibrate){ try{ navigator.vibrate(18); }catch(e){} }
+  }
+
+  function follow(x, y){
+    if(!ctx) return;
+    /* 跟手：按住的点不动，卡片跟着走；比原卡稍小一点，压在目标上也能看见高亮 */
+    const dx = x - ctx.ax;
+    const dy = y - ctx.ay;
+    ctx.ghost.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.86) rotate(-1.5deg)';
+  }
+
+  function trackHover(x, y){
+    const t = dayElAt(x, y);
+    if(t === hoverEl) return;
+    dropClean();
+    if(t){ t.classList.add('drophint'); hoverEl = t; }
+  }
+
+  function cleanup(){
+    if(ctx && ctx.ghost){ ctx.ghost.remove(); }
+    if(ctx && ctx.el) ctx.el.classList.remove('srchollow');
+    dropClean();
+    document.body.classList.remove('dragmode');
+    ctx = null;
+  }
+
+  function finish(){
+    if(!ctx) return;
+    const c = ctx;
+    const to = hoverEl ? hoverEl.dataset.d : '';
+    const from = c.from;
+
+    if(!moved){ cleanup(); return; }          /* 长按原地松手 = 当普通点击 */
+
+    if(!to || to === from){                   /* 没落到位：弹回原处 */
+      dropClean();
+      c.el.classList.remove('srchollow');
+      document.body.classList.remove('dragmode');
+      c.ghost.style.transition = 'transform .26s cubic-bezier(.34,1.45,.64,1)';
+      c.ghost.style.transform = 'translate(0,0) scale(1) rotate(0deg)';
+      const g = c.ghost;
+      setTimeout(()=>{ g.remove(); }, 280);
+      ctx = null;
+      toast('没落在某一天，弹回去了');
+      guard = true; setTimeout(()=>{ guard = false; }, 500);
+      return;
+    }
+
+    /* 命中：浮层吸进目标格后消失，再提交搬家 */
+    const tr = hoverEl.getBoundingClientRect();
+    const refRect = c.rect;
+    const tx = (tr.left + tr.width / 2) - (refRect.left + refRect.width / 2);
+    const ty = (tr.top + tr.height / 2) - (refRect.top + refRect.height / 2);
+    const g = c.ghost;
+    dropClean();
+    c.el.classList.remove('srchollow');
+    document.body.classList.remove('dragmode');
+    ctx = null;
+
+    const hadCheck = checkOn(from).length > 0;
+    if(movePlanDay(from, to)){
+      renderCal();
+      g.style.transition = 'transform .2s ease, opacity .2s ease';
+      g.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(.62) rotate(0deg)';
+      g.style.opacity = '0';
+      setTimeout(()=>{ g.remove(); }, 220);
+      toast('已搬到 ' + dLabel(to) + (hadCheck ? '；打卡照片还留在 ' + dLabel(from) : ''), 2800);
+      guard = true; setTimeout(()=>{ guard = false; }, 500);
+    } else {
+      g.remove();
+    }
+  }
+
+  document.addEventListener('pointerdown', e=>{
+    if(e.button != null && e.button !== 0) return;
+    const el = e.target.closest ? e.target.closest('.pday') : null;
+    if(!el) return;
+    sx = e.clientX; sy = e.clientY;
+    clearTimer();
+    timer = setTimeout(()=>{ timer = null; begin(el); }, HOLD);
+  }, true);
+
+  document.addEventListener('pointermove', e=>{
+    if(!ctx){
+      if(timer && (Math.abs(e.clientX - sx) > 9 || Math.abs(e.clientY - sy) > 9)) clearTimer();
+      return;
+    }
+    if(e.cancelable) e.preventDefault();
+    moved = true;
+    follow(e.clientX, e.clientY);
+    trackHover(e.clientX, e.clientY);
+  }, {passive:false});
+
+  document.addEventListener('pointerup', e=>{
+    clearTimer();
+    if(ctx){ if(e.cancelable) e.preventDefault(); finish(); }
+  }, true);
+
+  document.addEventListener('pointercancel', ()=>{ clearTimer(); cleanup(); }, true);
+
+  /* 拖完松手别让那次点击又把某天打开 */
+  document.addEventListener('click', e=>{
+    if(!guard) return;
+    guard = false;
+    e.stopPropagation(); e.preventDefault();
+  }, true);
+
+  document.addEventListener('contextmenu', e=>{
+    if(e.target.closest && e.target.closest('.pday')) e.preventDefault();
+  });
+})();
 
 /* ===== 40_sheet.js · 弹层外壳 openSheet / closeSheet ===== */
 /* ---------- 弹层 ---------- */
@@ -2047,7 +2484,7 @@ function openPicker(back){  S.pickerBack = back || 'record';
   S.pickerQ = '';
   S.pickerSort = 'wear';
   if((back||'record')!=='plan') S.planAddStyle = '';
-  S.pickerSel = (S.pickerBack==='insp' ? S.inspIds : (S.pickerBack==='inspd' && INSP[S.pickerInspI]) ? (INSP[S.pickerInspI].ids||[]) : S.pickerBack==='plan' ? (S.planSel||[]) : S.picked).slice();
+  S.pickerSel = (S.pickerBack==='libnew' ? [] : S.pickerBack==='libswap' ? [] : S.pickerBack==='libadd' ? (S.libEditIds||[]).slice() : S.pickerBack==='wlink' ? ((WISH[S.wLinkIdx]||{}).link ? [(WISH[S.wLinkIdx]||{}).link] : []) : S.pickerBack==='insp' ? S.inspIds : (S.pickerBack==='inspd' && INSP[S.pickerInspI]) ? (INSP[S.pickerInspI].ids||[]) : S.pickerBack==='plan' ? (S.planSel||[]) : S.picked).slice();
   renderPicker();
 }
 function pickerList(){
@@ -2080,7 +2517,7 @@ function renderPicker(){
   const list = pickerList();
   const selNames = S.pickerSel.map(r=>{const it=itemById(r);return it?`<b data-act="punpick" data-r="${r}">${esc(it.c)}<i>×</i></b>`:'';}).join('');
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
-    <div class="sec-title" style="margin-top:2px"><span class="t">${S.pickerBack==='anchor'?'选主角':'选单品'}</span><span class="m">${S.pickerBack==='anchor'?(S.pickerSel.length?'已选 1 件':'选一件'):'已选 '+S.pickerSel.length+' 件'}</span></div>
+    <div class="sec-title" style="margin-top:2px"><span class="t">${S.pickerBack==='anchor'?'选主角':(S.pickerBack==='libnew'?'挑这一套的单品':(S.pickerBack==='libswap'?'把这件换成':(S.pickerBack==='libadd'?'再挑几件加进来':(S.pickerBack==='wlink'?'选出衣橱里的那一件':'选单品'))))}</span><span class="m">${S.pickerBack==='wlink'?(S.pickerSel.length?'已选 1 件':'只选一件'):(S.pickerBack==='anchor'?(S.pickerSel.length?'已选 1 件':'选一件'):(S.pickerBack==='libnew'?(S.pickerSel.length?'已选 '+S.pickerSel.length+' 件':'至少两件'):(S.pickerBack==='libswap'?'选一件':(S.pickerBack==='libadd'?'勾上要加的':'已选 '+S.pickerSel.length+' 件'))))}</span></div>
     <div class="pksearch">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="width:15px;height:15px;color:#A0A0A0"><circle cx="11" cy="11" r="6.4"/><path d="M15.8 15.8L20 20"/></svg>
       <input id="pkQ" placeholder="搜编号、名字、品牌或颜色" value="${esc(S.pickerQ||'')}" autocomplete="off">
@@ -2299,6 +2736,10 @@ function preSet(it, v){
 
 /* ===== 50_look.js · 搭配：围绕一件搭一套 ===== */
 /* ---------- 搭配 ---------- */
+/* 出彩 / 日常 两个模式（2026-12-27 定稿：一级开关，默认出彩，记住上次选的） */
+const LS_RECO = 'wardrobe_reco_mode_v1';
+let RECO = lsGet(LS_RECO, 'chu'); if(RECO!=='chu' && RECO!=='daily') RECO='chu';
+function recoIsChu(){ return RECO!=='daily'; }
 const SCENE_STYLE = {'通勤':['通勤','正式','中性','休闲'],'约会':['法式','文艺','中性'],'居家':['居家','休闲'],'运动':['运动','休闲'],'正式场合':['正式','通勤']};
 /* 搭配页也只露气质词：场合词（通勤/休闲/正式/度假/居家/运动）2026-12-24 起不进 App */
 let LSTY = ITEM_STY.slice();
@@ -2312,7 +2753,11 @@ function lookTags(){
 function fitSeason(x){ const w=lookSeasons(); return seFree(x) || (x.sg||[]).some(g=>w.includes(g)); }
 function isNew(x){ if(!x.dt) return false; const d=new Date(x.dt); return !isNaN(d) && (Date.now()-d.getTime())/86400000<=95; }
 const LAYER = [['外套',['外套']],['上装',['T恤','衬衫','针织','吊带']],['下装',['裤装','裙子']],['配件',['包','配饰']]];
-const FUNC_RE = /打底|保暖内衣|秋裤|瑜伽裤|安全裤|塑身|衬裙/;
+/* 2026-12-26 需求7：搭配池只排除「贴身层」，不再一刀切排除所有"打底"。
+   她的原话：「内胆不用出现在排期里，我自己会穿，它出现在那反而多余、会污染数据。」
+   边界：只排除 子类=内胆 / 打底裤 / 暖炉 / 保暖内衣 这类贴身层；
+   「打底衫/打底长袖」（K050）和 DR017 这种会露出来的内搭必须留在池里，别误伤。 */
+const FUNC_RE = /内胆|打底裤|暖炉|保暖内衣|秋裤|瑜伽裤|安全裤|塑身|衬裙/;
 function isFunc(it){ if(!it) return false; return FUNC_RE.test((it.sub||'')+' '+(it.n||'')); }
 function pool(){ return ITEMS.filter(x=>!isRet(x) && x.img); }
 const NEUTRAL = ['黑','白','灰','米','驼','棕','卡其','裸','藏青','咖'];
@@ -2325,21 +2770,94 @@ function compat(x, anchor){
   if(NEUTRAL.some(n=>ac.includes(n)) && !NEUTRAL.some(n=>xc.includes(n))) s += 1;
   return s;
 }
+/* ---------- 搭配规则库（数据窗口 Base「搭配规则」表 5 条，link 已回填；这里只放编号对，原件在表里） ---------- */
+const RULE_PAIRS = [
+  {id:'RUL-001', up:'K027', dn:'D031', v:'经常穿', why:'粗针羊毛 × 毛呢格纹，黑短款压 A 字长裙'},
+  {id:'RUL-002', up:'T015', dn:'D032', v:'经常穿', why:'一字领黑上衣 × 黑色亮片长裙'},
+  {id:'RUL-003', up:'K034', dn:'D031', v:'待补为什么', why:'白高克重针织 × 黑白格纹百褶'},
+  {id:'RUL-004', up:'K009', dn:'D027', v:'待补为什么', why:'黑修身圆领针织 × 醋酸羊毛混纺半裙'},
+  {id:'RUL-005', up:'O001', dn:'D027', v:'待补为什么', why:'墨绿束腰风衣 × 醋酸羊毛混纺半裙'}
+];
+function ruleFor(code){ return RULE_PAIRS.filter(r=>r.up===code || r.dn===code); }
+function codeOf(x){ return x && x.c ? String(x.c) : ''; }
+/* 颜色明度（只用来判断"深浅有没有真的拉开"，不是审美判断） */
+const LT = [['黑',12],['藏青',20],['深蓝',20],['深',26],['咖',30],['棕',42],['驼',48],['灰',56],['卡其',62],['紫',34],['红',38],['蓝',46],['绿',40],['黄',80],['粉',78],['裸',82],['米',86],['银',86],['白',95]];
+function lightOf(cl){
+  const s = String(cl||''); if(!s) return null;
+  for(const [k,v] of LT){ if(s.includes(k)) return v; }
+  return null;
+}
+/* 打卡共现：这套里有 ≥2 件同一天一起穿过的记录 */
+function coOccur(ids){
+  const set = new Set(ids||[]);
+  let best = null;
+  try{
+    allChecks().forEach(c=>{
+      const hit = (c.ids||[]).filter(i=>set.has(i));
+      if(hit.length < 2) return;
+      if(!best || hit.length > best.n || (hit.length===best.n && (c.d||'') > best.d)) best = {n:hit.length, d:c.d||'', codes:hit.map(i=>codeOf(itemById(i))).filter(Boolean)};
+    });
+  }catch(e){}
+  return best;
+}
+/* 解说只用能说得出依据的话；说不出就不写（需求18 第七节） */
+function lookEv(lk){
+  const ids = lk.map(p=>p.i), codes = lk.map(p=>codeOf(p)).filter(Boolean);
+  const ev = [];
+  const r = RULE_PAIRS.find(r=>codes.indexOf(r.up)>=0 && codes.indexOf(r.dn)>=0);
+  if(r) ev.push(r.id+' 你验证过：'+r.up+'+'+r.dn+'（'+r.v+'）');
+  const co = coOccur(ids);
+  /* 规则已经把这个配对说清楚了，同一条共现就不再重复念一遍 */
+  if(co && !(r && co.n<=2 && co.codes.length===2 && co.codes.indexOf(r.up)>=0 && co.codes.indexOf(r.dn)>=0)) ev.push('你 '+(co.d||'').slice(5)+' 这么穿过这 '+co.n+' 件'+(co.codes.length?('（'+co.codes.join('+')+'）'):''));
+  const clL = lk.map(p=>({cl:String(p.cl||'').trim(), L:lightOf(p.cl)})).filter(o=>o.cl && o.L!=null);
+  const cols = [...new Set(lk.map(p=>String(p.cl||'').trim()).filter(Boolean))];
+  const neut = cols.filter(c=>isNeut(c)), acc = cols.filter(c=>!isNeut(c));
+  if(clL.length>=2 && (Math.max(...clL.map(o=>o.L))-Math.min(...clL.map(o=>o.L)))>=20){
+    const lo = clL.reduce((a,b)=>a.L<=b.L?a:b), hi = clL.reduce((a,b)=>a.L>=b.L?a:b);
+    ev.push('深浅是拉开的：'+lo.cl+' → '+hi.cl);
+  } else if(cols.length>=2 && acc.length===1 && neut.length>=1){
+    ev.push('中性色打底，'+acc[0]+' 是唯一一处跳色');
+  } else if(cols.length>=2 && !acc.length){
+    ev.push(cols.length+' 件全是中性色，色上不抢');
+  }
+  const mats = [...new Set(lk.map(p=>matOf(p)).filter(Boolean))];
+  if(mats.length>=2) ev.push('材质 '+mats.slice(0,2).join(' 配 ')+'，一块软一块挺');
+  return ev;
+}
+
 function pickOne(cats, tags, exclude, anchor){
-  const cands = pool().filter(x=>cats.includes(catOf(x)) && !(exclude&&exclude.has(x.i)) && (!isFunc(x) || (anchor && x.i===anchor.i)));
+  const raw = pool().filter(x=>cats.includes(catOf(x)) && !(exclude&&exclude.has(x.i)) && (!isFunc(x) || (anchor && x.i===anchor.i)));
+  /* 季节硬过滤（需求18 第九节）：不匹配当季的直接踢出候选池，不再靠 -4 分兜底 */
+  const cands = raw.filter(x=>fitSeason(x));
   if(!cands.length) return null;
   const scored = cands.map(x=>{
-    let sc = (x.f==='A 常穿'?3:0) + (x.f==='B 偶尔'?1:0) + (x.s==='喜欢'?2:0) + (x.s==='不错'?1:0);
-    if(fitSeason(x)) sc+=4; else sc-=4;
+    const wv = Number(x.w||0);
+    let sc = 0;
+    if(recoIsChu()){
+      /* 出彩：压箱底的优先（穿得越少越靠前），喜欢是加权，后悔/不喜欢直接压低 */
+      sc += (wv===0?8:(wv===1?6:(wv===2?3:0)));
+      sc += (wv>=5?-5:0);
+      sc += (x.s==='喜欢'?3:0) + (x.s==='不错'?1:0) + (x.s==='后悔'?-4:0) + (x.s==='不喜欢'?-4:0);
+    } else {
+      /* 日常：常穿 + 喜欢优先，保证出的是她熟的那几件 */
+      sc += (x.f==='A 常穿'?5:0) + (x.f==='B 偶尔'?2:0) + (x.f==='C 很少'?-2:0) + (x.f==='D 没穿'?-4:0);
+      sc += (x.s==='喜欢'?3:0) + (x.s==='不错'?1:0) + (x.s==='后悔'?-2:0);
+    }
     (x.se||[]).forEach(g=>{ if(tags.includes(g)) sc+=2.2; });
     if(S.lFlags&&S.lFlags.layer){ if(['外套','针织','衬衫','吊带','配饰','围巾','帽子'].includes(catOf(x))) sc+=2.2; }
     if(S.lFlags&&S.lFlags.rare){ sc += ((x.w||0)<=1?6:-4); }
     if(S.lFlags&&S.lFlags.newbuy){ sc += (isNew(x)?7:-3); }
     sc += compat(x, anchor);
-    sc += Math.random()*2.4;
     return {x, sc};
-  }).sort((a,b)=>b.sc-a.sc);
+  }).sort((a,b)=>b.sc-a.sc || ((b.x.w||0)-(a.x.w||0)) || (codeOf(a.x)<codeOf(b.x)?-1:1));
   return scored[0].x;
+}
+/* 规则命中：给上装找规则里的下装（同季、没被用过） */
+function ruleDownFor(up, exclude){
+  const r = RULE_PAIRS.find(r=>r.up===codeOf(up));
+  if(!r) return null;
+  const d = pool().find(x=>codeOf(x)===r.dn && !isRet(x) && fitSeason(x) && !(exclude&&exclude.has(x.i)));
+  return d || null;
 }
 
 const SLOTCATS = {'外套':['外套'],'上装':['T恤','衬衫','针织','吊带'],'下装':['裤装','裙子'],'配件':['包','配饰']};
@@ -2354,10 +2872,14 @@ function buildAround(anchor, exclude){
   const ak = catOf(anchor);
   const slot = slotOf(ak);
   const tags = lookTags().concat(S.anchorTags||[]);
-  const parts = [{label:'主角', i:anchor.i, c:anchor.c, n:anchor.n, k:ak, img:anchor.img}];
+  const parts = [{label:'主角', i:anchor.i, c:anchor.c, n:anchor.n, k:ak, img:anchor.img, cl:anchor.cl}];
   ['外套','上装','下装','配件'].forEach(sl=>{
     if(sl===slot) return;
     if(sl==='下装' && subOf(anchor)==='连衣裙') return;
+    if(sl==='下装' && slot==='上装'){
+      const rd = ruleDownFor(anchor, exclude);
+      if(rd){ parts.push({label:'下装', ...rd, k:catOf(rd)}); return; }
+    }
     const x = pickOne(SLOTCATS[sl], tags, exclude, anchor);
     if(x) parts.push({label:sl, ...x, k:catOf(x)});
   });
@@ -2368,8 +2890,14 @@ function buildLook(exclude){
   const parts = [];
   LAYER.forEach(([label, cats])=>{
     if(label==='下装' && parts.some(p=>p.k==='裙子')) return;
+    /* 规则优先：上装已挑中、且有规则命中它的下装，就直接用规则里的那件 */
+    if(label==='下装'){
+      const up = parts.find(p=>p.label==='上装');
+      const rd = up ? ruleDownFor(up, exclude) : null;
+      if(rd){ parts.push({label:'下装', ...rd, k:catOf(rd)}); return; }
+    }
     let x = pickOne(cats, tags, exclude);
-    if(label==='配件'){ const shoes=pool().filter(p=>catOf(p)==='鞋' && !(exclude&&exclude.has(p.i))); if(!shoes.length) x = pickOne(cats, tags, exclude); }
+    if(label==='配件'){ const shoes=pool().filter(p=>catOf(p)==='鞋' && !(exclude&&exclude.has(p.i)) && fitSeason(p)); if(!shoes.length) x = pickOne(cats, tags, exclude); }
     if(x) parts.push({label, ...x, k:catOf(x)});
   });
   return parts;
@@ -2377,13 +2905,13 @@ function buildLook(exclude){
 function renderLook(){
   const el = document.getElementById('v-look');
   el.innerHTML = `
-    <div class="subnav">${[['look','今日搭配'],['insp','灵感本'],['ootd','OOTD'],['lib','穿搭库'],['decide','买不买']].map(([k,n])=>
+    <div class="subnav">${[['look','今日搭配'],['insp','灵感本'],['ootd','OOTD'],['lib','穿搭 DIY'],['decide','买不买']].map(([k,n])=>
       `<button class="sb${(S.lsub||'look')===k?' on':''}" data-act="lsub" data-s="${k}"><span>${n}</span></button>`).join('')}</div>
     <div id="lookBody"></div>`;
   const sub = S.lsub||'look';
   if(sub==='insp') renderInsp();
   else if(sub==='ootd') renderOotd();
-  else if(sub==='lib') renderLib();
+  else if(sub==='lib') renderDiy();
   else if(sub==='decide') renderDecide();
   else renderToday();
 }
@@ -2396,7 +2924,15 @@ function renderToday(){
   const fl = S.lFlags||{};
   const flTxt = [fl.layer?'要层次':'', fl.rare?'穿得少的':'', fl.newbuy?'最近买的':''].filter(Boolean).join(' ');
   b.innerHTML = `
-    <div class="seg">
+    <div class="mode">
+      <button class="mb${recoIsChu()?' on':''}" data-act="reco" data-s="chu"><i>✦</i>出彩</button>
+      <button class="mb${recoIsChu()?'':' on'}" data-act="reco" data-s="daily"><i>◷</i>日常</button>
+    </div>
+    <p class="mdesc">${recoIsChu()
+      ? '先把压箱底的用起来。<br>排序：穿得少 → 标了喜欢；主角从「喜欢但几乎没出场」里挑'
+      : '三秒出门。<br>排序：常穿 → 标了喜欢；不出新面孔，保证你熟的那几件'}</p>
+    <div class="msave">上次你选的是「${recoIsChu()?'出彩':'日常'}」，进页面就是这个</div>
+    <div class="seg plain">
       <button class="segbtn${!isItem?' on':''}" data-act="lmode" data-s="scene">按风格配</button>
       <button class="segbtn${isItem?' on':''}" data-act="lmode" data-s="item">按单品配</button>
     </div>
@@ -2413,7 +2949,8 @@ function renderToday(){
         <div class="sec-title" style="margin-top:14px"><span class="t">什么季节</span><span class="m">默认当月</span></div>
         <div class="chips" style="padding-top:0">${['冬','春秋','夏'].map(k=>`<button class="chip${sg===k?' on':''}" data-act="lsg" data-s="${k}"><span>${k}</span></button>`).join('')}</div>
         <div class="sec-title" style="margin-top:14px"><span class="t">今天去哪 / 一句话</span><span class="m">可不填</span></div>
-        <input id="lkEv" class="inspScIn" placeholder="比如 去迪士尼、想拍照、见客户" value="${esc(S.lEv||'')}">
+        <input id="lkEv" class="inspScIn" placeholder="比如 去迪士尼、想拍照、见客户（现在只当备注，不参与计算）" value="${esc(S.lEv||'')}">
+        <div class="h" style="margin-top:4px">这句话目前只留备注，不参与推荐。要让它真起作用，下一版接成场景按钮。</div>
         <div class="sec-title" style="margin-top:14px"><span class="t">额外偏好</span><span class="m">可开可关</span></div>
         <div class="chips" style="padding-top:0">
           <button class="chip${S.lFlags&&S.lFlags.layer?' on':''}" data-act="lflag" data-k="layer"><span>要层次</span></button>
@@ -2447,7 +2984,7 @@ function renderOotd(){
     ${list.length ? `<div class="inspgrid">${list.map((o,n)=>{
       const c=o.c;
       return `<button class="icard ocard" data-act="ootdopen" data-n="${n}">
-        ${c.ph?`<img src="${c.ph}" alt="">`:`<div class="noimg">这套没留照片</div>`}
+        ${c.ph?phImg(c.ph, ''):`<div class="noimg">这套没留照片</div>`}
         ${(c.ids||[]).length?`<span class="cnt">配 ${c.ids.length} 件</span>`:''}
         <div class="cap"><p>${esc(c.fe||((c.ids||[]).map(r=>{const it=itemById(r);return it?it.c:'';}).filter(Boolean).slice(0,4).join(' · ')||'这套没写感受'))}</p><span class="k">${esc(c.d||'')}${c.sc?' · '+esc(c.sc):''}</span></div>
       </button>`;}).join('')}</div>`
@@ -2457,7 +2994,7 @@ function openOotdDetail(n){
   const list = ootdList(); const o = list[n]; if(!o) return;
   const c = o.c;
   sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
-    ${c.ph?`<img class="ish" src="${c.ph}" alt="">`:''}
+    ${c.ph?phImg(c.ph, 'ish'):''}
     <div class="ishmeta"><span>${esc(c.d||'')}${c.sc?' · '+esc(c.sc):''}</span><span>OOTD</span></div>
     <div class="ishtext">${esc(c.fe||'（这套只留了照片，没写心得）')}</div>
     ${(c.ids||[]).length?`<div class="sec-title"><span class="t">这套里的单品</span><span class="m">${c.ids.length} 件</span></div>
@@ -2509,6 +3046,128 @@ function saveInspStore(){
     alert('手机本地空间满了，这次改动没能存下来。\n先在灵感里删掉几条不用的（图很占地方），再操作一次。');
   }
   return ok1 && ok2;
+}
+
+/* ===== v77 灵感库＝样本库（以用为存） =====
+   用途六选一 → 没有用途的算「待整理」，不进样本库；专题是多选归属，一条可进多个。*/
+const INSP_USE = ['配色参考','廓形参考','材质参考','搭配组合','场景氛围','单品参考'];
+const INSP_USE_DESC = {配色参考:'抄颜色阶',廓形参考:'抄形状和比例',材质参考:'抄料子和厚薄',搭配组合:'能直接照着穿',场景氛围:'记那个劲儿',单品参考:'记单件'};
+const LS_INSP_USE = 'wardrobe_insp_use_v1';     /* {seedKey: 用途} 或条目的 x.use */
+const LS_INSP_TOPIC = 'wardrobe_insp_topic_v1'; /* {seedKey: [专题id]} */
+const LS_TOPICS = 'wardrobe_topics_v1';         /* [{id,name,desc}] */
+const LS_INSP_GRPO = 'wardrobe_insp_grpo_v1';   /* 分组显示顺序 */
+let IUSE = lsGet(LS_INSP_USE, {});
+let ITOPIC = lsGet(LS_INSP_TOPIC, {});
+let TOPICS = lsGet(LS_TOPICS, []);
+let INSP_GRPO = lsGet(LS_INSP_GRPO, []);
+
+function iKey(x){ return (x && x._seed) ? (x._sid || inspSeedKey(x)) : ''; }
+function inspUseOf(x){ if(!x) return ''; if(!x._seed) return x.use||''; return IUSE[iKey(x)] || x.use || ''; }
+function inspSetUse(x,u){
+  if(!x) return;
+  if(u && INSP_USE.indexOf(u)<0) u='';
+  if(x._seed){ const k=iKey(x); if(u) IUSE[k]=u; else delete IUSE[k]; lsSet(LS_INSP_USE, IUSE); }
+  else { x.use = u||''; saveInspStore(); }
+}
+function inspTidsOf(x){ if(!x) return []; if(!x._seed) return (x.tids||[]).slice(); const k=iKey(x); return (ITOPIC[k]||x.tids||[]).slice(); }
+function inspToggleTid(x, tid){
+  if(!x) return false;
+  let cur = inspTidsOf(x);
+  cur = cur.indexOf(tid)>=0 ? cur.filter(t=>t!==tid) : cur.concat([tid]);
+  if(x._seed){ const k=iKey(x); if(cur.length) ITOPIC[k]=cur; else delete ITOPIC[k]; lsSet(LS_INSP_TOPIC, ITOPIC); }
+  else { x.tids = cur; saveInspStore(); }
+  return true;
+}
+function inspStatusOf(x){ if(!x) return 'pending'; if(x.ar) return 'arch'; return inspUseOf(x) ? 'lib' : 'pending'; }
+function topicById(id){ return TOPICS.filter(t=>t.id===id)[0] || null; }
+function topicNew(name, desc){
+  name = String(name||'').trim(); if(!name) return null;
+  if(TOPICS.some(t=>t.name===name)) return topicById(TOPICS.filter(t=>t.name===name)[0].id);
+  const t = {id:'t'+Date.now().toString(36), name:name, desc:String(desc||'').trim()};
+  TOPICS.push(t); lsSet(LS_TOPICS, TOPICS); return t;
+}
+function inspGrpOrder(){
+  const used = INSP_USE.filter(u=>INSP.some(x=>!x.ar && inspUseOf(x)===u));
+  const o = INSP_GRPO.filter(u=>used.indexOf(u)>=0).concat(used.filter(u=>INSP_GRPO.indexOf(u)<0));
+  return o;
+}
+function inspCropImg(src){ return `<img src="${src}" alt="" onload="inspFit(this)">`; }
+function inspFit(el){ try{ const w=el.naturalWidth, h=el.naturalHeight; if(w && h && h/w>1.5){ el.classList.add('cc'); if(el.parentElement) el.parentElement.classList.add('cc'); } }catch(e){} }
+
+/* 拖动排序：长按 0.42 秒分组卡才浮起；轻滑＝滚页面，不抢滚 */
+function bindInspGrpDrag(){
+  const cards = Array.from(document.querySelectorAll('#lookBody .igrp[data-u]'));
+  if(!cards.length) return;
+  let dragEl=null, ghost=null, startY=0, curY=0, active=false, pid=null, moved=0, timer=null;
+  const killTimer = ()=>{ if(timer){ clearTimeout(timer); timer=null; } };
+  const clear = ()=>{
+    killTimer();
+    if(dragEl){ dragEl.classList.remove('dg'); dragEl.style.transform=''; dragEl.style.touchAction=''; }
+    if(ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    document.querySelectorAll('#lookBody .igrp').forEach(c=>c.classList.remove('gh'));
+    dragEl=null; ghost=null; active=false; pid=null; moved=0;
+  };
+  const enterDrag = ()=>{
+    if(!dragEl || active) return;
+    const card = dragEl;
+    active = true;
+    try{ if(card.setPointerCapture && pid!=null) card.setPointerCapture(pid); }catch(err){}
+    card.style.touchAction = 'none';
+    ghost = card.cloneNode(true); ghost.classList.add('gh');
+    ghost.style.height = card.offsetHeight+'px';
+    card.parentNode.insertBefore(ghost, card.nextSibling);
+    card.classList.add('dg');
+    card.style.transform = 'translateY(0px) scale(1.02)';
+  };
+  cards.forEach(card=>{
+    card.addEventListener('pointerdown', e=>{
+      if(e.target.closest('button')) return;
+      if(dragEl) return;
+      dragEl=card; pid=e.pointerId; startY=e.clientY; curY=e.clientY; moved=0; active=false;
+      killTimer();
+      timer = setTimeout(enterDrag, 420);
+    }, {passive:true});
+    card.addEventListener('pointermove', e=>{
+      if(dragEl!==card) return;
+      curY = e.clientY;
+      moved = Math.max(moved, Math.abs(curY-startY));
+      if(!active){
+        /* 还没长按到位就滑动 → 当成滚页面，放弃这次拖动 */
+        if(moved > 9){ killTimer(); dragEl=null; pid=null; }
+        return;
+      }
+      e.preventDefault();
+      const dy = curY-startY;
+      card.style.transform = `translateY(${dy}px) scale(1.02)`;
+      const others = Array.from(document.querySelectorAll('#lookBody .igrp[data-u]')).filter(c=>c!==card && c!==ghost);
+      others.forEach(o=>{
+        const r=o.getBoundingClientRect();
+        const mid=r.top + r.height/2;
+        o.classList.toggle('gh', curY>r.top && curY<r.bottom && curY<mid);
+      });
+    }, {passive:false});
+    const end = ()=>{
+      if(dragEl!==card) return;
+      if(active){
+        const others = inspGrpOrder().filter(u=>u!==card.dataset.u);
+        let idx = others.length;
+        for(let i=0;i<others.length;i++){
+          const c=document.querySelector('#lookBody .igrp[data-u="'+others[i]+'"]');
+          if(!c) continue;
+          const r=c.getBoundingClientRect();
+          if(curY < r.top + r.height/2){ idx=i; break; }
+        }
+        others.splice(idx,0,card.dataset.u);
+        INSP_GRPO = others; lsSet(LS_INSP_GRPO, INSP_GRPO);
+        clear(); renderInsp();
+      } else {
+        clear();
+      }
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', ()=>{ const was = active; clear(); if(was) renderInsp(); });
+    card.addEventListener('pointerleave', ()=>{ if(!active) clear(); });
+  });
 }
 
 /* ===== 53_insp_tags.js · 灵感标签：季节 / 主风格 / 副风格 ===== */
@@ -2597,44 +3256,144 @@ INSP.forEach(x=>{
   saveInspStore();
   lsSet('wardrobe_insp_merge_v1','1');
 })();
+function inspCard(x,i,pending){
+  const ps = inspPhs(x);
+  const cap = `<div class="cap"><p>${esc(x.t||'（只有一套搭配，没写字）')}</p><span class="k">${esc(x.dt||'')}${x.sty?' · '+esc(x.sty):''}${(x.sg||[]).length?' · '+esc((x.sg||[]).join('/')):''}</span></div>`;
+  const u = inspUseOf(x);
+  const urow = pending
+    ? `<div class="iuserow"><button class="iub gh" data-act="iusew" data-i="${i}" data-u="配色参考">配色</button><button class="iub gh" data-act="iusew" data-i="${i}" data-u="搭配组合">搭配</button><button class="iub gh" data-act="iusesheet" data-i="${i}">其他</button></div>`
+    : `<div class="iuserow"><span class="iutag">${esc(u)}</span><button class="iub gh" data-act="iusesheet" data-i="${i}">改</button></div>`;
+  return `<div class="icard">
+      <button class="ipic" data-act="inspopen" data-i="${i}">
+        ${ps.length?inspCropImg(ps[0]):`<div class="noimg">${esc((x.t||'一条灵感').slice(0,16))}</div>`}
+        ${ps.length>1?`<span class="cnt n2">${ps.length} 张</span>`:''}
+        ${pending?`<span class="qbd">待整理</span>`:``}
+        ${(x.ids||[]).length?`<span class="cnt">配 ${x.ids.length} 件</span>`:''}
+      </button>${cap}${urow}</div>`;
+}
+function inspGrpHTML(u){
+  const items = INSP.map((x,i)=>({x,i})).filter(o=>!o.x.ar && inspUseOf(o.x)===u);
+  const rest = Math.max(0, items.length-3);
+  const show = items.slice(0, rest>0 ? 2 : items.length);
+  let cells = show.map(o=>`<div class="gt">${inspCropImg(inspPhs(o.x)[0]||'')}</div>`).join('');
+  if(rest>0) cells += `<div class="gt more">＋${items.length-show.length}</div>`;
+  for(let k=Math.min(3,show.length+(rest>0?1:0)); k<3; k++) cells += '<div class="gt em"></div>';
+  return `<div class="igrp" data-u="${esc(u)}">
+      <div class="grip"></div>
+      <div class="gh"><b>${esc(u)}</b><i>${items.length} 条</i></div>
+      <div class="gs">${esc(INSP_USE_DESC[u]||'')}</div>
+      <div class="gtrow">${cells}</div>
+      <button class="igopen" data-act="igropen" data-u="${esc(u)}">看全部 ${items.length} 条</button>
+    </div>`;
+}
+function inspTopicCard(t){
+  const items = INSP.map((x,i)=>({x,i})).filter(o=>inspTidsOf(o.x).indexOf(t.id)>=0);
+  const th = items.slice(0,3).map(o=>`<div class="gt">${inspCropImg(inspPhs(o.x)[0]||'')}</div>`).join('');
+  const more = items.length>3?`<div class="gt more">＋${items.length-3}</div>`:'';
+  return `<div class="itp">
+      <button class="tp" data-act="itopen" data-id="${t.id}"><div class="gtrow">${th}${more||'<div class="gt em"></div>'}</div></button>
+      <div class="nm"><b>${esc(t.name)}</b><i>${items.length} 条</i></div>
+    </div>`;
+}
 function renderInsp(){
   const b = document.getElementById('lookBody'); if(!b) return;
+  if(!S.iTab) S.iTab = 'pending';
   const all = INSP.map((x,i)=>({x,i}));
-  const list = all.filter(o=>{
+  const flt = o => {
     const x=o.x;
     if(x.ar) return false;
     if(S.iSg!=='全部' && !(x.sg||[]).includes(S.iSg)) return false;
     if(S.iSty!=='全部' && x.sty!==S.iSty && x.sty2!==S.iSty) return false;
     if(S.iLink && !(x.ids||[]).length) return false;
     return true;
-  });
-  const arch = all.filter(o=>o.x.ar);
-  const card = o => {
-    const x=o.x;
-    const ps = inspPhs(x);
-    return `<button class="icard" data-act="inspopen" data-i="${o.i}">
-        ${ps.length?`<img src="${ps[0]}" alt="">`:`<div class="noimg">${esc((x.t||'一条灵感').slice(0,16))}</div>`}
-        ${ps.length>1?`<span class="cnt n2">${ps.length} 张</span>`:''}
-        ${(x.ids||[]).length?`<span class="cnt">配 ${x.ids.length} 件</span>`:''}
-        <div class="cap"><p>${esc(x.t||'（只有一套搭配，没写字）')}</p><span class="k">${esc(x.dt||'')}${x.sty?' · '+esc(x.sty):''}${(x.sg||[]).length?' · '+esc((x.sg||[]).join('/')):''}${x.ar?' · '+esc(x.ar):''}</span></div>
-      </button>`;
   };
-  b.innerHTML = `
-    <div class="insp-top"><div><span class="t">灵感本</span><span class="m">${list.length===INSP.length-arch.length?list.length+' 条':list.length+' / '+(INSP.length-arch.length)+' 条'}</span></div>
-      <div style="display:flex;gap:8px;align-items:center"><button class="mini" data-act="tagsopen">标签</button><button class="insp-add" data-act="inspadd">＋ 记一条</button></div></div>
-    <div class="ifbar">
-      <div class="ifrow"><span class="ifl">季节</span>${['全部'].concat(ISG).map(k=>
-        `<button class="ichip${S.iSg===k?' on':''}" data-act="ifilter" data-t="sg" data-v="${k}">${k}</button>`).join('')}</div>
-      <div class="ifrow"><span class="ifl">风格</span>${['全部'].concat(ISTY).map(k=>
-        `<button class="ichip${S.iSty===k?' on':''}" data-act="ifilter" data-t="sty" data-v="${k}">${k}</button>`).join('')}</div>
-      <div class="ifrow"><span class="ifl">能搭吗</span>
-        <button class="ichip${S.iLink?' on':''}" data-act="ifilter" data-t="link" data-v="${S.iLink?0:1}">只看衣柜能搭的</button></div>
-    </div>
-    ${list.length ? `<div class="inspgrid">${list.map(card).join('')}</div>`
-    : `<div class="empty">${(S.iLink && !INSP.some(x=>(x.ids||[]).length))?'还没有任何灵感关联到衣柜单品。<br>点开一条，把衣柜里对得上的那几件挂上就能筛出来。<br><br>':''}这个组合下暂时没有灵感。<br>换个筛选条件，或者点右上角记一条。</div>`}
-    ${arch.length?`<details class="dgroup" style="margin-top:12px"><summary><span>已收起 ${arch.length} 条</span><span class="dd">买过的 / 不感兴趣了</span></summary>
-      <div class="inspgrid arch">${arch.map(card).join('')}</div></details>`:''}`;
+  const pendN = all.filter(o=>inspStatusOf(o.x)==='pending').length;
+  const libN  = all.filter(o=>inspStatusOf(o.x)==='lib').length;
+  const arch  = all.filter(o=>o.x.ar);
+  const nFil = (S.iSg!=='全部'?1:0)+(S.iSty!=='全部'?1:0)+(S.iLink?1:0);
+  const head = `<div class="insp-top"><div><span class="t">灵感本</span><span class="m">${INSP.length} 条</span></div>
+      <div style="display:flex;gap:7px;align-items:center">
+        <button class="inspf${nFil?' on':''}" data-act="ifopen">筛选${nFil?' '+nFil:''}</button>
+        <button class="inspf" data-act="tagsopen">标签</button>
+        <button class="insp-add" data-act="inspadd">＋ 记一条</button>
+      </div></div>
+    <div class="itabs">
+      ${[['pending','待整理',pendN],['lib','样本库',libN],['topic','专题',TOPICS.length]].map(([k,n,c])=>
+        `<button class="itab${S.iTab===k?' on':''}" data-act="itab" data-t="${k}"><b>${c}</b><span>${n}</span></button>`).join('')}
+    </div>`;
+
+  if(S.iTab==='topic'){
+    if(S.iTopic){
+      const t = topicById(S.iTopic);
+      if(t){
+        const items = all.filter(o=>inspTidsOf(o.x).indexOf(t.id)>=0);
+        b.innerHTML = `${head}<div class="thd"><button class="mini" data-act="itback">← 专题</button><span class="tn">${esc(t.name)}</span><span class="tc">${items.length} 条</span></div>
+          ${items.length?`<div class="inspgrid">${items.map(o=>inspCard(o.x,o.i,false)).join('')}</div>`
+            :`<div class="empty">这个专题还空着。<br>在一条灵感的详情里点「放进专题」，就能把它收进来。</div>`}`;
+        return;
+      }
+      S.iTopic = null;
+    }
+    b.innerHTML = `${head}<div class="tpbar"><span>${TOPICS.length} 个专题 · 可多选归属</span><button class="insp-add" data-act="itnew">＋ 新建专题</button></div>
+      ${TOPICS.length?TOPICS.map(inspTopicCard).join(''):`<div class="empty">还没有专题。<br>专题是你自己命名的文件夹，比如「通勤三件」「秋冬廓形」。</div>`}`;
+    return;
+  }
+
+  if(S.iTab==='lib'){
+    const order = inspGrpOrder();
+    if(S.iGrp && order.indexOf(S.iGrp)<0) S.iGrp = null;
+    if(S.iGrp){
+      const items = all.filter(o=>!o.x.ar && inspUseOf(o.x)===S.iGrp);
+      b.innerHTML = `${head}<div class="thd"><button class="mini" data-act="igrback">← 样本库</button><span class="tn">${esc(S.iGrp)}</span><span class="tc">${items.length} 条</span></div>
+        <div class="tphint">${esc(INSP_USE_DESC[S.iGrp]||'')}</div>
+        <div class="inspgrid">${items.map(o=>inspCard(o.x,o.i,false)).join('')}</div>`;
+      return;
+    }
+    b.innerHTML = `${head}<div class="tphint">按用途分堆 · 按住分组卡上下拖，顺序随你</div>
+      ${order.length?order.map(inspGrpHTML).join(''):`<div class="empty">样本库还是空的。<br>先去「待整理」，给每条定一个用途。</div>`}
+      ${arch.length?`<details class="dgroup" style="margin-top:12px"><summary><span>已归档 ${arch.length} 条</span><span class="dd">移回就在详情里</span></summary><div class="inspgrid arch">${arch.map(o=>inspCard(o.x,o.i,false)).join('')}</div></details>`:''}`;
+    bindInspGrpDrag();
+    return;
+  }
+
+  const list = all.filter(o=>!o.x.ar && !inspUseOf(o.x) && flt(o));
+  b.innerHTML = `${head}
+    ${pendN?`<div class="tphint">${fcmt()}点图上三个小按钮就归位，点图看详情</div>`:''}
+    ${list.length?`<div class="inspgrid">${list.map(o=>inspCard(o.x,o.i,true)).join('')}</div>`
+      :`<div class="empty">${pendN?'这个筛选下没有待整理的。<br>换个条件，或者去「样本库」看看。':'全部整理完了。<br>36 条都定过用途，样本库里按用途分好了。'}</div>`}
+    ${arch.length?`<details class="dgroup" style="margin-top:12px"><summary><span>已归档 ${arch.length} 条</span><span class="dd">买过的 / 不感兴趣了</span></summary><div class="inspgrid arch">${arch.map(o=>inspCard(o.x,o.i,false)).join('')}</div></details>`:''}`;
 }
+function fcmt(){
+  const n = INSP.filter(x=>!x.ar && !inspUseOf(x)).length;
+  return n ? `还有 ${n} 条没定用途。` : '';
+}
+
+/* 风格选项：只列灵感本里真正打过的标（含她自定义的词），按出现次数排序 */
+function inspStyOpts(){
+  const cnt = {};
+  INSP.forEach(x=>{ [x.sty, x.sty2].forEach(v=>{ if(v) cnt[v] = (cnt[v]||0)+1; }); });
+  return Object.keys(cnt).sort((a,b)=> (cnt[b]-cnt[a]) || a.localeCompare(b));
+}
+function inspFilCount(){
+  return (S.iSg!=='全部'?1:0) + (S.iSty!=='全部'?1:0) + (S.iLink?1:0);
+}
+function openInspFilter(){
+  S.iFilOpen = true;
+  const stys = inspStyOpts();
+  openSheet(`
+    <div class="sh-h">筛选灵感本</div>
+    <p class="msave" style="margin:0 0 12px">风格这一排是你自己给灵感打过的标，没打过的不会出现。</p>
+    <div class="ifl2">季节</div>
+    <div class="chips wrap">${['全部'].concat(ISG).map(k=>
+      `<button class="chip${S.iSg===k?' on':''}" data-act="ifilter" data-t="sg" data-v="${k}"><span>${k}</span></button>`).join('')}</div>
+    <div class="ifl2">风格</div>
+    <div class="chips wrap">${['全部'].concat(stys).map(k=>
+      `<button class="chip${S.iSty===k?' on':''}" data-act="ifilter" data-t="sty" data-v="${k}"><span>${k}</span></button>`).join('')}</div>
+    <div class="ifl2">能搭吗</div>
+    <div class="chips wrap"><button class="chip${S.iLink?' on':''}" data-act="ifilter" data-t="link" data-v="${S.iLink?0:1}"><span>只看衣柜能搭的</span></button></div>
+    <div class="dyft"><button class="btn ghost" data-act="ifclear">清空</button><button class="btn" data-act="ifclose">收起</button></div>`);
+}
+
 /* ===== 54_insp_match.js · 灵感→衣柜：从文字读品类/颜色/材质并对上单品 ===== */
 /* ---------- 灵感 → 衣柜：从文字里读出品类/颜色/材质，找最接近的单品 ---------- */
 const CMAP = [
@@ -2791,6 +3550,10 @@ function openInspDetail(i){
     <div class="ishmeta"><span>${esc(x.dt||'')}${x.sc?' · '+esc(x.sc):''}</span>${x.udt?`<span>改于 ${esc(x.udt)}</span>`:''}</div>
     <div class="ishTags">${(x.sg||[]).map(g=>`<b>${esc(g)}</b>`).join('')}${x.sty?`<b class="sty">${esc(x.sty)}</b>`:''}${x.sty2?`<b class="sty2">副 ${esc(x.sty2)}</b>`:''}${(!x.sty&&!(x.sg||[]).length)?'<b class="none">未打标</b>':''}</div>
     <div class="ishtext">${esc(x.t||'（这条只存了一套搭配）')}</div>
+    <div class="sec-title"><span class="t">这条拿来干嘛</span><span class="m">定了才进样本库</span></div>
+    <div class="iusechips">${INSP_USE.map(u=>`<button class="iusechip${inspUseOf(x)===u?' on':''}" data-act="iused" data-i="${i}" data-u="${u}">${u}</button>`).join('')}</div>
+    <div class="sec-title"><span class="t">放进专题</span><span class="m">可多选 · 已有 ${TOPICS.length} 个</span></div>
+    <div class="iusechips">${TOPICS.map(t=>`<button class="iusechip${inspTidsOf(x).indexOf(t.id)>=0?' on':''}" data-act="itintod" data-i="${i}" data-id="${t.id}">${esc(t.name)}</button>`).join('')}<button class="iusechip" data-act="itnewd" data-i="${i}">＋ 新建</button></div>
     <div class="sec-title"><span class="t">衣柜里对得上的</span>
       <span class="m" style="display:flex;gap:8px;align-items:center">${(x.ids||[]).length?x.ids.length+' 件':'还没挂'}
         <button class="mini" data-act="imatch" data-i="${i}">找类似的</button>
@@ -3007,7 +3770,7 @@ function saveInsp(){
   const inspPrev = INSP.slice();
   if(S.inspE!=null && INSP[S.inspE]){
     const o = INSP[S.inspE];
-    INSP[S.inspE] = { dt:o.dt, udt:todayStr(), sc:(S.inspSc||'').trim(), t:S.inspText.trim(), ids:S.inspIds.slice(), ph:(S.inspPhs[0]||S.inspPh||''), phs:(S.inspPhs||[]).slice(), sg:(S.inspSg||[]).slice(), sty:S.inspSty||'', sty2:S.inspSty2||'' };
+    INSP[S.inspE] = { dt:o.dt, udt:todayStr(), sc:(S.inspSc||'').trim(), t:S.inspText.trim(), ids:S.inspIds.slice(), ph:(S.inspPhs[0]||S.inspPh||''), phs:(S.inspPhs||[]).slice(), sg:(S.inspSg||[]).slice(), sty:S.inspSty||'', sty2:S.inspSty2||'', use:o.use||'', tids:(o.tids||[]).slice(), ar:o.ar };
   } else {
     INSP.unshift({ dt: todayStr(), sc:(S.inspSc||'').trim(), t: S.inspText.trim(), ids: S.inspIds.slice(), ph:(S.inspPhs[0]||S.inspPh||''), phs:(S.inspPhs||[]).slice(), sg:(S.inspSg||[]).slice(), sty:S.inspSty||'', sty2:S.inspSty2||'' });
   }
@@ -3018,6 +3781,808 @@ function saveInsp(){
     return;
   }
   closeSheet(); renderInsp();
+}
+
+function openInspUseSheet(i){
+  const x = INSP[i]; if(!x) return;
+  sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div class="sec-title" style="margin-top:2px"><span class="t">这条拿来干嘛</span><span class="m">选一个</span></div>
+    <div class="iusechips">${INSP_USE.map(u=>`<button class="iusechip${inspUseOf(x)===u?' on':''}" data-act="iused" data-i="${i}" data-u="${u}">${u}<em>${esc(INSP_USE_DESC[u]||'')}</em></button>`).join('')}</div>
+    <button class="btn ghost" data-act="iusenone" data-i="${i}">先不定 · 留在待整理</button>
+    <div style="height:8px"></div></div>`;
+  mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+}
+
+let _tpFrom = null;
+function openTopicNewSheet(fromIdx){
+  _tpFrom = (fromIdx==null || isNaN(Number(fromIdx)) ? null : Number(fromIdx));
+  sheet.innerHTML = `<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div class="sec-title" style="margin-top:2px"><span class="t">新建专题</span><span class="m">用途之外的小抽屉</span></div>
+    <div class="tplab">专题名（必填）</div>
+    <input class="tpinp" id="tpName" maxlength="12" placeholder="比如 通勤三件 / 秋冬廓形">
+    <div class="tplab">一句说明（可不填）</div>
+    <input class="tpinp" id="tpDesc" maxlength="30" placeholder="比如 办公室能穿的干净直线条">
+    <div class="tphint">专题可以放任意用途的灵感，一条能进多个专题。</div>
+    <button class="btn" data-act="itnewok">建好了</button>
+    <div style="height:8px"></div></div>`;
+  mask.classList.add('on'); sheet.classList.add('on'); document.body.style.overflow='hidden';
+  setTimeout(()=>{ const el=document.getElementById('tpName'); if(el) el.focus(); }, 260);
+}
+
+/* ===== 55_diy.js · 穿搭 DIY（滑轨 / 画板 / 我的套装）===== */
+/* 2026-12-27 定稿（她点头的稿：mock_diy_F）：
+   搭配子页「穿搭库」改名「穿搭 DIY」；里面两枚大下划线标签「滑动搭配 / 画板搭配」，
+   右上「我的套装 · N」进列表；滑轨四条轨道（外套/上装/下装/鞋包配饰）横向居中吸附，
+   每行左侧标该结构位在役件数，可图钉（钉住的行骰子不重算），骰子按自己的推荐重算未钉住的行。 */
+
+const DIY_PROPS = [
+  {key:'外套', cats:['外套']},
+  {key:'上装', cats:['T恤','衬衫','针织','吊带']},
+  {key:'下装', cats:['裤装','裙子']},
+  {key:'鞋包', cats:['鞋','包','配饰']}
+];
+const DIY_PIN = S.diy && typeof S.diy === 'object' ? S.diy : {sg:'', sty:'', pin:{}, idx:{}, board:null};
+S.diy = DIY_PIN;
+
+function diySgs(){
+  /* 季节可多选：老数据是字符串（'冬' / '春秋'），统一转成数组 */
+  if(Array.isArray(DIY_PIN.sgs)) return DIY_PIN.sgs;
+  const v = DIY_PIN.sg || '';
+  if(!v) return [];
+  return v==='春秋' ? ['春','秋'] : [v];
+}
+function diySgSet(list){
+  DIY_PIN.sgs = (list||[]).slice();
+  delete DIY_PIN.sg;
+  DIY_PIN.idx = {}; DIY_PIN.board = null;
+}
+function diyPool(cats){
+  const sgs = diySgs();
+  return pool().filter(x=>{
+    if(cats.indexOf(catOf(x)) < 0) return false;
+    if(sgs.length){
+      const ok = sgs.indexOf('春秋')>=0 ? ['春','秋'] : sgs;
+      if(!(seFree(x) || (x.sg||[]).some(g=>ok.indexOf(g)>=0))) return false;
+    }
+    if(DIY_PIN.sty && !(sty1Of(x)===DIY_PIN.sty || sty2Of(x)===DIY_PIN.sty)) return false;
+    return true;
+  });
+}
+function diyCur(){
+  const out = {};
+  DIY_PROPS.forEach(p=>{
+    const arr = diyPool(p.cats);
+    const i = Math.min(DIY_PIN.idx[p.key]||0, Math.max(0, arr.length-1));
+    out[p.key] = arr[i] || null;
+  });
+  return out;
+}
+function diySetIdx(key, i){ DIY_PIN.idx[key] = i; renderDiyBody(); }
+
+function renderDiy(){
+  const el = document.getElementById('lookBody'); if(!el) return;
+  const lb = S.diyTab || 'slider';
+  el.innerHTML = `
+    <div class="diyhd">
+      <div class="diytt">
+        <span class="diytt1">DIY 搭配</span>
+      </div>
+      <div class="diy2t">
+        ${[['slider','滑动搭配'],['board','画板搭配'],['lib','我的套装 '+LOOKS.length]].map(([k,n])=>
+          `<button class="d2${lb===k?' on':''}" data-act="diytab" data-s="${k}">${n}</button>`).join('')}
+      </div>
+    </div>
+    <div id="diyBody"></div>`;
+  renderDiyBody();
+}
+
+function renderDiyBody(){
+  const b = document.getElementById('diyBody'); if(!b) return;
+  const tab = S.diyTab || 'slider';
+  if(tab==='lib') return renderDiyLib(b);
+  if(tab==='board') return renderDiyBoard(b);
+  renderDiySlider(b);
+}
+
+/* ---------- 滑动搭配 ---------- */
+function renderDiySlider(b){
+  const cur = diyCur();
+  const sgs = diySgs();
+  const rows = DIY_PROPS.map(p=>{
+    const arr = diyPool(p.cats);
+    const n = arr.length;
+    const label = `<div class="dlab2"><b>${p.key}</b><em>${n} 件</em></div>`;
+    const pin = `<button class="dpin${DIY_PIN.pin[p.key]?' on':''}" data-act="diypin" data-s="${p.key}">
+      <svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2.8l2.9 5.2-2.9 2-2.9-2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 10v9.6" stroke="currentColor" stroke-width="1.3"/></svg></button>`;
+    if(!n){
+      return `<div class="dtrow">${label}
+        <div class="dymiss" data-act="dymiss" data-s="${p.key}">${p.key==='鞋包'?'缺少鞋子':'这一栏空着'} · 点它去待购</div>${pin}</div>`;
+    }
+    const cells = arr.map((x,i)=>`<div class="dcell${i===(DIY_PIN.idx[p.key]||0)?' cur':''}" data-act="dysel" data-s="${p.key}" data-i="${i}">
+        <img src="${x.img||''}" alt=""></div>`).join('');
+    return `<div class="dtrow">${label}<div class="dtrack" data-s="${p.key}">${cells}</div>${pin}</div>`;
+  }).join('');
+  const sgTxt = sgs.length ? sgs.join('·') : '季节';
+  const styTxt = DIY_PIN.sty || '风格';
+  const shown = DIY_PROPS.reduce((a,p)=>a+diyPool(p.cats).length, 0);
+  b.innerHTML = `
+    <div class="dyfilt">
+      <button class="chip${sgs.length?' on':''}" data-act="diypick" data-t="sg">${sgTxt} ⌄</button>
+      <button class="chip${DIY_PIN.sty?' on':''}" data-act="diypick" data-t="sty">${styTxt} ⌄</button>
+      <span class="chip slim">筛出 ${shown} 件</span>
+    </div>
+    ${rows}
+    <div class="dyft fix">
+      <div class="dyroll" data-act="diyroll">${'<svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8.6" cy="8.6" r="1.5" fill="currentColor"/><circle cx="15.4" cy="8.6" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8.6" cy="15.4" r="1.5" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.5" fill="currentColor"/></svg>'}<em>换一套</em></div>
+      <button class="btn" data-act="diysave" style="flex:1">存这一套</button>
+    </div>
+    <div style="height:92px"></div>`;
+  /* 滚动位置：同一页内的重渲染（点图钉 / 换筛选 / 骰子）不跳，只有换页才按 idx 定位 */
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.dtrack').forEach(tk=>{
+      const saved = DIY_PIN.scroll && DIY_PIN.scroll[tk.dataset.s];
+      if(typeof saved === 'number' && !DIY_PIN.scrollReset){
+        tk.scrollLeft = saved;
+      }else{
+        diyScrollToCell(tk, DIY_PIN.idx[tk.dataset.s]||0);
+      }
+      tk.addEventListener('scroll', ()=>{ diyMemoScroll(); diyTrackFx(tk); }, {passive:true});
+      diyTrackFx(tk);
+    });
+    DIY_PIN.scrollReset = false;
+  });
+}
+function diyMemoScroll(){
+  const m = {};
+  document.querySelectorAll('.dtrack').forEach(tk=>{ m[tk.dataset.s] = tk.scrollLeft; });
+  DIY_PIN.scroll = m;
+}
+function diyScrollToCell(tk, i){
+  const cells = tk.querySelectorAll('.dcell');
+  if(!cells.length) return;
+  const c = cells[Math.max(0, Math.min(i, cells.length-1))];
+  tk.scrollLeft = Math.max(0, c.offsetLeft + c.offsetWidth/2 - tk.clientWidth/2);
+}
+function diyTrackFx(tk){
+  if(tk._raf) return;
+  tk._raf = requestAnimationFrame(()=>{
+    tk._raf = 0;
+    const mid = tk.scrollLeft + tk.clientWidth/2;
+    tk.querySelectorAll('.dcell').forEach(c=>{
+      const cx = c.offsetLeft + c.offsetWidth/2;
+      const d = Math.min(1, Math.abs(cx-mid) / (c.offsetWidth*1.15));
+      c.style.transform = 'scale(' + (1 - d*0.16).toFixed(3) + ')';
+      /* 不再按距离压暗：之前 1-d*0.5 会把两侧格压到 0.5~0.8，整排看起来像蒙了层灰膜 */
+      c.style.opacity = '1';
+    });
+    /* 停稳后把最近的格当作这一行的当前件 */
+    clearTimeout(tk._st);
+    tk._st = setTimeout(()=>{
+      let best = 0, bd = 1e9;
+      tk.querySelectorAll('.dcell').forEach((c, i)=>{
+        const cx = c.offsetLeft + c.offsetWidth/2;
+        const d = Math.abs(cx-mid);
+        if(d < bd){ bd = d; best = i; }
+      });
+      if((DIY_PIN.idx[tk.dataset.s]||0) !== best){ DIY_PIN.idx[tk.dataset.s] = best; }
+    }, 120);
+  });
+}
+
+
+/* ---------- 筛选面板：季节 / 风格 真正可选（原来点一下只会切到默认值）---------- */
+function diyPickPanel(t){
+  const cur = t==='sg' ? '' : (DIY_PIN.sty||'');
+  const sgs = diySgs();
+  const SG_OPTS = [['春','春'],['夏','夏'],['秋','秋'],['冬','冬'],['春秋','春秋']];
+  const rows = t==='sg'
+    ? `<button class="chip slim${sgs.length?'':' on'}" data-act="diypickset" data-t="sg" data-v="__all">全部季节</button>`
+      + SG_OPTS.map(([v,n])=>`<button class="chip slim${sgs.indexOf(v)>=0?' on':''}" data-act="diypickset" data-t="sg" data-v="${v}">${n}</button>`).join('')
+    : `<button class="chip slim${cur===''?' on':''}" data-act="diypickset" data-t="sty" data-v="">全部风格</button>`
+      + ITEM_STY.map(v=>`<button class="chip slim${cur===v?' on':''}" data-act="diypickset" data-t="sty" data-v="${v}">${v}</button>`).join('');
+  openSheet(`
+    <div class="sh-h">${t==='sg'?'按季节挑':'按风格挑'}</div>
+    <p class="msave" style="margin:0 0 10px">${t==='sg'?'季节可以多选（冷热交替时春装和夏装能一起出现）；只影响这一屏滑轨，不动你的衣橱数据。':'只影响这一屏滑轨里出现的件，不动你的衣橱数据。'}</p>
+    <div class="dyfilt" style="flex-wrap:wrap;overflow:visible;gap:8px">${rows}</div>
+    <div class="dyft"><button class="btn ghost" data-act="diypickclose">收起</button></div>`);
+}
+function diyPickSet(t, v){
+  if(t==='sg'){
+    if(v==='__all'){ diySgSet([]); }
+    else{
+      const list = diySgs().slice();
+      const i = list.indexOf(v);
+      if(i>=0) list.splice(i,1); else list.push(v);
+      diySgSet(list.length ? list : []);
+    }
+  }else{
+    DIY_PIN.sty = v || '';
+    DIY_PIN.idx = {}; DIY_PIN.board = null;
+  }
+  renderDiyBody(); diyPickPanel(t);
+}
+
+/* ---------- 画板用：把单品的白底抠成透明（从四边 flood，白衣服内部不吃）---------- */
+const DIY_CUT = {};
+function diyCut(src){
+  if(DIY_CUT[src] === null) return new Promise(()=>{});
+  if(DIY_CUT[src]) return Promise.resolve(DIY_CUT[src]);
+  DIY_CUT[src] = null;
+  return new Promise(res=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const W = im.width, H = im.height;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      let d;
+      try{ d = g.getImageData(0,0,W,H); }catch(e){ DIY_CUT[src] = src; return res(src); }
+      const p = d.data;
+      const idx = (x,y)=> y*W + x;
+      const isBg = id=>{
+        const k = id*4, r = p[k], gg = p[k+1], b = p[k+2];
+        const mx = Math.max(r,gg,b), mn = Math.min(r,gg,b);
+        return mn >= 246 && (mx-mn) <= 12;
+      };
+      const seen = new Uint8Array(W*H);
+      const q = [];
+      for(let x=0;x<W;x++){ q.push(idx(x,0), idx(x,H-1)); }
+      for(let y=0;y<H;y++){ q.push(idx(0,y), idx(W-1,y)); }
+      while(q.length){
+        const id = q.pop();
+        if(seen[id]) continue;
+        if(!isBg(id)) continue;
+        seen[id] = 1;
+        p[id*4+3] = 0;
+        const x = id % W;
+        if(x > 0) q.push(id-1);
+        if(x < W-1) q.push(id+1);
+        if(id-W >= 0) q.push(id-W);
+        if(id+W < W*H) q.push(id+W);
+      }
+      /* 边缘羽化：被抠掉的像素相邻的前景，按“离白多近”给半透明，避免锯齿硬边 */
+      for(let y=1;y<H-1;y++){
+        for(let x=1;x<W-1;x++){
+          const id = idx(x,y);
+          if(p[id*4+3] === 0) continue;
+          if(p[(id-1)*4+3] === 0 || p[(id+1)*4+3] === 0 || p[(id-W)*4+3] === 0 || p[(id+W)*4+3] === 0){
+            const k = id*4, r = p[k], gg = p[k+1], b = p[k+2];
+            const mn = Math.min(r,gg,b), mx = Math.max(r,gg,b);
+            if(mn >= 228 && (mx-mn) <= 22) p[k+3] = Math.round(255 * (1 - (mn-228)/27));
+          }
+        }
+      }
+      g.putImageData(d,0,0);
+      const out = c.toDataURL('image/png');
+      DIY_CUT[src] = out;
+      res(out);
+    };
+    im.onerror = ()=>{ DIY_CUT[src] = src; res(src); };
+    im.src = src;
+  });
+}
+function diyApplyCut(){
+  document.querySelectorAll('.dlayer img').forEach(el=>{
+    const s = el.getAttribute('src') || '';
+    if(s.indexOf('data:image/png') === 0 && el.dataset.cut === '1') return;
+    diyCut(s).then(u=>{
+      if(u && u !== s && el.isConnected){ el.src = u; el.dataset.cut = '1'; }
+    });
+  });
+}
+
+/* ---------- 画板搭配（拖动 / 缩放 / 旋转 / 背景 / 加单品 / 描边 / 打标 / 存图）---------- */
+const BOARD_BGS = ['#FFFFFF','#F6F1E7','#EDE7F1','#E8E2D6','#1A1A1A'];
+const DIY_STY = ['优雅知性','时尚酷感','休闲日常','甜美柔和'];
+const DIY_SG  = ['春','夏','秋','冬'];
+function diyBoardLayout(n){
+  /* 返回 n 个 [x,y,w]：x/w 是画布宽的占比，y 也是「按宽算」的占比（画布高 = 宽 × 4/3） */
+  const CH = 4/3;
+  if(n<=0) return [];
+  if(n===1) return [[.16,.24,.68]];
+  if(n===2) return [[.10,.05,.80],[.10,.70,.80]];
+  const cols=2, rows=Math.ceil(n/2), pad=.02, gap=.02;
+  const cw=(1-pad*2-gap*(cols-1))/cols, ch=(CH-pad*2-gap*(rows-1))/rows;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const r=Math.floor(i/cols), c=i%cols, k=Math.min(cw,ch);
+    const lastRow = n%2===1 && r===rows-1;
+    const left = lastRow ? (1-k)/2 : pad+c*(cw+gap)+(cw-k)/2;
+    out.push([left, pad+r*(ch+gap)+(ch-k)/2, k]);
+  }
+  return out;
+}
+function boardInit(){
+  if(DIY_PIN.board && (DIY_PIN.board.items||[]).length) return DIY_PIN.board;
+  const cur = diyCur();
+  const list = ['外套','上装','下装','鞋包'].map(k=>cur[k]).filter(it=>it&&it.img);
+  const cells = diyBoardLayout(list.length);
+  const items = list.map((it,idx)=>({i:it.i, img:it.img, k:it.k, x:cells[idx][0], y:cells[idx][1], w:cells[idx][2], rot:0, st:0}));
+  DIY_PIN.board = {bg:BOARD_BGS[0], items, sel:Math.max(0,items.length-1), sg:'', sty:''};
+  return DIY_PIN.board;
+}
+
+function diyBoardFrom(ids, opt){
+  const its = (ids||[]).map(r=>itemById(r)).filter(x=>x&&x.img);
+  const cells = diyBoardLayout(its.length);
+  DIY_PIN.board = {
+    bg:BOARD_BGS[0],
+    items: its.map((it,idx)=>({i:it.i, img:it.img, k:catOf(it), x:cells[idx]?cells[idx][0]:.16, y:cells[idx]?cells[idx][1]:.24, w:cells[idx]?cells[idx][2]:.68, rot:0, st:0})),
+    sel: Math.max(0, its.length-1),
+    editLook: (opt && opt.editLook != null) ? opt.editLook : null,
+    sg: (opt&&opt.sg)||'', sty: (opt&&opt.sty)||''
+  };
+  return DIY_PIN.board;
+}
+function boardIsDark(hex){
+  const h=(hex||'#FFFFFF').replace('#','');
+  const r=parseInt(h.substr(0,2),16), gg=parseInt(h.substr(2,2),16), b=parseInt(h.substr(4,2),16);
+  return (0.299*r+0.587*gg+0.114*b)/255 < 0.55;
+}
+function boardStrokeFx(st, bg){
+  if(!st) return '';
+  const off = st===1?1:(st===2?2:3.4);
+  const c = boardIsDark(bg) ? 'rgba(255,255,255,.92)' : 'rgba(26,26,26,.55)';
+  const arr=[];
+  for(let a=0;a<8;a++){ const rad=a*Math.PI/4, dx=Math.cos(rad)*off, dy=Math.sin(rad)*off;
+    arr.push(`drop-shadow(${dx.toFixed(2)}px ${dy.toFixed(2)}px 0 ${c})`); }
+  return `filter:${arr.join(' ')}`;
+}
+function diyTagLabel(bd){
+  const a = bd.sg ? bd.sg+'季' : '';
+  return [a, bd.sty].filter(Boolean).join(' · ') || '打标';
+}
+function diyTagPanel(){
+  const bd = boardInit();
+  openSheet(`
+    <div class="sh-h">这套打标</div>
+    <p class="msave" style="margin:0 0 8px">季节和风格会跟着这套一起存进「我的套装」，用来筛选。</p>
+    <div class="dyfilt" style="flex-wrap:wrap;overflow:visible">
+      ${DIY_SG.map(g=>`<button class="chip slim${bd.sg===g?' on':''}" data-act="diytag" data-t="sg" data-v="${g}">${g}</button>`).join('')}
+    </div>
+    <div class="dyfilt" style="flex-wrap:wrap;overflow:visible;margin-top:9px">
+      ${ITEM_STY.map(v=>`<button class="chip slim${bd.sty===v?' on':''}" data-act="diytag" data-t="sty" data-v="${v}">${v}</button>`).join('')}
+    </div>
+    <div class="dyft"><button class="btn ghost" data-act="diytagclose">收起</button></div>`);
+}
+function renderDiyBoard(b){
+  const bd = boardInit();
+  const sel = bd.sel|0;
+  b.innerHTML = `
+    ${bd.editLook != null && LOOKS[bd.editLook] ? `<p class="dyhint" style="margin:0 0 8px">正在改：${esc(LOOKS[bd.editLook].t||'刚存的那套')} · 点「存这张」覆盖它，直接退出就保持原样</p>` : ''}
+    <div class="dyfilt">
+      <span class="chip slim on">这套 ${bd.items.length} 件</span>
+      <button class="chip slim" data-act="diyadd">＋ 添加单品</button>
+      <button class="chip slim${(bd.sg||bd.sty)?' on':''}" data-act="diytagopen">${diyTagLabel(bd)}</button>
+    </div>
+    <div class="dcanvas" id="diyCanvas" style="background:${bd.bg}">
+      ${bd.items.map((it,idx)=>{
+        const s = idx===sel;
+        return `<div class="dlayer${s?' sel':''}" data-i="${idx}" style="left:${(it.x*100).toFixed(2)}%;top:${(it.y/1.3333*100).toFixed(2)}%;width:${(it.w*100).toFixed(2)}%${it.rot?';transform:rotate('+it.rot+'deg)':''}">
+          <img src="${it.img}" alt="" draggable="false" style="${boardStrokeFx(it.st, bd.bg)}">
+          ${s?`<b class="dlx" data-act="dydel" data-i="${idx}">×</b><b class="dlrs" title="缩放"></b><b class="dlrr" title="旋转"></b>`:''}
+        </div>`;}).join('')}
+    </div>
+    <div class="dbgs">
+      ${BOARD_BGS.map(c=>`<button class="dbg${bd.bg===c?' on':''}" data-act="diybg" data-c="${c}" style="background:${c}"></button>`).join('')}
+      <span class="dbglab">底色</span>
+      <span class="dbglab" style="margin-left:6px">描边</span>
+      ${['无','细','中','粗'].map((t,n)=>`<button class="chip slim${((bd.items[sel]&&bd.items[sel].st)||0)===n?' on':''}" data-act="diyst" data-n="${n}">${t}</button>`).join('')}
+    </div>
+    <div class="dyft"><button class="btn ghost" data-act="diytab" data-s="slider">回滑轨</button><button class="btn" data-act="diyshot">存这张</button></div>`;
+  setTimeout(diyApplyCut, 0);
+}
+
+/* ---------- 我的套装（两列等宽拼贴卡）---------- */
+function diyCover(its){
+  /* 卡面 = 方形白块，结构位均匀铺满：1 件居中、2 件一上一下、3~4 件两列均分、5 件以上两列多行 */
+  const by = {外套:[],上装:[],下装:[],鞋包:[]};
+  (its||[]).forEach(x=>{
+    const k = catOf(x);
+    if(k==='外套') by.外套.push(x);
+    else if(['T恤','衬衫','针织','吊带'].indexOf(k)>=0) by.上装.push(x);
+    else if(['裤装','裙子','连衣裙'].indexOf(k)>=0) by.下装.push(x);
+    else by.鞋包.push(x);
+  });
+  const list = ['外套','上装','下装','鞋包'].map(k=>by[k][0]).filter(x=>x&&x.img);
+  const n = list.length;
+  /* 统一「D · 人台式错落」：四角摆，跟画板坐标同源，套数多了每张卡结构也一致 */
+  let cells = [];
+  if(n===1) cells = [[10,10,80,80]];
+  else if(n===2) cells = [[1,7,48,86],[51,7,48,86]];
+  else if(n===3) cells = [[2,3,48,48],[51,4,47,47],[6,45,88,52]];
+  else cells = [[2,2,47,47],[51,3,47,47],[3,45,45,53],[52,50,44,48]];
+  let out = '';
+  list.forEach((it,i)=>{
+    const p = cells[i] || [2,2,46,46];
+    out += `<div class="dmp" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><img src="${it.img}" alt=""></div>`;
+  });
+  return `<div class="dcov">${out}</div>`;
+}
+function diyStyNorm(v){
+  /* 风格标签归一：库里写法不统一（优雅知性 / 知性优雅），筛选时并成同一档 */
+  const t = (v||'').trim(); if(!t) return '';
+  if(/优雅|知性|文艺|复古/.test(t)) return '优雅知性';
+  if(/酷|帅|机能|街头/.test(t)) return '时尚酷感';
+  if(/休闲|日常|通勤/.test(t)) return '休闲日常';
+  if(/甜|柔和|温柔/.test(t)) return '甜美柔和';
+  return t;
+}
+function renderDiyLib(b){
+  const all = LOOKS.slice().reverse();
+  const favOnly = !!S.diyFav;
+  const styF = S.diyStyF || '';
+  let list = all.filter(l => (!favOnly || l.fav) && (!styF || diyStyNorm(l.sty)===styF));
+  const stys = [];
+  all.forEach(l=>{ const nk = diyStyNorm(l.sty); if(nk && stys.indexOf(nk)<0) stys.push(nk); });
+  b.innerHTML = `
+    <div class="dyfilt">
+      <button class="chip${styF?'':' on'}" data-act="diyfil" data-s="">全部 ${all.length}</button>
+      ${stys.slice(0,3).map(s=>`<button class="chip${styF===s?' on':''}" data-act="diyfil" data-s="${esc(s)}">${esc(s)}</button>`).join('')}
+      <button class="chip slim${favOnly?' on':''}" data-act="diyfavf">♡ 只看收藏</button>
+    </div>
+    <div class="dgrid">${list.length ? list.map(l=>{
+      const li = LOOKS.indexOf(l);
+      const its = (l.ids||[]).map(r=>itemById(r)).filter(Boolean);
+      return `<div class="dcard" data-li="${li}">
+        <div data-act="libopen" data-i="${li}">${diyCover(its)}</div>
+        <div class="dcmeta"><b>${esc(l.t||'这套')}</b><em>${its.length} 件${l.sty?' · '+esc(l.sty):''}${l.fav?' · ★':''}</em></div>
+        <div class="dcacts">
+          <button class="mini star${l.fav?' on':''}" data-act="libfav" data-i="${li}">${l.fav?'★':'☆'}</button>
+          <button class="mini" data-act="libplan" data-i="${li}">排期</button>
+          <button class="mini ghost" data-act="libdel" data-i="${li}">删</button>
+        </div>
+      </div>`;}).join('')
+      : `<div class="empty">${favOnly?'收藏夹还空着。':'这个筛选下还没有套装。'}</div>`}</div>
+    <div class="dyft"><button class="btn ghost" data-act="libnew">＋ 新建一套</button></div>
+    <p class="dyhint">轻点看详情，长按直接排期；改过的显示你存的拼贴，没改过的按预设排版铺。</p>`;
+  setTimeout(diyLibCovers, 0);
+}
+
+/* ---------- 画板拖动 / 缩放 / 旋转 ---------- */
+const soft = (v, lo, hi)=> v < lo ? lo - (lo - v) * 0.2 : (v > hi ? hi + (v - hi) * 0.2 : v);
+document.addEventListener('pointerdown', e=>{
+  let ly = e.target.closest && e.target.closest('.dlayer');
+  if(!ly || !DIY_PIN.board) return;
+  if(e.target.classList.contains('dlx')) return;
+  const bd = DIY_PIN.board;
+  let idx = +ly.dataset.i;
+  const it = bd.items[idx]; if(!it) return;
+  e.preventDefault();
+  const isScale = e.target.classList.contains('dlrs');
+  const isRot = e.target.classList.contains('dlrr');
+  /* 点哪件，哪件就提到最上层（数组末尾＝最后绘制） */
+  const wasSel = (bd.sel === idx);
+  if(idx !== bd.items.length - 1){
+    bd.items.splice(idx, 1);
+    bd.items.push(it);
+    idx = bd.items.length - 1;
+    bd.sel = idx;
+    renderDiyBody();
+    const sc0 = document.getElementById('diyCanvas');
+    ly = sc0 ? sc0.querySelector('.dlayer[data-i="' + idx + '"]') : null;
+    if(!ly) return;
+  }else if(!wasSel){
+    bd.sel = idx;
+    renderDiyBody();
+    const sc0 = document.getElementById('diyCanvas');
+    ly = sc0 ? sc0.querySelector('.dlayer[data-i="' + idx + '"]') : null;
+    if(!ly) return;
+  }
+  const sc = document.getElementById('diyCanvas');
+  if(!sc) return;
+  /* 抓住指针：手指拖出画布边界再抬起，up 也收得到，不会卡在跟手状态 */
+  try{ ly.setPointerCapture(e.pointerId); }catch(_){}
+  const rect = sc.getBoundingClientRect();
+  const sx = e.clientX, sy = e.clientY;
+  const ox = it.x, oy = it.y, ow = it.w, orot = it.rot||0;
+  const cx = rect.left + (it.x + it.w/2)*rect.width;
+  const cy = rect.top + (it.y + it.w/2)/1.3333*rect.width;
+  const a0 = Math.atan2(sy - cy, sx - cx);
+  const move = ev=>{
+    const dx = (ev.clientX - sx)/rect.width, dy = (ev.clientY - sy)/rect.width;
+    if(isScale){
+      /* 用拖拽位移的平均值，向右下放大、向左上缩小，两头对称 */
+      const d = (dx + dy) / 2 * 1.3;
+      it.w = Math.max(.10, Math.min(1.5, ow + d));
+      ly.style.width = (it.w*100).toFixed(2) + '%';
+    }else if(isRot){
+      const a = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+      it.rot = Math.round((orot + (a - a0)*180/Math.PI)/5)*5;
+      ly.style.transform = 'rotate(' + it.rot + 'deg)';
+    }else{
+      /* 边界不再是撞墙：越界只走 20%，松手再弹回 */
+      it.x = soft(ox + dx, -.3, .95);
+      it.y = soft(oy + dy, -.3, 1.3);
+      ly.style.left = (it.x*100).toFixed(2) + '%';
+      ly.style.top = (it.y/1.3333*100).toFixed(2) + '%';
+    }
+  };
+  const unbind = ()=>{
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    document.removeEventListener('pointercancel', cancel);
+  };
+  const up = ()=>{
+    unbind();
+    /* 越界了就弹回边界内（只回位，不加惯性/弹簧） */
+    const nx = Math.max(-.3, Math.min(.95, it.x));
+    const ny = Math.max(-.3, Math.min(1.3, it.y));
+    if(nx !== it.x || ny !== it.y){
+      it.x = nx; it.y = ny;
+      ly.style.transition = 'left .18s cubic-bezier(.2,.9,.3,1),top .18s cubic-bezier(.2,.9,.3,1)';
+      ly.style.left = (nx*100).toFixed(2) + '%';
+      ly.style.top = (ny/1.3333*100).toFixed(2) + '%';
+      setTimeout(()=>{ ly.style.transition = ''; }, 240);
+    }
+    DIY_PIN.boardDirty = true;
+  };
+  const cancel = ()=>{
+    /* 浏览器中途接管指针（滚动/系统手势）：回退到按下时的样子，不算改过 */
+    unbind();
+    ly.style.transition = '';
+    it.x = ox; it.y = oy; it.w = ow; it.rot = orot;
+    ly.style.left = (ox*100).toFixed(2) + '%';
+    ly.style.top = (oy/1.3333*100).toFixed(2) + '%';
+    ly.style.width = (ow*100).toFixed(2) + '%';
+    ly.style.transform = orot ? 'rotate(' + orot + 'deg)' : '';
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', cancel);
+}, {passive:false});
+
+/* ---------- 加单品：从库里再挑一件铺到画板 ---------- */
+function diyAddPanel(){
+  const bd = boardInit();
+  const on = bd.items.map(x=>x.i);
+  const fSg = S.diyAddSg || '', fCat = S.diyAddCat || '';
+  const CATS = [['','全部'],['外套','外套'],['上装','上装'],['下装','下装'],['鞋包','鞋包']];
+  const catOf2 = x=>{
+    const k = catOf(x);
+    if(k==='外套') return '外套';
+    if(['T恤','衬衫','针织','吊带'].indexOf(k)>=0) return '上装';
+    if(['裤装','裙子'].indexOf(k)>=0) return '下装';
+    return '鞋包';
+  };
+  const all = pool().filter(x=>x.img && on.indexOf(x.i)<0)
+    .filter(x=>{
+      if(fCat && catOf2(x)!==fCat) return false;
+      if(fSg){
+        const gs = fSg==='春秋' ? ['春','秋'] : [fSg];
+        if(!(seFree(x) || (x.sg||[]).some(g=>gs.indexOf(g)>=0))) return false;
+      }
+      return true;
+    }).slice(0, 80);
+  openSheet(`
+    <div class="sh-h">再加一件</div>
+    <div class="dyfilt" style="flex-wrap:wrap;overflow:visible;gap:7px;margin-bottom:9px">
+      ${[['','全部季节'],['春秋','春秋'],['春','春'],['夏','夏'],['秋','秋'],['冬','冬']].map(([v,n])=>
+        `<button class="chip slim${fSg===v?' on':''}" data-act="diyaddf" data-t="sg" data-v="${v}">${n}</button>`).join('')}
+    </div>
+    <div class="dyfilt" style="flex-wrap:wrap;overflow:visible;gap:7px;margin-bottom:11px">
+      ${CATS.map(([v,n])=>`<button class="chip slim${fCat===v?' on':''}" data-act="diyaddf" data-t="cat" data-v="${v}">${n}</button>`).join('')}
+      <em class="dmade">${all.length} 件可选</em>
+    </div>
+    <div class="dyaddgrid">
+      ${all.map(x=>`<button class="dyaddc" data-act="diyaddok" data-i="${x.i}"><span><img src="${x.img}" alt=""></span><em>${(x.n||x.c||'').slice(0,8)}</em></button>`).join('') || '<div class="empty">这个筛选下没有能加的件</div>'}
+    </div>`);
+}
+function diyReflow(bd){
+  const cells = diyBoardLayout(bd.items.length);
+  bd.items.forEach((it,idx)=>{
+    const c = cells[idx]; if(!c) return;
+    it.x=c[0]; it.y=c[1]; it.w=c[2]; it.rot=0;
+  });
+  bd.sel = Math.max(0, bd.items.length-1);
+}
+function diyAddOne(code){
+  const it = itemById(code); if(!it || !it.img) return;
+  const bd = boardInit();
+  bd.items.push({i:it.i, img:it.img, k:catOf(it), x:.16, y:.24, w:.68, rot:0, st:0});
+  diyReflow(bd);
+  DIY_PIN.board = bd;
+  closeSheet(); renderDiyBody();
+  toast('加进来了 · 拖一拖摆位置');
+}
+
+/* ---------- 存图：canvas 合成（含旋转）→ IndexedDB → LOOKS.collage ---------- */
+function diyShot(){
+  const bd = boardInit();
+  if(!bd.items.length){ toast('画布还是空的'); return; }
+  Promise.all(bd.items.map(it=>diyCut(it.img))).then(()=>diyShotNow(bd));
+}
+function diyShotNow(bd){
+  const W = 900, H = 1200;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.fillStyle = bd.bg; g.fillRect(0,0,W,H);
+  let done = 0;
+  const total = bd.items.length;
+  bd.items.forEach(it=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const box = it.w*W, cx = it.x*W + box/2, cy = it.y*W + box/2;
+      const k = Math.min(box/im.width, box/im.height);
+      const dw = im.width*k, dh = im.height*k;
+      g.save();
+      g.translate(cx, cy);
+      if(it.rot) g.rotate(it.rot*Math.PI/180);
+      g.drawImage(im, -dw/2, -dh/2, dw, dh);
+      g.restore();
+      if(++done===total) finish();
+    };
+    im.onerror = ()=>{ if(++done===total) finish(); };
+    im.src = DIY_CUT[it.img] || it.img;
+  });
+  function finish(){
+    const url = cv.toDataURL('image/jpeg', 0.85);
+    const key = 'col_' + Date.now();
+    const cur = diyCur();
+    const ids = Object.keys(cur).map(k=>cur[k]&&cur[k].i).filter(Boolean);
+    bd.items.forEach(x=>{ if(ids.indexOf(x.i)<0) ids.push(x.i); });
+    const sorted = ids.slice().sort().join(',');
+    /* 从「存这一套」进来的：覆盖那一条，不新增记录 */
+    let li = (bd.editLook != null && LOOKS[bd.editLook]) ? bd.editLook : LOOKS.findIndex(l=>(l.ids||[]).slice().sort().join(',')===sorted);
+    if(li<0){
+      LOOKS.push({t:todayStr().slice(5)+' DIY 拼贴', ids:ids, sty:bd.sty||'', src:'拼贴', at:Date.now(), fav:1});
+      li = LOOKS.length-1;
+    }else{
+      LOOKS[li].ids = ids.slice();
+      LOOKS[li].fav = 1;
+      if(bd.sty) LOOKS[li].sty = bd.sty;
+    }
+    bd.editLook = null;
+    DIY_PIN.editLook = null;
+    if(bd.sg) LOOKS[li].sgv = bd.sg;
+    LOOKS[li].collage = {key:key, w:9, h:12, at:Date.now()};
+    const ok = saveLooks();
+    Promise.resolve().then(()=>idbPut(key, url)).then(()=>{
+      if(!ok) toast('拼图存下了，但套装列表没写进本地');
+      else toast('存好一张 · 已进收藏夹');
+      S.diyTab = 'lib'; renderDiy();
+    }).catch(()=>toast('拼图没存进手机仓库'));
+  }
+}
+
+/* ---------- 骰子：把没钉住的行按推荐重新配一套（钉住的行当锚点）---------- */
+function diyClFam(v){
+  const t = (v||'') + '';
+  if(!t) return '';
+  if(/黑|炭/.test(t)) return '黑';
+  if(/灰|银/.test(t)) return '灰';
+  if(/白|米|奶|杏|象牙|燕麦/.test(t)) return '浅';
+  if(/驼|棕|咖|卡其|褐|焦糖/.test(t)) return '棕';
+  if(/红|橘|橙|黄|金/.test(t)) return '暖';
+  if(/蓝|绿|青|紫/.test(t)) return '冷';
+  if(/粉/.test(t)) return '粉';
+  return '';
+}
+function diyRoll(){
+  const cur = diyCur();
+  const anchorSty = {}, anchorCl = {};
+  DIY_PROPS.forEach(p=>{
+    if(!DIY_PIN.pin[p.key]) return;
+    const it = cur[p.key]; if(!it) return;
+    [sty1Of(it), sty2Of(it)].forEach(v=>{ if(v) anchorSty[v]=1; });
+    const cf = diyClFam(it.cl); if(cf) anchorCl[cf]=1;
+  });
+  const tags = lookTags();
+  const NEUT = {黑:1, 灰:1, 浅:1};   /* 中性色互搭的桥 */
+  let moved = 0;
+  DIY_PROPS.forEach(p=>{
+    if(DIY_PIN.pin[p.key]) return;
+    const all = diyPool(p.cats);
+    if(all.length < 2) return;
+    const curId = cur[p.key] && cur[p.key].i;
+    const scored = all.filter(x=>x.i!==curId).map(x=>{
+      let sc = 0;
+      if(sty1Of(x) in anchorSty) sc += 4;
+      else if(sty2Of(x) in anchorSty) sc += 2;
+      (x.se||[]).forEach(g=>{ if(tags.indexOf(g)>=0) sc += 1.6; });
+      /* 跟钉住的件颜色搭得上：同色系 +1.6，中性色之间 +1.2 */
+      const cf = diyClFam(x.cl);
+      if(cf && anchorCl[cf]) sc += 1.6;
+      else if(cf && NEUT[cf] && Object.keys(anchorCl).some(k=>NEUT[k])) sc += 1.2;
+      const wv = Number(x.w);
+      if(isFinite(wv)) sc += Math.min(3, wv*0.4);
+      if(x.s==='后悔'||x.s==='不喜欢') sc -= 2.5;
+      return {sc, x};
+    }).sort((a,b)=>b.sc-a.sc);
+    if(!scored.length) return;
+    /* 前 3 名里带一点随机，避免每次点都固定跳到同一件 */
+    const top = scored.slice(0, 3);
+    const r = Math.random();
+    let pick = top[0];
+    if(top.length > 1 && r > 0.62) pick = top[1];
+    if(top.length > 2 && r > 0.88) pick = top[2];
+    const best = pick.x;
+    const idx = all.findIndex(a=>a.i===best.i);
+    if(idx>=0){ DIY_PIN.idx[p.key] = idx; moved++; }
+  });
+  if(DIY_PIN.board) DIY_PIN.board = null;
+  DIY_PIN.scroll = null;
+  DIY_PIN.scrollReset = true;
+  renderDiyBody();
+  toast(moved ? ('重新配了 ' + moved + ' 行' + (Object.keys(anchorSty).length?' · 钉住的没动':'')) : '这行没有可换的件');
+}
+
+/* ---------- 预设封面模板（D 式）：四角错落，1:1，白底 ---------- */
+function diyTplCanvas(its, cb){
+  const N = 1024;
+  const slots = its.length >= 4 ? [[0.02,0.02,0.47,0.47],[0.51,0.03,0.47,0.47],[0.03,0.45,0.45,0.53],[0.52,0.50,0.44,0.48]]
+    : its.length === 3 ? [[0.02,0.03,0.48,0.48],[0.51,0.04,0.47,0.47],[0.06,0.45,0.88,0.52]]
+    : its.length === 2 ? [[0.01,0.07,0.48,0.86],[0.51,0.07,0.48,0.86]]
+    : [[0.10,0.10,0.80,0.80]];
+  const cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, N, N);
+  let left = Math.min(its.length, 4), done = false;
+  const finish = ()=>{ if(done) return; done = true; try{ cb(cv.toDataURL('image/jpeg', 0.86)); }catch(_){ cb(''); } };
+  if(!left){ finish(); return; }
+  its.slice(0, 4).forEach((it, i)=>{
+    const s = slots[i] || slots[slots.length - 1];
+    const bx = s[0]*N, by = s[1]*N, bw = s[2]*N, bh = s[3]*N;
+    const im = new Image();
+    im.onload = ()=>{
+      const k = Math.min(bw/im.width, bh/im.height);
+      const w = im.width*k, h = im.height*k;
+      g.drawImage(im, bx + (bw - w)/2, by + (bh - h)/2, w, h);
+      if(--left === 0) finish();
+    };
+    im.onerror = ()=>{ if(--left === 0) finish(); };
+    im.src = DIY_CUT[it.img] || it.img;
+  });
+}
+function diyTplCover(its, cb){
+  diyTplCanvas(its, url=>{
+    if(!url){ cb(''); return; }
+    const key = 'tpl_' + Date.now();
+    Promise.resolve().then(()=>idbPut(key, url)).then(()=>cb(key)).catch(()=>cb(''));
+  });
+}
+
+/* ---------- 存这一套：先存档（带预设封面）→ 再进画板继续拼 ---------- */
+function diySaveLook(){
+  const cur = diyCur();
+  const ids = Object.keys(cur).map(k=>cur[k]&&cur[k].i).filter(Boolean);
+  if(ids.length < 2){ toast('至少两件才能存成一套'); return; }
+  const sorted = ids.slice().sort().join(',');
+  if(LOOKS.some(l=>(l.ids||[]).slice().sort().join(',')===sorted)){ toast('穿搭库里已有这套'); return; }
+  const an = cur['上装'] || cur['下装'] || cur['外套'] || {};
+  const its = DIY_PROPS.map(p=>cur[p.key]).filter(Boolean);
+  LOOKS.push({t:todayStr().slice(5)+' DIY 手滑', ids:ids, sty:(sty1Of(an)||''), src:'手滑', at:Date.now()});
+  const li = LOOKS.length - 1;
+  if(!saveLooks()){ LOOKS.pop(); toast('没存进去：手机本地空间满了'); return; }
+  /* 预设封面异步补上，不挡她进画板 */
+  diyTplCover(its, key=>{
+    if(!key || !LOOKS[li]) return;
+    LOOKS[li].tcov = {key:key, w:1, h:1, at:Date.now()};
+    saveLooks();
+  });
+  DIY_PIN.editLook = li;
+  diyBoardFrom(ids, {sty:sty1Of(an)||'', editLook:li});
+  toast('已存进收藏夹 · 要改就在画板上改，存这张会覆盖它');
+  S.diyTab = 'board'; renderDiy();
+}
+
+/* 我的套装卡面：有拼贴就用拼贴，没有就结构位拼贴 */
+function diyLibCovers(){
+  (LOOKS||[]).forEach(l=>{
+    const kk = (l.collage && l.collage.key) || (l.tcov && l.tcov.key) || '';
+    if(!kk) return;
+    const isTpl = !(l.collage && l.collage.key);
+    idbGet(kk).then(url=>{
+      if(!url) return;
+      const cards = document.querySelectorAll('.dcard');
+      cards.forEach(c=>{
+        const li = +c.dataset.li;
+        if(LOOKS[li] !== l) return;
+        const cov = c.querySelector('.dcov');
+        if(cov) cov.innerHTML = '<img src="'+url+'" alt="" style="width:100%;height:100%;object-fit:'+(isTpl?'cover':'cover')+'">';
+      });
+    }).catch(()=>{});
+  });
 }
 
 /* ===== 60_buy.js · 买不买：待购清单与深度决策 ===== */
@@ -3045,7 +4610,7 @@ if(WISH_BASE_ON){
       rid: b.rid,
       nm: b.nm, cat: b.cat, cl: b.cl, mt: b.mt, url: b.url || '',
       price: b.price, times: b.times, why: b.why,
-      st: b.st, dt: b.dt,
+      st: b.st, dt: b.dt, bg: b.bg || '',
       inspT: b.inspT || o.inspT || '',
       inspPh: b.inspPh || o.inspPh || '',
       ph: o.ph || '',
@@ -3115,10 +4680,47 @@ function wishLinkInsp(w, it){
   return true;
 }
 function wishLive(){ return WISH.filter(w=>!(w.st==='已买'||w.st==='不买'||w.st==='放弃')); }
-function wishDone(){ return WISH.filter(w=>w.st==='已买'||w.st==='不买'||w.st==='放弃'); }
+/* 2026-12-26：她实机的收纳盒里有重复条目（历史多次录入/回写留下的），
+   而且同一件会既挂在「已买」又挂在「没买」。渲染前按名称归一收一次：
+   同一件只留"最终定论"——已买 > 不买 > 放弃，同状态取最新 dt。原始数据不动，只影响展示。 */
+function wishKeyOf(w){
+  return String((w && (w.nm || w.n || '')) || '').replace(/[\s　]+/g,'').replace(/[（）()【】\[\]·,，。;；:：]/g,'').toLowerCase();
+}
+function wishDone(){
+  const raw = WISH.filter(w=>w.st==='已买'||w.st==='不买'||w.st==='放弃');
+  const RANK = {'已买':0,'不买':1,'放弃':2};
+  const map = new Map();
+  raw.forEach(w=>{
+    const k = wishKeyOf(w) || ('#'+String(w.id||''));
+    const prev = map.get(k);
+    if(!prev){ map.set(k, w); return; }
+    const pr = RANK[prev.st], nr = RANK[w.st];
+    if((nr===undefined?9:nr) <= (pr===undefined?9:pr)) map.set(k, w);
+  });
+  raw.forEach(w=>{ /* 已买的永远优先于没买的那条 */
+    const k = wishKeyOf(w);
+    const cur = map.get(k);
+    if(w.st==='已买' && cur && cur.st!=='已买') map.set(k, w);
+  });
+  return [...map.values()];
+}
 
 /* ---------- 待购清单 v2：临时规划在前、年度规划在后 ---------- */
-function wishIsTemp(w){ return !!(w && (wishInspList(w).length || (w.inspT && String(w.inspT).trim()))); }
+/* 年度规划 = 预算位落在 12 格里；待定 / 计划外 / 空 一律算临时规划。
+   2026-12-26 按她的话改：年度清单只放她与我逐格定下来的那 20 件，不许有杂音。
+   没有 bg 的（本机手加、还没进 Base）退回旧规则：有灵感来源算临时。 */
+const GRID_SLOTS=['夏·外套','夏·上装','夏·下装','夏·连衣裙','春秋·外套','春秋·上装','春秋·下装','冬·外套','冬·上装','冬·下装'];
+function wishGridOf(w){ return String((w && (w.bg || w['预算位'])) || '').trim(); }
+function wishIsTemp(w){
+  if(!w) return true;
+  const bg = wishGridOf(w);
+  if(bg) return GRID_SLOTS.indexOf(bg) < 0;
+  /* Base 已接管待购清单：没有预算位 = 没进 12 格 = 临时（本地孤儿老数据也走这条，别再混进年度） */
+  if(typeof WISH_BASE_ON!=='undefined' && WISH_BASE_ON) return true;
+  return !!(wishInspList(w).length || (w.inspT && String(w.inspT).trim()));
+}
+const WSEASONS = ['夏','春秋','冬'];
+function wishSeasonOf(w){ const bg = wishGridOf(w); if(!bg) return ''; const p = String(bg).split('·')[0]; return WSEASONS.indexOf(p)>=0 ? p : ''; }
 function wishDays(w){
   const t = w && w.dt ? Date.parse(w.dt) : NaN;
   if(isNaN(t)) return 0;
@@ -3160,10 +4762,82 @@ function wlBoxRow(w, kind){
   const tag = kind==='buy'
     ? `<span class="tagx buy">已买${w.price?' ¥'+esc(String(w.price)):''}</span>`
     : `<span class="tagx no">${esc(w.st||'不买')}</span>`;
-  return `<div class="wrow2" data-act="wishopen" data-i="${i}">
-    <span class="wcv" style="width:36px;height:36px;flex:0 0 36px;font-size:11px">${esc((w.cat||'待').slice(0,1))}</span>
-    <div class="t"><b>${esc(w.nm||'未命名')}</b><i>${esc(why||sub)}</i></div>
-    ${tag}</div>`;
+  let lk = '';
+  if(w.link){ const it = itemById(w.link); if(it) lk = `<span class="lnk">↔ ${esc(it.c)} ${esc((it.n||'').slice(0,12))}</span>`; }
+  /* 左滑露出「关联 / 删除」，行本身照旧点开详情 */
+  return `<div class="wslide">
+    <div class="wacts">
+      <button class="wa lk${w.link?' on':''}" data-act="wboxlink" data-i="${i}">${w.link?'改挂':'关联'}</button>
+      <button class="wa del" data-act="wdel" data-i="${i}">删除</button>
+    </div>
+    <div class="wrow2" data-act="wishopen" data-i="${i}">
+      <span class="wcv" style="width:36px;height:36px;flex:0 0 36px;font-size:11px">${esc((w.cat||'待').slice(0,1))}</span>
+      <div class="t"><b>${esc(w.nm||'未命名')}</b><i>${esc(why||sub)}</i>${lk}</div>
+      ${tag}</div>
+  </div>`;
+}
+
+/* ---------------- 收纳盒行：微信式左滑 ---------------- */
+function closeWSlides(except){
+  document.querySelectorAll('.wslide.open').forEach(el=>{
+    if(except && el === except) return;
+    el.classList.remove('open');
+    const row = el.querySelector('.wrow2');
+    if(row) row.style.transform = '';
+  });
+}
+function bindWishSlide(){
+  document.querySelectorAll('.wslide').forEach(el=>{
+    if(el._wsl) return; el._wsl = 1;
+    const W = 118;
+    let x0 = 0, y0 = 0, dx = 0, lock = null;
+    el.addEventListener('touchstart', e=>{
+      const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; lock = null;
+    }, { passive:true });
+    el.addEventListener('touchmove', e=>{
+      const t = e.touches[0]; const mx = t.clientX - x0, my = t.clientY - y0;
+      if(lock === null && (Math.abs(mx) > 7 || Math.abs(my) > 7)) lock = Math.abs(mx) > Math.abs(my) + 2 ? 'h' : 'v';
+      if(lock !== 'h') return;
+      if(e.cancelable) e.preventDefault();
+      dx = Math.max(-W, Math.min(0, mx));
+      const row = el.querySelector('.wrow2');
+      /* 拖动阶段不许带 transition，否则行比手指慢 .18s；松手再恢复，弹回才有动画 */
+      if(row && row.style.transition !== 'none') row.style.transition = 'none';
+      if(row) row.style.transform = 'translateX(' + dx + 'px)';
+      el.classList.toggle('open', dx < -46);
+    }, { passive:false });
+    const fin = ()=>{
+      const row = el.querySelector('.wrow2');
+      const open = dx < -46;
+      if(row){ row.style.transition = ''; row.style.transform = open ? 'translateX(-' + W + 'px)' : ''; }
+      el.classList.toggle('open', open);
+      if(open) closeWSlides(el);
+    };
+    el.addEventListener('touchend', fin);
+    el.addEventListener('touchcancel', fin);
+  });
+}
+/* 左滑打开时点行内容，不要顺带打开详情，只把它收回去 */
+document.addEventListener('click', e=>{
+  const s = e.target && e.target.closest ? e.target.closest('.wslide.open') : null;
+  if(s && !e.target.closest('.wa')){ e.preventDefault(); e.stopPropagation(); closeWSlides(); }
+}, true);
+
+var WDEL = lsGet('wardrobe_wish_del_v1', []);  /* 收纳盒删除墓碑：导出/回写时按它删 Base 对应记录，否则下次同步会复活 */
+function wishDel(i){
+  const w = WISH[i]; if(!w) return;
+  if(!confirm('从这份清单里删掉「' + (w.nm||'这条') + '」？衣橱里的单品不受影响。')) return;
+  WDEL.unshift({id:w.id||'', rid:w.rid||w._base||'', nm:w.nm||'', at:todayStr()});
+  lsSet('wardrobe_wish_del_v1', WDEL);
+  WISH.splice(i, 1);
+  saveWish();
+  toast('已删掉这条');
+  openWishBox();
+}
+function openWishLink(i){
+  S.wLinkIdx = i;
+  closeWSlides();
+  openPicker('wlink');
 }
 
 function renderDecide(){
@@ -3173,8 +4847,18 @@ function renderDecide(){
   const tab = S.wtab || 'temp';
   if(!Array.isArray(S.wcf)) S.wcf = [];
   const cf = S.wcf;
-  const pool = tab==='temp' ? temps : years;
-  const shown = cf.length ? pool.filter(w=>cf.includes(w.cat)) : pool.slice();
+  const ss = S.wss || 'all';
+  let poolAll = tab==='temp' ? temps : years;
+  let pool = ss==='all' ? poolAll : poolAll.filter(w=> ss==='none' ? !wishSeasonOf(w) : wishSeasonOf(w)===ss);
+  let shown = cf.length ? pool.filter(w=>cf.includes(w.cat)) : pool.slice();
+  /* 自愈：有筛选却一件都不剩（多半是上次留下的隐形筛选），直接把它清掉，别让清单看起来空了 */
+  if(!shown.length && poolAll.length){
+    S.wcf = []; S.wss = 'all';
+    pool = poolAll; shown = poolAll.slice();
+    toast('原来的筛选把清单筛空了，已帮你清掉');
+  }
+  const ssCnt = {all:poolAll.length, none:poolAll.filter(w=>!wishSeasonOf(w)).length};
+  WSEASONS.forEach(k=>{ ssCnt[k] = poolAll.filter(w=>wishSeasonOf(w)===k).length; });
 
   const normal=[], dust=[], deep=[];
   shown.forEach(w=>{
@@ -3195,7 +4879,8 @@ function renderDecide(){
   const decs = DEC.slice().sort((x,y)=>(y.dt||'').localeCompare(x.dt||''));
 
   b.innerHTML = `
-    <div class="insp-top"><div><span class="t">待购清单</span><span class="m">${live.length} 件想买</span></div></div>
+    <div class="insp-top"><div><span class="t">待购清单</span><span class="m">${live.length} 件想买</span></div>
+      ${done.length?`<button class="boxchip" data-act="wboxopen"><span class="bxi">▣</span><span class="bxt"><b>收纳盒</b><em>${done.length} 件</em></span></button>`:''}</div>
     <div class="wtabs">
       <button class="wtab${tab==='temp'?' on':''}" data-act="wtabs" data-s="temp">临时规划 <b>${temps.length}</b></button>
       <button class="wtab${tab==='year'?' on':''}" data-act="wtabs" data-s="year">年度规划 <b>${years.length}</b></button>
@@ -3203,6 +4888,12 @@ function renderDecide(){
     ${cats.length>1?`<div class="wcf">
       <button class="${cf.length?'':'on'}" data-act="wcft" data-c="__all">全部</button>
       ${cats.map(c=>`<button class="${cf.includes(c)?'on':''}" data-act="wcft" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+    </div>`:''}
+    ${WSEASONS.some(k=>ssCnt[k]>0)?`<div class="wssh"><span class="lab">季</span><button class="wssb${ss!=='all'?' on':''}" data-act="wssopen">${ss==='all'?'全部':(ss==='none'?'没定季':ss)}<em>▾</em></button></div>`:'<div style="height:4px"></div>'}
+    ${S.wsOpen?`<div class="wssrow">
+      <button class="${ss==='all'?'on':''}" data-act="wsst" data-s="all">全部 <b>${ssCnt.all}</b></button>
+      ${WSEASONS.map(k=>`<button class="${ss===k?'on':''}" data-act="wsst" data-s="${k}">${k} <b>${ssCnt[k]}</b></button>`).join('')}
+      ${ssCnt.none?`<button class="${ss==='none'?'on':''}" data-act="wsst" data-s="none">没定季 <b>${ssCnt.none}</b></button>`:''}
     </div>`:''}
     <div class="wsum">
       <span><b>${shown.length}</b> 件</span>
@@ -3214,17 +4905,6 @@ function renderDecide(){
       : `<div class="empty">${tab==='temp'?'灵感本里看到「就差这一件」的，点进来会挂在这儿。':'还没定年度要买什么。<br>定了的会长期挂在这儿，跨年不催。'}</div>`}
     ${deep.length?`<details class="wfold"><summary><span>落灰区 <b>${deep.length} 件</b> · 都超 60 天没动</span><span>▾</span></summary>
       <div class="bd">${deep.map(wlCard).join('')}</div></details>`:''}
-    ${done.length?`<details class="wbox"><summary><span>收纳盒 ${done.length}</span><span class="dd">已买 ${bought.length} · 没买 ${rejected.length}</span></summary>
-      <div class="wboxin">
-        ${bought.length?`<div class="wsub">买了的 ${bought.length}</div>${bought.map(w=>wlBoxRow(w,'buy')).join('')}`:''}
-        ${rejected.length?`<div class="wsub">没买的 ${rejected.length}</div>${rejected.map(w=>wlBoxRow(w,'no')).join('')}`:''}
-        ${decs.length?`<div class="wsub">决策记录 ${decs.length} 条</div>
-        <div class="dlist">${decs.map((d,i)=>`
-          <div class="drow2" data-act="decopen" data-i="${i}">
-            <div class="dtx2"><b>${esc(d.nm||'未命名')}</b><span>${esc(d.dt||'')}${d.cost?' · 单次 ¥'+d.cost:''}${d.sets!=null?' · 能搭 '+d.sets+' 套':''}</span>${d.note?`<span class="dnote-in">${esc(d.note)}</span>`:''}</div>
-            <span class="vb ${esc(d.tone||'mid')}">${esc(d.concl||'—')}</span>
-          </div>`).join('')}</div>`:''}
-      </div></details>`:''}
     <div style="height:76px"></div>
     <div class="wfab"><button data-act="wishadd">＋ 加一件</button></div>`;
 }
@@ -3393,31 +5073,31 @@ function openDecDetail(i){
 const NEUT_CL = /黑|白|灰|米|驼|棕|卡其|裸|藏青|咖|银/;
 function isNeut(c){ return NEUT_CL.test(String(c||'')); }
 function matOf(x){ const m=x&&x.m; return Array.isArray(m)?(m[0]||''):(m||''); }
-function lookWhy(lk){
-  const cols=[...new Set(lk.map(p=>String(p.cl||'').trim()).filter(Boolean))];
-  const neut=cols.filter(isNeut), acc=cols.filter(c=>!isNeut(c));
-  const mats=[...new Set(lk.map(matOf).filter(Boolean))];
-  const coat=lk.some(p=>p.label==='外套');
-  const a = acc.length
-    ? `主线是${neut.length?neut.join('、'):'中性色'}，${acc.join('、')}做那一点跳色`
-    : '整体同一色系，靠深浅和材质分层';
-  const b = mats.length>1? `材质上 ${mats.slice(0,3).join('／')} 有反差，不会糊成一片` : (mats[0]?`全身以${mats[0]}为主，胜在干净`:'');
-  const c = coat? '有外套压着，5–12℃ 能穿' : '没有外套，适合室内或 15℃ 以上';
-  return [a,b,c].filter(Boolean).join('；')+'。';
+function lookReason(lk){
+  /* 只用能说得出依据的话：规则命中 / 打卡共现 / 明度差 / 唯一跳色 / 材质反差。
+     一条依据都说不出来就不写（需求18 第七节：宁可没有解说，不要模板套话）。 */
+  const ev = lookEv(lk);
+  return ev.length ? ev.slice(0,3).join('；')+'。' : '';
 }
 function partWhy(p,lk){
+  const it = itemById(p.i) || {};
   const bits=[];
   if(p.i===S.anchor) bits.push('这套从它出发');
-  const role={外套:'管温度、压轮廓',上装:'定上半身气质',下装:'定腿长',配件:'收尾'}[p.label];
-  if(role) bits.push(role);
-  const neutN=lk.filter(q=>isNeut(q.cl)).length;
-  if(isNeut(p.cl)){ if(neutN<3) bits.push('中性色托底'); }
-  else if(p.cl) bits.push(p.cl+'色当亮点');
-  if(isNew(p)) bits.push('刚入的新件');
-  else if(wearCnt(p)<=1) bits.push('平时穿得少，正好用起来');
-  else bits.push('常穿的，不会出错');
+  const w = Number(p.w||0), s = p.s||it.s||'';
+  if(w>0) bits.push('穿过 '+w+' 次'); else bits.push('一次没穿过');
+  if(s==='喜欢') bits.push('标了喜欢');
+  const se = (p.se||it.se||[]).filter(Boolean);
+  if(se.length) bits.push(se.slice(0,2).join('／'));
+  const cl = String(p.cl||it.cl||'');
+  if(cl){
+    if(isNeut(cl)) bits.push('中性色，不抢');
+    else { const accs = lk.filter(q=>!isNeut(q.cl)); if(accs.length===1) bits.push(cl+'，这套里唯一一处色'); else bits.push(cl); }
+  }
+  const m = matOf(it) || matOf(p);
+  if(m) bits.push('材质 '+m);
   return bits.join('，');
 }
+
 function lookDiffNote(looks){
   if(looks.length<2) return '';
   const common=looks[0].filter(p=>looks.every(l=>l.some(q=>q.i===p.i))).map(p=>p.c);
@@ -3434,12 +5114,41 @@ function renderLooks(){
   const note=lookDiffNote(S.looks);
   return (note?`<div class="lnote">${esc(note)}</div>`:'') + S.looks.map((lk,i)=>`
     <div class="look">
-      <div class="lt"><b>方案 ${['一','二','三'][i]}</b><em>${lk.length} 件 · ${esc((S.lSty||[]).slice(0,2).join('＋')||'基础')} · ${esc(S.lSg||curSeason())}</em></div>
+      <div class="lt"><b>方案 ${['一','二','三'][i]}</b><em>${lk.length} 件 · ${recoIsChu()?'出彩 · 压箱底':'日常 · 常穿'}</em></div>
       <div class="lookrow">${lk.map(p=>`<div class="lk" data-act="item" data-r="${p.i}">${pic(p,'')}${p.s==='喜欢'?FAVICON:''}<span class="c"${p.i===S.anchor?' style="color:#8A8A8A;font-weight:600"':''}>${esc(p.c)}${p.i===S.anchor?' 主角':''}</span></div>`).join('')}</div>
-      <p class="lwhy">${esc(lookWhy(lk))}</p>
+      ${lookReason(lk)?`<p class="lwhy">${esc(lookReason(lk))}</p>`:''}
       ${S.lookMode==='item'?`<div class="lookacts"><button class="mini ghost libsave" data-act="savelook" data-n="${i}">存进穿搭库</button><button class="mini ghost" data-act="lookplanday" data-n="${i}">排进这周</button></div>`:''}
       <div class="lpl">${lk.map(p=>`<div class="lprow"><b>${esc(p.label)}</b><span>${esc(p.c)} · ${esc((p.n||'').slice(0,12))}</span><em>${esc(partWhy(p,lk))}</em></div>`).join('')}</div>
     </div>`).join('');
+}
+
+
+/* 收纳盒内容：从页面底部折叠体挪出来，做成右上角一个小格，点开看全量 */
+function wishBoxInner(){
+  const done = wishDone();
+  const bought = done.filter(w=>w.st==='已买');
+  const rejected = done.filter(w=>w.st==='不买'||w.st==='放弃');
+  const decs = DEC.slice().sort((x,y)=>(y.dt||'').localeCompare(x.dt||''));
+  return `${bought.length?`<div class="wsub">买了的 ${bought.length}</div>${bought.map(w=>wlBoxRow(w,'buy')).join('')}`:''}
+        ${rejected.length?`<div class="wsub">没买的 ${rejected.length}</div>${rejected.map(w=>wlBoxRow(w,'no')).join('')}`:''}
+        ${decs.length?`<div class="wsub">决策记录 ${decs.length} 条</div>
+        <div class="dlist">${decs.map((d,i)=>`
+          <div class="drow2" data-act="decopen" data-i="${i}">
+            <div class="dtx2"><b>${esc(d.nm||'未命名')}</b><span>${esc(d.dt||'')}${d.cost?' · 单次 ¥'+d.cost:''}${d.sets!=null?' · 能搭 '+d.sets+' 套':''}</span>${d.note?`<span class="dnote-in">${esc(d.note)}</span>`:''}</div>
+            <span class="vb ${esc(d.tone||'mid')}">${esc(d.concl||'—')}</span>
+          </div>`).join('')}</div>`:''}`;
+}
+function openWishBox(){
+  const done = wishDone();
+  const bought = done.filter(w=>w.st==='已买').length;
+  const rejected = done.filter(w=>w.st==='不买'||w.st==='放弃').length;
+  openSheet(`<div class="sh-grab"><i></i></div><div class="sh-body">
+    <div class="sec-title" style="margin-top:2px"><span class="t">收纳盒</span><span class="m">已买 ${bought} · 没买 ${rejected}</span></div>
+    <div class="wboxin">${wishBoxInner()}</div>
+    <div style="height:12px"></div>
+    <div class="hint">想删掉重复的、或者把买了的和衣橱里的那件挂上，在行上向左划一下。</div>
+    <div style="height:16px"></div></div>`);
+  bindWishSlide();
 }
 
 /* ===== 70_me.js · 「我」页面 ===== */
@@ -3870,7 +5579,9 @@ function stSeasons(){
   if(!Array.isArray(v)) v = S.stSeason ? [S.stSeason] : [];
   return SE_ORDER.filter(x=>v.includes(x));
 }
-const SCOL=['#1A1A1A','#5A5A5A','#8A8A8A','#B0B0B0','#CCCCCC','#E2E2E2'];
+/* 彩色色板（她定的方案 C「低饱和复古」）：铁锈/驼/橄榄/灰蓝/梅/暖灰。
+   钱流向哪 与 衣柜结构分段 共用一套，顺序取色，跨块同位置同色。 */
+const SCOL=['#8C4A32','#B08A63','#6F7444','#4E6E7C','#5F3A46','#A79E92'];
 /* season 支持数组：多选时按「满足任一选中季节」计入（不是要求同时满足）。
    传空数组 = 全部季节，此时不按季节过滤，没标季节的件也会进来。 */
 function structOf(y,season){
@@ -4014,6 +5725,48 @@ function annotPendHTML(){
 }
 
 /* ===== 81_report.js · 分析报告 ===== */
+/* 排期风格开关（设置区）：勾哪几个，AI 排期只排这几个（2026-12-26 她要求） */
+function planStyHTML(){
+  const on = pstyOn(), all = pstyAll();
+  const onList = all.filter(c=>on.indexOf(c.k)>=0);
+  const offN = all.length - onList.length;
+  const nm = onList.map(c=>c.k);
+  const shown = nm.length>4 ? (nm.slice(0,4).join(' · ')+' ＋'+(nm.length-4)) : nm.join(' · ');
+  const summ = nm.length ? ('只排这 '+nm.length+' 个：'+shown) : '还没勾，排期会空着';
+  const head = '<div class="psrow" data-act="pstfold">'
+    +'<div class="l"><b>排期风格</b><i>'+esc(summ)+'</i></div>'
+    +'<div class="ar">'+(S.psOpen?'⌃':'›')+'</div></div>';
+  if(!S.psOpen) return '<div class="pstybox fold">'+head+'</div>';
+  const chips = onList.map(c=>{
+    const st = planStyStat(c.k);
+    return '<button class="psch on" data-act="pstytog" data-s="'+esc(c.k)+'">'
+      +'<div class="pt"><b>'+esc(c.k)+'</b><em class="px">×</em></div><i>'+st.n+' 件 · '+(st.why||('能配 '+st.days+' 套'))+'</i></button>';
+  }).join('');
+  return '<div class="pstybox">'+head
+    +'<div class="pschips">'+(chips||'<span class="psnone">还没勾任何标签</span>')+'</div>'
+    +'<button class="psadd" data-act="pstsheet">＋ 加标签'+(offN?('　还有 '+offN+' 个没勾'):'')+'</button>'
+    +'</div>';
+}
+/* 弹窗：全量可选标签（主风格 7 + 标签管理里打过 1 件以上的自定义标签） */
+function planStySheetHTML(){
+  const on = pstyOn(), all = pstyAll();
+  const main = all.filter(c=>!c.ex), mine = all.filter(c=>c.ex);
+  const row = c=>{
+    const st = planStyStat(c.k), is = on.indexOf(c.k)>=0;
+    return '<div class="psr" data-act="pstytogs" data-s="'+esc(c.k)+'">'
+      +'<div class="l"><b>'+esc(c.k)+'</b><i>'+st.n+' 件 · '+(st.why||('能配 '+st.days+' 套'))+'</i></div>'
+      +'<div class="psw'+(is?' on':'')+'"><span></span></div></div>';
+  };
+  return '<div class="sec-title" style="margin-top:2px"><span class="t">排期用哪些标签</span><span class="m">勾上才排</span></div>'
+    +'<p class="hint">跟「标签管理」是同一套标签：你在那边新建的，只要打过 1 件衣服就会出现在「我的标签」里。</p>'
+    +'<div class="psgrp"><b>主风格</b><span>'+main.length+' 个</span></div>'
+    +main.map(row).join('')
+    +(mine.length ? '<div class="psgrp"><b>我的标签</b><span>打过 1 件以上的</span></div>'+mine.map(row).join('') : '')
+    +'<div style="height:10px"></div>'
+    +'<button class="btn" data-act="pstsheetok">好，就这 '+on.length+' 个</button>'
+    +'<button class="btn ghost" data-act="pstsheetnew" style="margin-top:8px">新建标签 → 去标签管理</button>';
+}
+
 /* ---------- 分析：报告 ---------- */
 function rateOf(arr){ const ok=arr.filter(x=>['喜欢','不错'].includes(x.s)).length, e=arr.filter(x=>x.s).length; return e?Math.round(ok/e*100):null; }
 function renderReport(){
@@ -4188,7 +5941,7 @@ function renderMe(){
     </div>
     <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px">
       <div class="shead"><b>钱流向哪</b><span>${sy==='ALL'?'全部年份':'只算当年买入'}</span></div>
-      ${SP.flow.length?SP.flow.map(f=>`<div class="frow"><span class="fn">${f.g}</span><div class="ft"><i style="width:${Math.round(f.p/flowMax*100)}%"></i></div><span class="fv">¥${f.p.toLocaleString('zh-CN')}</span><span class="fc">${f.n} 件</span></div>`).join(''):'<div class="hint" style="margin:0">这个年份没有记录。</div>'}
+      ${SP.flow.length?SP.flow.map((f,fi)=>`<div class="frow"><span class="fn">${f.g}</span><div class="ft"><i style="width:${Math.round(f.p/flowMax*100)}%;background:${SCOL[fi%6]}"></i></div><span class="fv">¥${f.p.toLocaleString('zh-CN')}</span><span class="fc">${f.n} 件</span></div>`).join(''):'<div class="hint" style="margin:0">这个年份没有记录。</div>'}
     </div>
 
     <div class="sec-title"><span class="t">衣柜结构</span><span class="m">${ypHTML('st')}</span></div>
@@ -4231,6 +5984,7 @@ function renderMe(){
 
     <div class="sec-title"><span class="t">设置</span><span class="m">全局生效</span></div>
     ${annotPendHTML()}
+    ${planStyHTML()}
     <div class="setrow" data-act="tagsopen" style="margin-top:10px"><div><b>标签管理</b><span>品类 · 风格 · 场景，改一次全 App 跟着变</span></div><i>›</i></div>
 
     ${fold('dead','已淘汰', dead.length+' 件', (()=>{
@@ -4286,14 +6040,18 @@ function renderMe(){
    - 不跨年对比：不再出现去年的数。 */
 
 const BUD_TOTAL = 15000;
-const LS_BUD = 'wardrobe_bud_amt_v2';
+/* 2026-12-26 升 v4：v3 里存的是 8,511 口径的旧覆盖值（含她手动加过的额度），
+   本轮预算口径重算后默认值变了，升 key 让旧覆盖失效回落到新默认。
+   用户 2026-12-26 确认：抛开历史 8,511，按现行算法重算并上线 */
+const LS_BUD = 'wardrobe_bud_amt_v4';
 
-/* 2027 定稿四类（原 12 格按季糅成全年，季节维度本轮不上） */
+/* 2027 定稿四类：一律等于下方 BUD_SEASON 三季之和，禁止单独改，
+   改就改 BUD_SEASON（口径见 83_year.js 的 YR_GRID_AMT，9,264 版） */
 const BUD_PLAN = [
-  { k:'外套',  amt:4295, want:5, ks:['外套','开衫','羽绒服','风衣','夹克','大衣','皮衣','西装'] },
-  { k:'上装',  amt:1815, want:5, ks:['针织','打底衫','针织背心','卫衣','毛衣','打底','罩衫','T恤','短袖','衬衫','吊带'] },
-  { k:'下装',  amt:2551, want:8, ks:['裤装','休闲裤','西裤','短裤','牛仔裤','工装裤','皮裤','裙装'] },
-  { k:'连衣裙', amt:572,  want:2, ks:['连衣裙','吊带裙'] }
+  { k:'外套',  amt:4359, want:5, ks:['外套','开衫','羽绒服','风衣','夹克','大衣','皮衣','西装'] },
+  { k:'上装',  amt:1645, want:5, ks:['针织','打底衫','针织背心','卫衣','毛衣','打底','罩衫','T恤','短袖','衬衫','吊带'] },
+  { k:'下装',  amt:2610, want:8, ks:['裤装','休闲裤','西裤','短裤','牛仔裤','工装裤','皮裤','裙装'] },
+  { k:'连衣裙', amt:650,  want:2, ks:['连衣裙','吊带裙'] }
 ];
 
 const BUD_YEAR = 2027;              /* 定稿的年度预算年份（默认打开这一年） */
@@ -4315,11 +6073,15 @@ function budYears(){
   return Object.keys(st).sort((a,b)=>Number(b)-Number(a));
 }
 
-/* 12 格定稿按季拆（原件），全年额度改过时按比例缩放，保证各季之和=全年额度 */
+/* 12 格按季拆（9,264 版，与 83_year.js 的 YR_GRID_AMT 逐格一致）
+   算法（2026-12-26 定，口径台账已落）：每格 = 该季该品类「喜欢」单价中位数 × 件数；
+   某格样本 <3 件时退用全年同品类「喜欢」中位数（夏外套本季仅 1 件，故取全年外套 859）。
+   历史 8,511 是逐格人工拼的值，任何一套筛选口径都复现不出，已作废、不再追。
+   合计 20 件 / 9,264 元，硬线 15,000，余 5,736。 */
 const BUD_SEASON = {
-  '夏':  {'外套':1718, '上装':726, '下装':1260, '连衣裙':572},
-  '春秋':{'外套':859,  '上装':363, '下装':315,  '连衣裙':0},
-  '冬':  {'外套':1718, '上装':726, '下装':976,  '连衣裙':0}
+  '夏':  {'外套':1718, '上装':479, '下装':1260, '连衣裙':650},
+  '春秋':{'外套':938,  '上装':345, '下装':323,  '连衣裙':0},
+  '冬':  {'外套':1703, '上装':821, '下装':1027, '连衣裙':0}
 };
 const BUD_SG_KEYS = ['夏','春秋','冬'];
 function budSg(){ return Array.isArray(S.budSg) ? S.budSg : []; }
@@ -4670,9 +6432,9 @@ function yrLikePrice(live,L,S){
 /* 12 格金额：数据窗口 2026-12-25 实测口径，锁定不再随中位数漂移
    夏 1104·470·1260·572 / 春秋 859·339·323 / 冬 1644·914·1026 = 8,511 */
 const YR_GRID_AMT = {
-  '春秋|外套':859, '春秋|上装':339, '春秋|下装':323, '春秋|连衣裙':0,
-  '夏|外套':1104, '夏|上装':470,  '夏|下装':1260, '夏|连衣裙':572,
-  '冬|外套':1644, '冬|上装':914,  '冬|下装':1026, '冬|连衣裙':0
+  '春秋|外套':938, '春秋|上装':345, '春秋|下装':323, '春秋|连衣裙':0,
+  '夏|外套':1718, '夏|上装':479,  '夏|下装':1260, '夏|连衣裙':650,
+  '冬|外套':1703, '冬|上装':821,  '冬|下装':1027, '冬|连衣裙':0
 };
 function yrGrid(live){
   const g = {}; let total = 0, cnt = 0;
@@ -5202,11 +6964,36 @@ function yrDump(snap){
 /* ---------- 保存与导出 ---------- */
 function saveCheck(){
   if(!S.picked.length && !S.feel){ alert('先选几件，或者写一句'); return; }
-  LOCAL_CK.unshift({d:S.recDate||todayStr(), sc:S.scene, fe:S.feel, ids:S.picked.slice(), ph:S.recPh||''});
-  lsSet(LS_CK, LOCAL_CK);
+  const ph = S.recPh || '';
+  const rec = {d:S.recDate||todayStr(), sc:S.scene, fe:S.feel, ids:S.picked.slice(), ph:'',
+               wt:(S.recWhy||[]).slice(), wn:(S.recWhyNote||'').trim()};
+  LOCAL_CK.unshift(rec);
+  /* localStorage 只有约 5MB —— 文字先落盘，照片另存 IndexedDB，只留一个引用 */
+  if(!lsSet(LS_CK, LOCAL_CK)){
+    LOCAL_CK.shift();
+    toast('本地存储满了，这条没存上。先去导出备份，再清一批旧打卡照片');
+    return;
+  }
+  if(ph){
+    const key = 'ck_' + rec.d + '_' + Date.now();
+    const done = ()=>{ try{ renderCal(); }catch(e){} };
+    idbPut(key, ph).then(()=>{
+      rec.ph = 'idb:' + key;
+      if(!lsSet(LS_CK, LOCAL_CK)){ rec.ph = ''; lsSet(LS_CK, LOCAL_CK); toast('照片存下了但引用没写进本地'); }
+      done();
+    }).catch(()=>{
+      /* IndexedDB 不可用（某些内置浏览器私有模式），退回老路：塞得进 localStorage 就塞 */
+      rec.ph = ph;
+      if(!lsSet(LS_CK, LOCAL_CK)){
+        rec.ph = ''; lsSet(LS_CK, LOCAL_CK);
+        toast('照片没能存下来，只记了穿搭和感受');
+      }
+      done();
+    });
+  }
   S.ym = {y:Number((S.recDate||todayStr()).slice(0,4)), m:Number((S.recDate||todayStr()).slice(5,7))};
   S.sel = S.recDate||todayStr();
-  S.picked = []; S.feel = ''; S.recPh = '';
+  S.picked = []; S.feel = ''; S.recPh = ''; S.recWhy = []; S.recWhyNote = '';
   closeSheet(); renderCal();
   const dd = document.getElementById('dayDetail');
   if(dd) window.scrollTo({top: dd.offsetTop - 74, behavior:'smooth'});
@@ -5243,6 +7030,8 @@ async function copyTextBox(id, button){
 function dumpPending(){
   const strip = v => JSON.parse(JSON.stringify(v, (k,val)=>(typeof val==='string' && val.slice(0,5)==='data:') ? '' : val));
   const base = JSON.parse(backupText(true));
+  /* 删掉的打卡要跟着导出走，否则回写时表里那条永远删不掉（也会在下一次同步里复活） */
+  base.ckDel = CKDEL.slice();
   const insp = strip((INSP||[]).map(x=>({sid:x._sid||'', seed:x._seed?1:0,
     dt:x.dt||'', udt:x.udt||'', sc:x.sc||'', t:x.t||'', ids:(x.ids||[]).slice(),
     ph:x.ph||'', phs:(x.phs||[]).slice(), sg:(x.sg||[]).slice(), sty:x.sty||'', sty2:x.sty2||''})));
@@ -5290,25 +7079,36 @@ function copyDump(){
 
 /* ===== 91_backup.js · 备份与恢复 ===== */
 /* ---------- 备份 ---------- */
-function backupText(light){
-  const strip = v => light ? JSON.parse(JSON.stringify(v, (k,val)=> (typeof val==='string' && val.slice(0,5)==='data:') ? '' : val)) : v;
+function backupText(light, ckArr){
+  const strip = v => light ? JSON.parse(JSON.stringify(v, (k,val)=> (typeof val==='string' && (val.slice(0,5)==='data:' || val.slice(0,4)==='idb:')) ? '' : val)) : v;
   return JSON.stringify({v:5, at:todayStr(), light:!!light,
-    annot:ANNOT, checks:LOCAL_CK, items:NEW_ITEMS, meta:META, rev:REV, looks:LOOKS, plan:PLAN,
+    annot:ANNOT, checks:(ckArr || LOCAL_CK), items:NEW_ITEMS, meta:META, rev:REV, looks:LOOKS, plan:PLAN,
     cat:CATOVR, sg:SGOVR, seo:SEO, tags:TAGS, sdef:SUBDEF, sord:SUBORD, second:SECOND,
     del:DEL, ootd:STARS, clr:CLEARED,
     insp:strip(lsGet(LS_INSP, [])), inspOv:lsGet(LS_INSP_OV, {}),
-    wish:strip(WISH), dec:strip(DEC)});
+    wish:strip(WISH), dec:strip(DEC), wdel:WDEL, plansty:pstyOn()});
 }
 function bkDump(mode){
   const light = mode==='light';
-  const txt = backupText(light);
-  const kb = (txt.length/1024).toFixed(1);
-  openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">备份文本</span><span class="m">${light?'轻量':'完整'} · ${kb} KB</span></div>
+  /* 打卡照片已搬进 IndexedDB，导出「完整」时必须先把图取回来，
+     否则备份里只剩 'idb:xxx' 引用，换设备恢复就是一堆空图。 */
+  const prep = light ? Promise.resolve(LOCAL_CK) : Promise.all((LOCAL_CK || []).map(c=>{
+    if(!isIdbPh(c.ph)) return Promise.resolve(c);
+    return idbGet(phKeyOf(c.ph)).then(d=>Object.assign({}, c, { ph: d || '' })).catch(()=>Object.assign({}, c, { ph: '' }));
+  }));
+  prep.then(ck=>{
+    const txt = backupText(light, ck);
+    const kb = (txt.length/1024).toFixed(1);
+    openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">备份文本</span><span class="m">${light?'轻量':'完整'} · ${kb} KB</span></div>
     <div class="hint" style="margin-bottom:8px">${light?'只带文字，不带图片本体。灵感里的图恢复后会空着。':'带图片本体，文件较大，复制时多等一会儿。'} 含点评、灵感本、待购、买不买决策、排期、穿搭方案、打卡。<b>衣橱单品只带你改过的（annot）和你自己新增的（items），221 件存量单品的原始字段在飞书表里，备份不重复存。</b> 你清空过的件记在 <b>clr</b> 里——没有 clr 的旧备份，清空动作是丢的。</div>
     <textarea id="bkBox" style="min-height:220px;font-size:10px;line-height:1.4">${esc(txt)}</textarea>
     <div class="sh-actions"><button class="btn ghost" data-act="close">关闭</button><button class="btn" data-act="bkcopy">复制</button></div>
     <div class="sh-actions" style="margin-top:8px"><button class="btn ghost" data-act="bkdump" data-v="${light?'full':'light'}">换成${light?'完整（含图）':'轻量（不含图）'}备份</button></div>
     <div style="height:6px"></div>`);
+  }).catch(()=>{
+    toast('取打卡照片失败，先导出轻量备份');
+    bkDump('light');
+  });
 }
 function bkRestore(){
   openSheet(`<div class="sec-title" style="margin-top:2px"><span class="t">从备份恢复</span><span class="m">会覆盖本机数据</span></div>
@@ -5323,12 +7123,18 @@ function bkDo(){
   if(!o || typeof o!=='object'){ alert('这段文本不对，检查一下有没有复制完整'); return; }
   try{
     if(o.annot) lsSet(LS_AN, o.annot);
-    if(o.checks) lsSet(LS_CK, o.checks);
+    if(o.checks){
+      /* 备份里的照片是 data URI，先清掉"已搬过 IDB"的标记，
+         下次启动 07_ck_slim 会把它们重新搬进 IndexedDB */
+      try{ localStorage.removeItem('wardrobe_ck_idb_v1'); }catch(e){}
+      lsSet(LS_CK, o.checks);
+    }
     if(o.items) lsSet(LS_NEW, o.items);
     if(o.meta) lsSet(LS_META, o.meta);
     if(o.rev) lsSet(LS_REV, o.rev);
     if(o.looks) lsSet(LS_LOOKS, o.looks);
     if(o.plan) lsSet(LS_PLAN, o.plan);
+    if(Array.isArray(o.plansty)){ PSTY_SEL=o.plansty.slice(); lsSet(LS_PSTY,PSTY_SEL); }
     if(o.cat) lsSet(LS_CAT, o.cat);
     if(o.sg) lsSet(LS_SG, o.sg);
     if(o.seo) lsSet(LS_SE, o.seo);
@@ -5628,7 +7434,7 @@ document.addEventListener('click', e=>{
   else if(a==='ptoggle'){
     const r = el.dataset.r;
     if(S.pickerBack==='anchor'){ S.pickerSel = S.pickerSel[0]===r?[]:[r]; renderPicker(); return; }
-    if(S.pickerBack==='swap'){
+    if(S.pickerBack==='swap'||S.pickerBack==='wlink'||S.pickerBack==='libswap'){
       /* 换一件是单选：点新的一件就顶替原来的，再点一次取消 */
       S.pickerSel = S.pickerSel[0]===r ? [] : [r];
       sheet.querySelectorAll('.pg').forEach(g=>g.classList.toggle('sel', S.pickerSel.indexOf(g.dataset.r)>=0));
@@ -5640,7 +7446,7 @@ document.addEventListener('click', e=>{
     const cnt = sheet.querySelector('.sec-title .m'); if(cnt) cnt.textContent = S.pickerSel.length? ('已选 '+S.pickerSel.length+' 件') : '还没选';
     const dn = sheet.querySelector('[data-act="pdone"]'); if(dn) dn.textContent = '完成'+(S.pickerSel.length?(' · '+S.pickerSel.length):'');
   }
-  else if(a==='cancelpick'){ if(S.pickerBack==='insp') renderInspSheet(); else if(S.pickerBack==='inspd'){ openInspDetail(S.pickerInspI); } else if(S.pickerBack==='anchor'){ closeSheet(); renderToday(); } else if(S.pickerBack==='plan'||S.pickerBack==='swap'){ renderPlan(); } else renderRecord(); }
+  else if(a==='cancelpick'){ if(S.pickerBack==='wlink'){ S.wLinkIdx = null; openWishBox(); } else if(S.pickerBack==='insp') renderInspSheet(); else if(S.pickerBack==='inspd'){ openInspDetail(S.pickerInspI); } else if(S.pickerBack==='anchor'){ closeSheet(); renderToday(); } else if(S.pickerBack==='libswap'||S.pickerBack==='libadd'){ renderLibEdit(); } else if(S.pickerBack==='plan'||S.pickerBack==='swap'){ renderPlan(); } else renderRecord(); }
   else if(a==='pdone'){
     if(S.pickerBack==='insp'){ S.inspIds = S.pickerSel.slice(); renderInspSheet(); }
     else if(S.pickerBack==='inspd'){
@@ -5660,6 +7466,41 @@ document.addEventListener('click', e=>{
       S.planMenu = null; closeSheet(); renderCal();
       const n0 = itemById(rid0);
       toast(ok0 ? ('已换成 ' + (n0 ? n0.c + ' ' + (n0.n||'') : '新的一件')) : '没换成，再试一次');
+    }
+    else if(S.pickerBack==='wlink'){
+      const i = S.wLinkIdx, w = WISH[i], rid = S.pickerSel[0];
+      if(!w){ closeSheet(); return; }
+      if(!rid){ toast('先选一件再确认'); return; }
+      w.link = rid;
+      saveWish();
+      S.wLinkIdx = null;
+      openWishBox();
+      toast('已挂到 ' + ((itemById(rid)||{}).c || '这件'));
+    }
+    else if(S.pickerBack==='libswap'){
+      const rid1 = S.pickerSel[0]; if(!rid1){ toast('先选要换成的那件'); return; }
+      if(!S.libEditIds){ closeSheet(); return; }
+      const j = S.swapIdx;
+      if(j==null || S.libEditIds[j]===undefined){ toast('没换成，再试一次'); return; }
+      const dup0 = S.libEditIds.some((x,k)=>k!==j && x===rid1);
+      if(dup0){ toast('这套里已经有这件了'); return; }
+      S.libEditIds[j] = rid1;
+      renderLibEdit();
+    }
+    else if(S.pickerBack==='libadd'){
+      if(S.libEditIds) S.libEditIds = S.pickerSel.slice();
+      renderLibEdit();
+    }
+    else if(S.pickerBack==='libnew'){
+      const ids = S.pickerSel.slice();
+      if(ids.length < 2){ toast('至少挑两件才算一套'); return; }
+      const key = ids.slice().sort().join(',');
+      if(LOOKS.some(l=>(l.ids||[]).slice().sort().join(',')===key)){ toast('这套库里已经有了'); return; }
+      const its = ids.map(itemById).filter(Boolean);
+      const sty = styleOfItem(its[0]) || '';
+      LOOKS.push({t: todayStr().slice(5) + ' ' + (sty || (its[0] ? its[0].c : '这套')), ids: ids, sty: sty, src: '手搭', at: Date.now()});
+      saveLooks(); S.libTab = 'raw'; closeSheet(); renderLib();
+      toast('已存进「随手存的」· 觉得好再点收进收藏');
     }
     else { S.picked = S.pickerSel.slice(); renderRecord(); } }
   else if(a==='unpick'){ S.picked = S.picked.filter(x=>x!==el.dataset.r); renderRecord(); }
@@ -5683,6 +7524,8 @@ document.addEventListener('click', e=>{
   else if(a==='addsave'){ saveNew(); }
   else if(a==='scene'){ S.scene = el.dataset.s; document.querySelectorAll('.sheet .chip').forEach(c=>c.classList.toggle('on', c.dataset.s===S.scene)); }
   else if(a==='save') saveCheck();
+  else if(a==='rwtg'){ const t=el.dataset.t; S.recWhy = S.recWhy||[];
+    const k=S.recWhy.indexOf(t); if(k>=0) S.recWhy.splice(k,1); else S.recWhy.push(t); renderRecord(); }
   else if(a==='lsty'){ const k=el.dataset.s, arr=(S.lSty||[]).slice(), p=arr.indexOf(k); if(p>=0) arr.splice(p,1); else arr.push(k); S.lSty=arr; S.looks=null; renderToday(); }
   else if(a==='lsg'){ S.lSg = el.dataset.s; S.looks=null; renderToday(); }
   else if(a==='lflag'){ const k=el.dataset.k; S.lFlags[k]=!S.lFlags[k]; S.looks=null; renderToday(); }
@@ -5699,6 +7542,7 @@ document.addEventListener('click', e=>{
     if(lk) setTimeout(()=>{ lk.scrollIntoView({behavior:'smooth', block:'start'}); }, 60);
   }
   else if(a==='lmode'){ S.lookMode = el.dataset.s; S.looks = null; renderToday(); }
+  else if(a==='reco'){ const k = el.dataset.s; if(k===RECO) return; RECO = (k==='daily'?'daily':'chu'); lsSet(LS_RECO, RECO); S.looks = null; renderToday(); toast(RECO==='chu'?'出彩模式：先挑压箱底的':'日常模式：先挑常穿的'); }
   else if(a==='anchor'){ openPicker('anchor'); }
   else if(a==='savelink'){
     const rid = el.dataset.r, inp = document.getElementById('linkInput');
@@ -5758,8 +7602,56 @@ document.addEventListener('click', e=>{
     setTab('look');
   }
   else if(a==='libplan'){ openLibPlan(+el.dataset.i); }
-  else if(a==='libplan2'){ const li=+el.dataset.i, d=el.dataset.d, l=LOOKS[li]; if(!l) return; PLAN[d]={ids:(l.ids||[]).slice(), sty:l.sty||'', note:'', t:Date.now()}; savePlanAll(); closeSheet(); openSheet('<div class="sec-title" style="margin-top:2px"><span class="t">已排进 '+d.slice(5)+'</span></div><p class="hint">那天在日历里能看到这套。</p><button class="btn ghost" data-act="close">好</button>'); }
-  else if(a==='libdel'){ const li=+el.dataset.i; LOOKS.splice(li,1); saveLooks(); renderLib(); }
+  else if(a==='libplan2'){ libPlanSet(+el.dataset.i, el.dataset.d); }
+  else if(a==='libplan2date'){ const dv = (document.getElementById('libPlanDate')||{}).value || ''; if(!dv){ toast('先选一天'); return; } libPlanSet(+el.dataset.i, dv); }
+  else if(a==='libedit'){ const li=+el.dataset.i; if(!LOOKS[li]) return; S.libEdit=li; S.libEditIds=(LOOKS[li].ids||[]).slice(); openLibDetail(li); }
+  else if(a==='libeditcancel'){ const li=+el.dataset.i; S.libEdit=null; S.libEditIds=null; openLibDetail(li); }
+  else if(a==='libswap'){ const j=+el.dataset.i; const ids=S.libEditIds||[]; const it=itemById(ids[j]); S.swapIdx=j; openPicker('libswap'); if(it){ S.pickerCat=it.k; } S.pickerSel=[]; renderPicker(); }
+  else if(a==='libdrop'){ const j=+el.dataset.i; if(S.libEditIds){ S.libEditIds.splice(j,1); renderLibEdit(); } }
+  else if(a==='libadd'){ S.pickerCat='全部'; openPicker('libadd'); }
+  else if(a==='libeditsave'){ libEditSave(); }
+  else if(a==='libdel'){ const li=+el.dataset.i; LOOKS.splice(li,1); saveLooks(); S.libDetail=null; S.whyOpen=null; renderLib(); }
+  else if(a==='libtab'){ S.libTab = el.dataset.s; renderLib(); }
+  else if(a==='diytab'){ S.diyTab = el.dataset.s||'slider'; DIY_PIN.scroll = null; DIY_PIN.scrollReset = true; renderDiy(); }
+  else if(a==='diyfil'){ S.diyStyF = el.dataset.s||''; renderDiyBody(); }
+  else if(a==='diyfavf'){ S.diyFav = !S.diyFav; renderDiyBody(); }
+  else if(a==='diypin'){ const k=el.dataset.s; S.diy.pin[k]=!S.diy.pin[k]; renderDiyBody(); }
+  else if(a==='dysel'){ S.diy.idx[el.dataset.s]=+el.dataset.i; renderDiyBody(); }
+  else if(a==='diysg'){ S.diy.sg = S.diy.sg? '' : (el.dataset.s||'冬'); S.diy.idx={}; renderDiyBody(); }
+  else if(a==='diysty'){ S.diy.sty = S.diy.sty? '' : (el.dataset.s||'知性优雅'); S.diy.idx={}; renderDiyBody(); }
+  else if(a==='dymiss'){ S.lsub='decide'; renderLook(); }
+  else if(a==='diypick'){ diyPickPanel(el.dataset.t); }
+  else if(a==='diypickclose'){ DIY_PIN.scroll = null; DIY_PIN.scrollReset = true; closeSheet(); renderDiyBody(); }
+  else if(a==='diypickset'){ diyPickSet(el.dataset.t, el.dataset.v||''); }
+  else if(a==='diyaddf'){ if(el.dataset.t==='sg') S.diyAddSg = el.dataset.v||''; else S.diyAddCat = el.dataset.v||''; diyAddPanel(); }
+  else if(a==='diyfrom'){ const l=LOOKS[+el.dataset.i]; if(!l) return; closeSheet(); diyBoardFrom(l.ids, {sg:l.sgv||'', sty:l.sty||''}); S.diyTab='board'; renderDiy(); }
+  else if(a==='diybg'){ boardInit().bg = el.dataset.c; renderDiyBody(); }
+  else if(a==='dydel'){ const bd=boardInit(); bd.items.splice(+el.dataset.i,1); diyReflow(bd); renderDiyBody(); }
+  else if(a==='diyadd'){ diyAddPanel(); }
+  else if(a==='diyaddok'){ diyAddOne(el.dataset.i); }
+  else if(a==='diyst'){ const bd=boardInit(); const s=bd.sel|0; if(bd.items[s]) bd.items[s].st=+el.dataset.n; renderDiyBody(); }
+  else if(a==='diytagopen'){ diyTagPanel(); }
+  else if(a==='diytagclose'){ closeSheet(); }
+  else if(a==='diytag'){ const bd=boardInit(); const t=el.dataset.t, v=el.dataset.v; bd[t]=bd[t]===v?'':v; renderDiyBody(); diyTagPanel(); }
+  else if(a==='diyshot'){ diyShot(); }
+  else if(a==='diyroll'){ diyRoll(); }
+  else if(a==='diysave'){ diySaveLook(); }
+  else if(a==='libnew'){ openPicker('libnew'); }
+  else if(a==='libfav'){ const li=+el.dataset.i, l=LOOKS[li]; if(!l) return; l.fav = l.fav?0:1; saveLooks();
+    if(l.fav) S.whyOpen = li;                      /* 收进收藏那一刻顺手问「好在哪」，跳过就不写 */
+    if(S.libDetail!=null && +S.libDetail===li) openLibDetail(li); else renderLib(); }
+  else if(a==='libopen'){ if(S.lpBlock && Date.now()-S.lpBlock < 700){ S.lpBlock=0; return; } openLibDetail(+el.dataset.i); }
+  else if(a==='whyopen'){ const li=+el.dataset.i; S.whyOpen = (S.whyOpen===li ? null : li);
+    if(S.libDetail!=null && +S.libDetail===li) openLibDetail(li); else renderLib(); }
+  else if(a==='whytg'){ const li=+el.dataset.i, l=LOOKS[li], t=el.dataset.t; if(!l) return;
+    l.why = l.why || {tg:[], nt:''}; l.why.tg = l.why.tg || [];
+    const k = l.why.tg.indexOf(t); if(k>=0) l.why.tg.splice(k,1); else l.why.tg.push(t);
+    saveLooks(); if(S.libDetail!=null && +S.libDetail===li) openLibDetail(li); else renderLib(); }
+  else if(a==='whysave'){ const li=+el.dataset.i, l=LOOKS[li]; if(!l) return;
+    l.why = l.why || {tg:[], nt:''};
+    const ta = document.getElementById('whyNote'); l.why.nt = ta ? ta.value.trim() : (l.why.nt||'');
+    saveLooks(); S.whyOpen = null; toast('记下了');
+    if(S.libDetail!=null && +S.libDetail===li) openLibDetail(li); else renderLib(); }
   else if(a==='annot') openAnnot();
   else if(a==='datefix') openDateFix();
   else if(a==='datesave') saveDates();
@@ -5847,6 +7739,16 @@ document.addEventListener('click', e=>{
   else if(a==='askip'){ annFeSave(); S.annIdx++; renderAnnot(); }
   else if(a==='anext'){ annFeSave(); S.annIdx++; renderAnnot(); }
   else if(a==='lsub'){ S.lsub = el.dataset.s; renderLook(); }
+  else if(a==='ckask'){ S.ckAsk={d:el.dataset.d, i:+el.dataset.i}; renderCal(); }
+  else if(a==='ckcancel'){ S.ckAsk=null; renderCal(); }
+  else if(a==='ckdo'){
+    const d=el.dataset.d, i=+el.dataset.i, c=checkOn(d)[i];
+    S.ckAsk=null;
+    if(!c){ renderCal(); return; }
+    dropCheck(c);
+    toast('已删掉这次打卡；导出备份时会把这条一起从表里删掉', 3000);
+    renderCal();
+  }
   else if(a==='ckstar'){
     const d=el.dataset.d, i=+el.dataset.i, cs=checkOn(d); const c=cs[i]; if(!c) return;
     setStar(c, !isStar(c)); renderCal();
@@ -5894,6 +7796,12 @@ document.addEventListener('click', e=>{
     const n=(S.wNm||'').trim(), y=(S.wWhy||'').trim();
     S.wNm=y; S.wWhy=n; renderWishSheet(!!S.wNew);
   }
+  else if(a==='pstytog'){ pstyToggle(el.dataset.s); renderMe(); }
+  else if(a==='pstfold'){ S.psOpen = !S.psOpen; renderMe(); }
+  else if(a==='pstsheet'){ openSheet(planStySheetHTML()); }
+  else if(a==='pstytogs'){ pstyToggle(el.dataset.s); openSheet(planStySheetHTML()); }
+  else if(a==='pstsheetok'){ closeSheet(); renderMe(); }
+  else if(a==='pstsheetnew'){ closeSheet(); renderTags(); }
   else if(a==='tagsopen') renderTags();
   else if(a==='tgren'){
     S.tgEdit = {g:el.dataset.g, n:el.dataset.n};
@@ -5935,6 +7843,27 @@ document.addEventListener('click', e=>{
   }
   else if(a==='inspadd') openInsp();
   else if(a==='inspopen') openInspDetail(Number(el.dataset.i));
+  else if(a==='itab'){ S.iTab = el.dataset.t; S.iTopic = null; renderInsp(); }
+  else if(a==='igropen'){ S.iGrp = el.dataset.u; renderInsp(); }
+  else if(a==='igrback'){ S.iGrp = null; renderInsp(); }
+  else if(a==='itopen'){ S.iTopic = el.dataset.id; renderInsp(); }
+  else if(a==='itback'){ S.iTopic = null; renderInsp(); }
+  else if(a==='itnew'){ openTopicNewSheet(null); }
+  else if(a==='itnewd'){ openTopicNewSheet(Number(el.dataset.i)); }
+  else if(a==='itnewok'){
+    const nm = (document.getElementById('tpName')||{}).value || '';
+    const de = (document.getElementById('tpDesc')||{}).value || '';
+    const t = topicNew(nm, de);
+    if(!t){ toast&&toast('专题名要填一下'); return; }
+    closeSheet();
+    if(_tpFrom!=null && INSP[_tpFrom]){ const f=_tpFrom; _tpFrom=null; inspToggleTid(INSP[f], t.id); openInspDetail(f); }
+    else { _tpFrom=null; renderInsp(); }
+  }
+  else if(a==='itintod'){ const i=Number(el.dataset.i); if(INSP[i] && inspToggleTid(INSP[i], el.dataset.id)){ openInspDetail(i); } }
+  else if(a==='iusew'){ const i=Number(el.dataset.i); inspSetUse(INSP[i], el.dataset.u); renderInsp(); }
+  else if(a==='iusesheet'){ openInspUseSheet(Number(el.dataset.i)); }
+  else if(a==='iused'){ const i=Number(el.dataset.i); inspSetUse(INSP[i], el.dataset.u); closeSheet(); renderInsp(); }
+  else if(a==='iusenone'){ const i=Number(el.dataset.i); inspSetUse(INSP[i], ''); closeSheet(); renderInsp(); }
   else if(a==='inspfromitem'){ const r=el.dataset.r; openInsp(); S.inspIds=[r]; renderInspSheet(); }
   else if(a==='inspedit'){ const i=Number(el.dataset.i); closeSheet(); setTimeout(()=>openInsp(i),230); }
   else if(a==='iarch'){ const i=Number(el.dataset.i); const x=INSP[i]; if(x){ x.ar = el.dataset.ar||'已收起'; saveInspStore(); closeSheet(); renderInsp(); } }
@@ -5957,10 +7886,14 @@ document.addEventListener('click', e=>{
   else if(a==='isg'){ const k=el.dataset.s; const arr=(S.inspSg||[]).slice(); const p=arr.indexOf(k); if(p>=0) arr.splice(p,1); else arr.push(k); S.inspSg=arr; renderInspSheet(); }
   else if(a==='isty'){ S.inspSty = (S.inspSty===el.dataset.s?'':el.dataset.s); if(S.inspSty2===S.inspSty) S.inspSty2=''; renderInspSheet(); }
   else if(a==='isty2'){ const k=el.dataset.s; if(k===S.inspSty) return; S.inspSty2 = (S.inspSty2===k?'':k); renderInspSheet(); }
+  else if(a==='ifopen'){ openInspFilter(); }
+  else if(a==='ifclose'){ S.iFilOpen = false; closeSheet(); }
+  else if(a==='ifclear'){ S.iSg='全部'; S.iSty='全部'; S.iLink=false; renderInsp(); openInspFilter(); }
   else if(a==='ifilter'){
     const t=el.dataset.t, v=el.dataset.v;
     if(t==='sg') S.iSg=v; else if(t==='sty') S.iSty=v; else S.iLink = (v==='1');
     renderInsp();
+    if(S.iFilOpen) openInspFilter();
   }
   else if(a==='inssave') saveInsp();
   else if(a==='inspbig'){ openPhoto(Number(el.dataset.i), Number(el.dataset.k)); }
@@ -6016,9 +7949,14 @@ document.addEventListener('click', e=>{
     }
   }
   else if(a==='wishadd'){ openWishAdd(); }
+  else if(a==='wboxopen'){ openWishBox(); }
+  else if(a==='wdel'){ wishDel(Number(el.dataset.i)); }
+  else if(a==='wboxlink'){ openWishLink(Number(el.dataset.i)); }
   else if(a==='wishfrominsp'){ openWishAdd(+el.dataset.i); }
   else if(a==='wishopen'){ openWish(+el.dataset.i); }
   else if(a==='wtabs'){ S.wtab = el.dataset.s; S.wcf = []; renderDecide(); }
+  else if(a==='wssopen'){ S.wsOpen = !S.wsOpen; renderDecide(); }
+  else if(a==='wsst'){ S.wss = el.dataset.s; S.wsOpen = false; renderDecide(); }
   else if(a==='wcft'){
     if(!Array.isArray(S.wcf)) S.wcf = [];
     const c = el.dataset.c;
@@ -6087,30 +8025,184 @@ function doWearNow(rid){
 }
 
 /* ---------- 穿搭库（方案，无实拍图） ---------- */
+/* 封面：四宫格递归。左上外套 / 右上上装 / 右下下装 / 左下其余；某格超过一件，就把那一格自己再拆四格。
+   版式规则由数据窗口定，App 只按它渲染，不建槽位表。 */
+const WHY_TAGS = ['版型','材质','颜色','场合'];
+function lookCover(its){
+  const b = {o:[], t:[], b:[], r:[]};
+  (its||[]).forEach(x=>{
+    const k = x.k || '';
+    if(k==='外套' && !b.o.length) b.o.push(x);
+    else if(['针织','衬衫','T恤','吊带'].indexOf(k)>=0) b.t.push(x);
+    else if(['裤装','裙装','半身裙','连衣裙'].indexOf(k)>=0) b.b.push(x);
+    else b.r.push(x);
+  });
+  const cell = x => '<div class="qcell">' + (x && x.img ? '<img src="'+x.img+'" alt="">' : '') + '</div>';
+  const slot = arr=>{
+    if(!arr.length) return '<div class="qcell"></div>';
+    if(arr.length===1) return cell(arr[0]);
+    return '<div class="qcell qsub">' + arr.slice(0,4).map(cell).join('') + '</div>';
+  };
+  return '<div class="libcov">' + slot(b.o) + slot(b.t) + slot(b.r) + slot(b.b) + '</div>';
+}
+function lookWhy(l){ return (l && l.why) || {}; }
+function lookWorn(l){
+  /* 这套的每一件都在那天出现过，就算穿过一次（不要求当天只有这几件） */
+  const ids = (l.ids||[]);
+  if(!ids.length) return 0;
+  try{
+    const cks = (typeof allChecks==='function' ? allChecks() : []) || [];
+    return cks.filter(c => { const d=(c.ids||[]); return ids.every(x=>d.indexOf(x)>=0); }).length;
+  }catch(e){ return 0; }
+}
+/* 好在哪：默认一行小 chips；点开才是四选 + 一句为什么。跳过就是跳过，不追问。 */
+function whyBlock(l, li){
+  const w = lookWhy(l), tg = (w.tg||[]);
+  const open = (S.whyOpen === li);
+  if(!open && !tg.length && !w.nt)
+    return '<div class="whywrap"><div class="whyline"><button class="whychip ghost" data-act="whyopen" data-i="'+li+'">＋ 补一句好在哪</button></div></div>';
+  if(!open)
+    return '<div class="whywrap"><div class="whyline">'
+      + tg.map(t=>'<span class="whychip on">'+t+'</span>').join('')
+      + '<button class="whychip ghost" data-act="whyopen" data-i="'+li+'">改</button></div>'
+      + (w.nt ? '<div class="whytext">'+esc(w.nt)+'</div>' : '') + '</div>';
+  return '<div class="whybar"><div class="t">这套好在哪？</div>'
+    + '<div class="whyline" style="margin-top:8px">' + WHY_TAGS.map(t=>'<button class="whychip'+((tg.indexOf(t)>=0)?' on':'')+'" data-act="whytg" data-i="'+li+'" data-t="'+t+'">'+t+'</button>').join('')
+    + '<button class="whychip ghost" data-act="whyopen" data-i="'+li+'">收起</button></div>'
+    + '<textarea id="whyNote" data-i="'+li+'" placeholder="补一句为什么（可不填）：两块料都是粗的，互相应和">'+esc(w.nt||'')+'</textarea>'
+    + '<div class="h">点按钮就生效，不用打字。这句就是规则草稿的原料。</div>'
+    + '<button class="whychip" data-act="whysave" data-i="'+li+'" style="margin-top:9px;background:#2A2622;color:#FFF8EC">存下这句话</button></div>';
+}
+function openLibDetail(li){
+  const l = LOOKS[li]; if(!l) return;
+  const its = (l.ids||[]).map(r=>itemById(r)).filter(Boolean);
+  const worn = lookWorn(l);
+  S.libDetail = li; S.whyOpen = li;
+  if(S.libEdit === li && S.libEditIds) return renderLibEdit(li);
+  openSheet('<div class="sh-grab"><i></i></div><div class="sh-body">'
+    + '<div style="display:flex;align-items:center"><span style="font-size:11px;color:#A9A093;line-height:26px">这一套</span>'
+    + '<button class="libtopedit" data-act="libedit" data-i="'+li+'">改这套</button>'
+    + '<span class="dc" data-act="close" style="margin-left:auto;width:26px;height:26px;border-radius:50%;background:#F2EFE8;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8B8272;flex:none">✕</span></div>'
+    + '<div>' + lookCover(its) + '</div>'
+    + '<div style="font-size:15px;font-weight:600;margin-top:12px">' + esc(l.t||'这套') + '</div>'
+    + '<div class="libmeta"><span>' + its.length + ' 件' + (l.sty?(' · '+esc(l.sty)):'') + ' · 穿过 ' + worn + ' 次</span></div>'
+    + whyBlock(l, li)
+    + '<div class="sec-title" style="margin-top:14px"><span class="t">这套的单品</span><span class="m">点开可改</span></div>'
+    + '<div class="librow">' + its.map(x=>'<div class="lk" data-act="item" data-r="'+x.i+'">'+(x.img?'<img src="'+x.img+'" alt="">':'<div class="ph"></div>')+'<span>'+esc(x.c)+'</span></div>').join('') + '</div>'
+    + '<div style="height:14px"></div>'
+    + '<div class="libacts"><button class="mini star'+(l.fav?' on':'')+'" data-act="libfav" data-i="'+li+'">'+(l.fav?'★ 已收藏':'☆ 收进收藏')+'</button>'
+    + '<button class="mini" data-act="diyfrom" data-i="'+li+'">进画板拼图</button>'
+    + '<button class="mini" data-act="libplan" data-i="'+li+'">排进某天</button></div>'
+    + '<div style="height:16px"></div></div>');
+}
+/* 改这套：换件 / 去掉 / 加件 / 改名字，存下改动才落库（改到一半退出就作废） */
+function renderLibEdit(li){
+  if(li==null) li = (S.libEdit!=null ? S.libEdit : S.libDetail);
+  const l = LOOKS[li]; if(!l || !S.libEditIds) return;
+  S.libEdit = li;
+  const ids = S.libEditIds;
+  const its = ids.map(r=>itemById(r)).filter(Boolean);
+  const tile = (x, j)=>'<div class="lke">'
+    + '<div class="lkeimg">'+(x.img?'<img src="'+x.img+'" alt="">':'<div class="ph"></div>')+'</div>'
+    + '<span>'+esc(x.c||'')+'</span>'
+    + '<div class="lkebtns"><button data-act="libswap" data-i="'+j+'">换</button><button data-act="libdrop" data-i="'+j+'">✕</button></div></div>';
+  openSheet('<div class="sh-grab"><i></i></div><div class="sh-body">'
+    + '<div style="display:flex"><span style="font-size:11px;color:#A9A093;line-height:26px">改这套 · 还没存</span>'
+    + '<span class="dc" data-act="libeditcancel" data-i="'+li+'" style="margin-left:auto;width:26px;height:26px;border-radius:50%;background:#F2EFE8;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8B8272;flex:none">✕</span></div>'
+    + '<div>' + lookCover(its) + '</div>'
+    + '<input class="libname" id="libEditName" value="'+esc(l.t||'')+'" placeholder="这套叫什么（可不填）" autocomplete="off">'
+    + '<div class="sec-title" style="margin-top:14px"><span class="t">这套的单品</span><span class="m">'+its.length+' 件 · 至少两件</span></div>'
+    + '<div class="lkerow">' + its.map(tile).join('') + '</div>'
+    + '<button class="lkeadd" data-act="libadd">＋ 再加一件</button>'
+    + '<div style="height:14px"></div>'
+    + '<div class="libacts"><button class="mini ghost" data-act="libeditcancel" data-i="'+li+'">不改了</button>'
+    + '<button class="mini" data-act="libeditsave" data-i="'+li+'">存下改动</button></div>'
+    + '<div class="h" style="margin-top:8px">这套的收藏、好在哪、穿过的次数都保留。</div>'
+    + '<div style="height:16px"></div></div>');
+}
+function libEditSave(){
+  const li = (S.libEdit!=null ? S.libEdit : S.libDetail), l = LOOKS[li]; if(!l || !S.libEditIds) return;
+  const ids = [];
+  S.libEditIds.forEach(r=>{ const it=itemById(r); if(it && ids.indexOf(r)<0) ids.push(r); });
+  if(ids.length < 2){ toast('至少留两件才算一套'); return; }
+  const key = ids.slice().sort().join(',');
+  const dup = LOOKS.some((x,j)=>j!==li && (x.ids||[]).slice().sort().join(',')===key);
+  if(dup){ toast('库里已经有一套一模一样的了，换一件再存'); return; }
+  l.ids = ids;
+  const nm = document.getElementById('libEditName');
+  if(nm && nm.value.trim()) l.t = nm.value.trim();
+  l.udt = todayStr();
+  if(!saveLooks()){ toast('没存进去：手机本地空间满了'); return; }
+  S.libEdit = null; S.libEditIds = null;
+  openLibDetail(li);
+  toast('改好了 · '+ids.length+' 件');
+}
 function renderLib(){
   const b = document.getElementById('lookBody'); if(!b) return;
-  const list = LOOKS.slice().reverse();
+  const all = LOOKS.slice().reverse();
+  const favN = all.filter(l=>l.fav).length;
+  const tab = S.libTab || 'fav';
+  const list = tab==='fav' ? all.filter(l=>l.fav) : all;
+  const card = (l,i)=>{
+    const its = (l.ids||[]).map(r=>itemById(r)).filter(Boolean);
+    const li = all.length-1-i;
+    return `<div class="libcard${l.fav?' fav':''}" data-li="${li}">
+      <div data-act="libopen" data-i="${li}">${lookCover(its)}</div>
+      <div class="libmeta"><b>${esc(l.t||'这套')}</b><span>${its.length} 件${l.sty?' · '+esc(l.sty):''}${l.src?' · '+esc(l.src):''}</span></div>
+      ${whyBlock(l, li)}
+      <div class="libacts">
+        <button class="mini star${l.fav?' on':''}" data-act="libfav" data-i="${li}">${l.fav?'★ 已收藏':'☆ 收进收藏'}</button>
+        <button class="mini" data-act="libplan" data-i="${li}">排进某天</button>
+        <button class="mini ghost" data-act="libdel" data-i="${li}">删掉</button>
+      </div>
+    </div>`;
+  };
   b.innerHTML = `
-    <div class="insp-top"><div><span class="t">穿搭库</span><span class="m">${list.length} 套</span></div></div>
-    <p class="libintro">搭好还没穿的方案都在这里。要看成片和心得，去 OOTD。</p>
-    ${list.length ? list.map((l,i)=>{
-      const its = (l.ids||[]).map(r=>itemById(r)).filter(Boolean);
-      return `<div class="libcard">
-        <div class="librow">${its.map(x=>`<div class="lk" data-act="item" data-r="${x.i}">${x.img?`<img src="${x.img}" alt="">`:`<div class="ph"></div>`}<span>${esc(x.c)}</span></div>`).join('')}</div>
-        <div class="libmeta"><b>${esc(l.t||'这套')}</b><span>${its.length} 件${l.sty?' · '+esc(l.sty):''}${l.src?' · '+esc(l.src):''}</span></div>
-        <div class="libacts">
-          <button class="mini" data-act="libplan" data-i="${LOOKS.length-1-i}">排进某天</button>
-          <button class="mini ghost" data-act="libdel" data-i="${LOOKS.length-1-i}">删掉</button>
-        </div>
-      </div>`;
-    }).join('') : `<div class="empty">还没有存下来的方案。<br>在单品详情页点「围绕它搭一套」，<br>搭好之后可以存进这里。</div>`}`;
+    <div class="insp-top"><div><span class="t">穿搭库</span><span class="m">${all.length} 套</span></div><button class="insp-add" data-act="libnew">＋ 新建一套</button></div>
+    <div class="seg">
+      <button class="segbtn${tab==='fav'?' on':''}" data-act="libtab" data-s="fav">收藏夹 · ${favN}</button>
+      <button class="segbtn${tab==='raw'?' on':''}" data-act="libtab" data-s="raw">随手存的 · ${all.length}</button>
+    </div>
+    <p class="libintro">${tab==='fav'
+      ? '这栏只放你验证过、真穿得出去的那几套。还没收进来的，都在「随手存的」里。'
+      : '想到就存下来的方案，会杂。哪套真穿出门过、觉得对，就点「收进收藏」挑出来。'}</p>
+    <p class="libhint">轻点看详情，长按直接排期。</p>
+    ${list.length ? list.map(card).join('') : (tab==='fav'
+      ? `<div class="empty">收藏夹还空着。<br>去「随手存的」里翻一遍，<br>觉得哪套真穿得出去，点「收进收藏」。</div>`
+      : `<div class="empty">还没有存下来的方案。<br>在单品详情页点「围绕它搭一套」，<br>搭好之后可以存进这里。</div>`)}`;
+}
+function libPlanSet(li, d){
+  const l = LOOKS[li]; if(!l) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')){ toast('这个日期没认出来'); return; }
+  PLAN[d] = {ids:(l.ids||[]).slice(), sty:l.sty||'', note:'', t:Date.now()};
+  const ok = savePlanAll();
+  closeSheet();
+  if(!ok){ toast('没存进去：手机本地空间满了，先删掉几张旧的实拍照片'); return; }
+  openSheet('<div class="sec-title" style="margin-top:2px"><span class="t">已排进 '+(d===todayStr()?'今天':d.slice(5)+' 周'+wdOf(d))+'</span><span class="m">'+(l.ids||[]).length+' 件</span></div>'
+    +'<p class="hint">那天在日历里能看到这套；到那天点「就穿这套」就能打卡。</p>'
+    +'<div style="height:6px"></div><button class="btn ghost" data-act="close">好</button>');
 }
 function openLibPlan(li){
   const ds = planDates(7);
   const l = LOOKS[li]; if(!l) return;
+  const key = a=>(a||[]).slice().sort().join(',');
+  const mine = key(l.ids);
+  const booked = ds.filter(d=>PLAN[d]);
+  const sameDay = ds.filter(d=>PLAN[d] && key(PLAN[d].ids)===mine);
   openSheet('<div class="sec-title" style="margin-top:2px"><span class="t">排进哪一天</span><span class="m">'+(l.ids||[]).length+' 件</span></div>'
-    +'<div class="chips wrap">'+ds.map(d=>'<button class="chip" data-act="libplan2" data-d="'+d+'" data-i="'+li+'"><span>'+d.slice(5)+' 周'+wdOf(d)+'</span></button>').join('')+'</div>'
-    +'<p class="hint">排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。</p>'
+    +(booked.length
+      ? '<p class="hint" style="margin:0 0 8px">这周已经排了 '+booked.length+' 天：'+booked.map(d=>d.slice(5)+' 周'+wdOf(d)).join('、')
+        + (sameDay.length ? '；其中 '+sameDay.map(d=>d.slice(5)).join('、')+' 排的就是这一套。' : '。')
+        + '</p>'
+      : '<p class="hint" style="margin:0 0 8px">这周还空着，选一天排进去。</p>')
+    +'<div class="chips wrap">'+ds.map(d=>{
+        const has = !!PLAN[d], same = has && key(PLAN[d].ids)===mine;
+        const tag = same ? ' · 已排' : (has ? ' · 已排别的' : '');
+        return '<button class="chip'+(same?' on':'')+'" data-act="libplan2" data-d="'+d+'" data-i="'+li+'" style="'+(same?'':'')+'"><span>'+d.slice(5)+' 周'+wdOf(d)+tag+'</span></button>';
+      }).join('')+'</div>'
+    +'<div class="libdate"><input type="date" id="libPlanDate" min="'+todayStr()+'" value="'+todayStr()+'" autocomplete="off">'
+    +'<button class="chip" data-act="libplan2date" data-i="'+li+'">排这天</button></div>'
+    +'<p class="hint">上面只有这一周；更远的日子用日期框自己挑。排进去之后，在日历那天能看到这套；到那天点「就穿这套」就能打卡。原来排过的安排会被替换。</p>'
     +'<div style="height:6px"></div><button class="btn ghost" data-act="close">取消</button>');
 }
 
